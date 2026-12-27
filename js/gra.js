@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const canvas = $('scena');
-let renderer, cam, state = 'menu', level = 'normalny', soldiers = [], me, score = [0, 0], clock = 0, time = 0, startGun = 2, ratio = 1, styl = 'siec', auto = false;
+let renderer, cam, state = 'menu', level = 'normalny', soldiers = [], me, score = [0, 0], clock = 0, time = 0, startGun = 2, ratio = 1, styl = 'laser', auto = false;
 const key = {}, look = { yaw: 0, pitch: 0 }, mouse = { fire: false, ads: false, clicked: false }, touch = { x: 0, y: 0, on: false };
 const camP = V3(), camD = V3(), tmp = V3(), tmp2 = V3(); let camDist = 4.6, fov = 62, shake = 0, freeLook = false;
 
@@ -10,7 +10,7 @@ const camP = V3(), camD = V3(), tmp = V3(), tmp2 = V3(); let camDist = 4.6, fov 
 // ---------- żołnierze ----------
 function addSoldier(team, i) {
   const [name, w] = SKLAD[team][i];
-  const s = { name, team, i, p: V3(), v: V3(), wn: { x: 0, z: 0 }, r: .45, h: 1.8, yaw: 0, pitch: 0, hp: HP, alive: true, tags: 0, outs: 0, pts: 0, helps: 0, slowT: 0, shield: 0, smoke: SPRZET.dym.ile, tied: false, tiedT: 0, m: makeSoldier(team, name), baseW: w,
+  const s = { name, team, i, p: V3(), v: V3(), wn: { x: 0, z: 0 }, r: .45, h: 1.8, yaw: 0, pitch: 0, hp: HP, alive: true, tags: 0, outs: 0, pts: 0, helps: 0, slowT: 0, shield: 0, smoke: SPRZET.dym.ile, tied: false, tiedT: 0, m: makeSoldier(team, name), dron: Dron.build(team), slide: 0, slideCd: 0, want: 0, low: false, baseW: w,
     cd: 0, rel: 0, ammo: BRONIE.map(b => b.mag), star: 0, safe: 0, hitT: 0, hitColor: '#fff', hurtT: 9, flashT: 0, kick: 0, crouchK: 0, fall: 0, fallDir: 1, stepT: 0, bloom: 0,
     wish: { x: 0, z: 0 }, bot: { scan: rnd(.3), target: null, react: 0, err: 0, path: [], pi: 0, repath: 0, strafe: 1, strafeT: 0, burst: 0, rest: 0, goal: null, perch: null, hold: 0, stuck: 0, lx: 0, lz: 0, last: null, ex: 0, ey: 0, eT: 0 } };
   setGun(s, w); spawn(s, true); soldiers.push(s); return s;
@@ -27,13 +27,16 @@ function pickSpawn(s) {
   }
   best.used = time; s.lastSpawn = best; return best;
 }
-function spawn(s, first) {
+function spawn(s, first, at) {
+  if (at) Dron.leave(s); else Dron.stop(s); s.slide = s.want = 0; s.crouch = s.low = false;
   if (s.m) { s.m.g.visible = true; s.coc = null; Siec.unwrap(s); s.tied = false; s.shield = 0; s.smoke = SPRZET.dym.ile; s.slowT = 0; Tryb.lose(s); }
-  const q = first ? cur.base[s.team][s.i] : pickSpawn(s); if (first) s.lastSpawn = null; s.p.set(q[0] + rnd(-.6, .6), .02, q[1] + rnd(-.6, .6)); s.v.set(0, 0, 0);
-  s.p.y = (q[2] ?? Math.max(0, groundY(s.p.x, s.p.z))) + .02; s.oy = s.topY = s.p.y; s.ax = s.p.x; s.az = s.p.z; s.zip = s.swing = s.flip = null; s.roll = s.unA = 0; s.rcd = 0; s.yaw = Math.atan2(s.p.x, s.p.z); s.pitch = 0; s.hp = HP; s.alive = true; s.fall = 0; s.safe = MECZ.ochrona; s.star = 0; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; s.cd = 0; s.ground = null; s.wall = null; s.climbing = false; s.hitT = 0;
+  const q = first ? cur.base[s.team][s.i] : at ? [at.x, at.z] : pickSpawn(s); if (first) s.lastSpawn = null; s.p.set(q[0] + rnd(-.6, .6), .02, q[1] + rnd(-.6, .6)); s.v.set(0, 0, 0);
+  s.p.y = (q[2] ?? Math.max(0, groundY(s.p.x, s.p.z))) + .02; if (at) s.p.copy(at); s.oy = s.topY = s.p.y; s.ax = s.p.x; s.az = s.p.z; s.zip = s.swing = s.flip = null; s.roll = s.unA = 0; s.rcd = 0; s.yaw = Math.atan2(s.p.x, s.p.z); s.pitch = 0; s.hp = HP; s.alive = true; s.fall = 0; s.safe = MECZ.ochrona; s.star = 0; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; s.cd = 0; s.ground = null; s.wall = null; s.climbing = false; s.hitT = 0;
   Object.assign(s.bot, { target: null, path: [], pi: 0, goal: null, perch: null, last: null, repath: 0, edge: null, lost: false, gn: -1, dive: -1 });
-  if (s === me && state !== 'menu') { look.yaw = s.yaw; look.pitch = 0; }
+  if (at) s.yaw = s.m.ry; if (s === me && state !== 'menu') { if (at) s.yaw = look.yaw; else { look.yaw = s.yaw; look.pitch = 0; } }
 }
+// miejsce, na które dron odstawi żołnierzyka
+function dropSpot(s) { const q = pickSpawn(s), x = q[0] + rnd(-.6, .6), z = q[1] + rnd(-.6, .6); return { x, y: (q[2] ?? Math.max(0, groundY(x, z))) + .02, z }; }
 const isPlayer = s => s === me && state !== 'menu' && !auto;
 
 const LIQ = () => World.liquid || ['#d98a26', '#f0b04c', '#ffd58a'];
@@ -54,7 +57,7 @@ function trick(s, v) {
 }
 // lądowanie: po dalekim skoku albo spadku z wysoka przewrót, inaczej szybkie wyprostowanie
 function touchDown(s) {
-  if (s.tied) return;
+  if (s.tied) return; if (s.want > 0) { s.flip = null; return; }
   const far = Math.hypot(s.p.x - s.ax, s.p.z - s.az), drop = s.topY - s.p.y, sp = Math.hypot(s.v.x, s.v.z), f = s.flip; s.flip = null;
   if ((far > 7.2 || drop > 4.5) && !s.swim) { s.roll = .55; s.rdx = sp > 1 ? s.v.x / sp : -Math.sin(s.yaw); s.rdz = sp > 1 ? s.v.z / sp : -Math.cos(s.yaw); Snd.roll(s.p); burst(s.p, ['#ffffff', '#e8dcc0'], 6, 2.6, .12, .45); }
   else if (f) { s.unA = angle(s.lastAng || 0); s.udx = f.dx; s.udz = f.dz; }
@@ -66,23 +69,40 @@ function grab(s) {
   for (const o of cur.swings) if (Math.hypot(o.ex - s.p.x, o.ey - s.p.y - 1.4, o.ez - s.p.z) < 1.7 && (!s.ground || wl > .2)) { s.swing = o; s.flip = null; s.roll = 0; s.climbing = false; Snd.grab(s.p); if (isPlayer(s)) toast('Spacja: puść linę'); return; }
 }
 function ride(s, dt) {
-  const free = s.jump && !s.jumped; if (!s.jump) s.jumped = false; let off = false, long = false; s.wasGround = false; s.ground = s.wall = null; s.canClimb = false; s.h = 1.8;
+  const free = s.jump && !s.jumped; if (!s.jump) s.jumped = false; let off = false, long = false; s.wasGround = false; s.ground = s.wall = null; s.canClimb = false; s.h = 1.8; s.slide = 0; s.crouch = false;
   if (s.zip) { const q = s.zip, z = q.z; q.v = Math.min(17, q.v + 14 * dt); q.u += q.v * dt; if ((q.n -= dt) <= 0) { q.n = .13; Snd.zip(s.p); } off = q.u >= z.L || free; const u = Math.min(q.u, z.L); s.p.set(z.a.x + z.d.x * u, z.a.y + z.d.y * u - 2.3, z.a.z + z.d.z * u); s.v.copy(z.d).multiplyScalar(free ? q.v : 7); if (off) { s.zip = null; if (free) s.v.y = 9; else { s.v.y = 1; long = true; } } }
   else { const o = s.swing, k = o.om * o.L; s.p.set(o.ex, o.ey - 1.6, o.ez); s.v.set(o.ux * k * Math.cos(o.th), k * Math.sin(o.th), o.uz * k * Math.cos(o.th)); if (free) { off = true; s.swing = null; const g = Math.sign(o.th) || 1, a = Math.max(6.5, Math.abs(k)); s.v.set(o.ux * g * a, 9, o.uz * g * a); } }
   s.oy = s.topY = s.p.y; if (long) s.topY += 5; if (off) { s.ax = s.p.x; s.az = s.p.z; s.rcd = .7; if (free) { s.jumped = true; Snd.jump(s.p); trick(s, 14); } }
 }
+// wślizg pod C: krótki zryw po ziemi w stronę ruchu; wciśnięty w powietrzu rusza zaraz po lądowaniu
+function slideStep(s, dt, wl) {
+  if (s.tied) { s.slide = s.want = 0; s.crouch = false; return; }
+  s.slideCd = Math.max(0, s.slideCd - dt); s.want = Math.max(0, s.want - dt); if (s.low && !s.lowWas) s.want = .4; s.lowWas = s.low;
+  if (s.swim) { s.crouch = s.low; s.slide = s.want = 0; return; }
+  if (s.want > 0 && s.ground && !s.ground.net && !s.climbing && s.slide <= 0 && !s.slideCd) {
+    const v = Math.hypot(s.v.x, s.v.z); if (wl > .2) { s.sx = s.wish.x / wl; s.sz = s.wish.z / wl; } else if (v > 3) { s.sx = s.v.x / v; s.sz = s.v.z / v; } else { s.sx = -Math.sin(s.yaw); s.sz = -Math.cos(s.yaw); }
+    s.slide = SLIZG.czas; s.want = 0; s.roll = s.unA = 0; s.flip = null; Snd.slide(s.p); burst(s.p, ['#ffffff', '#e8dcc0'], 7, 3, .13, .5, .3);
+  }
+  if (s.slide > 0) {
+    s.slide -= dt * (s.ground ? 1 : 2.5); s.crouch = true; if (wl > .2) { const q = Math.min(1, dt * 2.2), x = s.sx + s.wish.x / wl * q, z = s.sz + s.wish.z / wl * q, l = Math.hypot(x, z); if (l > .3) { s.sx = x / l; s.sz = z / l; } }
+    if (s.ground && Math.random() < dt * 22) burst(tmp.set(s.p.x, s.p.y + .1, s.p.z), ['#ffffff', '#e8dcc0'], 1, 2, .11, .4, .2);
+    if (s.jump && !s.jumped && s.ground) s.slide = 0; if (s.slide <= 0) { s.slide = 0; s.slideCd = SLIZG.przerwa; }
+  }
+  if (s.slide <= 0 && s.crouch) s.crouch = !!rayWorld(tmp2.set(s.p.x, s.p.y + .6, s.p.z), Dron.UP, 1.25).col;   // pod niskim blatem zostaje schylony
+}
 function move(s, dt) {
   s.rcd = Math.max(0, (s.rcd || 0) - dt); if (cur.zips && !s.tied) { if (!s.zip && !s.swing) grab(s); if (s.zip || s.swing) return ride(s, dt); }
   if (s.ground && s.ground.kin && s.ground.on) carry(s);
-  const w = BRONIE[s.w], wl = Math.hypot(s.wish.x, s.wish.z), n = wl > 1 ? 1 / wl : 1;
+  const w = BRONIE[s.w], wl = Math.hypot(s.wish.x, s.wish.z), n = wl > 1 ? 1 / wl : 1; slideStep(s, dt, wl);
   let sp = 8.2 * w.run * (s.star > 0 ? 1.3 : 1) * (s.crouch ? .5 : s.ads ? .6 : s.sprint ? 1.45 : 1);
   if (w.net) { sp *= .72 + .28 * s.hp / HP; if (s.slowT > 0) { s.slowT -= dt; sp *= .6; } }
   if (s.tied) sp = 8.2 * ZWIAZANY.tempo;
   const k = Math.min(1, dt * (s.ground ? 13 : 4.5));
-  s.v.x += (s.wish.x * n * sp - s.v.x) * k; s.v.z += (s.wish.z * n * sp - s.v.z) * k;
+  if (s.slide > 0) { const q = 1 - s.slide / SLIZG.czas, v = SLIZG.szybko * w.run * (s.star > 0 ? 1.2 : 1) * (1 - .5 * q * q), e = Math.min(1, dt * 22); s.v.x += (s.sx * v - s.v.x) * e; s.v.z += (s.sz * v - s.v.z) * e; }
+  else { s.v.x += (s.wish.x * n * sp - s.v.x) * k; s.v.z += (s.wish.z * n * sp - s.v.z) * k; }
   s.wallT = s.wall ? .12 : Math.max(0, (s.wallT || 0) - dt); if (s.wall) { s.lastWall = s.wall; s.lwx = s.wn.x; s.lwz = s.wn.z; }
   s.canClimb = s.wallT > 0 && s.lastWall.climb && s.lastWall.on && wl > .2 && (s.wish.x * s.lwx + s.wish.z * s.lwz) / wl < -.35;
-  s.climbing = !!(!s.tied && s.canClimb && (s.jump || s.lastWall.ladder)); if (s.climbing) s.flip = null;
+  s.climbing = !!(!s.tied && s.canClimb && (s.jump || s.lastWall.ladder)); if (s.climbing) { s.flip = null; s.slide = 0; }
   // jezioro: pływanie, a pod C nurkowanie (najwyżej 4 sekundy)
   const wd = depthAt(s.p.x, s.p.z), deep = wd > 1.05; s.swim = deep && !s.climbing && s.p.y < -.7;
   if (wd > .1 && s.p.y < -.15) { if (!s.wet && s.v.y < -6) { splash(s.p, 26); Snd.splash(s.p); } s.wet = 2.5; } else if (s.wet > 0) { s.wet -= dt; if (Math.random() < dt * 9) burst(tmp.set(s.p.x, s.p.y + .7, s.p.z), LIQ(), 1, .6, .13, .6, .3); }
@@ -132,7 +152,7 @@ World.say = t => { if (state === 'play') toast(t); }; World.shake = v => { if (s
 function hitSoldier(o, d, max, s, assist) {
   let best = null, t = max;
   for (const e of soldiers) {
-    if (!e.alive || e.team === s.team) continue; const c = e.crouch || e.roll > 0 ? .62 : 1, a = assist ? .1 : 0;
+    if (!e.alive || e.team === s.team) continue; const c = e.slide > 0 ? .56 : e.crouch || e.roll > 0 ? .62 : 1, a = assist ? .1 : 0;
     const dx = e.p.x - o.x, dy = e.p.y + .9 - o.y, dz = e.p.z - o.z, b = dx * d.x + dy * d.y + dz * d.z; if (b < -2 || dx * dx + dy * dy + dz * dz - b * b > 3) continue;
     if (e.p.y < -1.6) continue;      // schowany pod karmelem
     for (const [h, r, hd] of [[1.68, .33, 1], [1.2, .46, 0], [.75, .42, 0], [.32, .38, 0]]) { const q = raySphere(o.x, o.y, o.z, d, e.p.x, e.p.y + h * c, e.p.z, r + a * (hd ? .3 : 1), t); if (q >= 0 && q < t) { t = q; best = { e, head: !!hd }; } }
@@ -173,10 +193,10 @@ function damage(e, d, by, head, at) {
   if (isPlayer(by)) mark(head, e.hp <= 0);
   if (isPlayer(e)) { if (!net) Snd.hurt(); hurtFrom(by); shake = net ? .12 : .35; }
   if (e.hp <= 0) {
-    Tryb.lose(e); e.hp = 0; e.alive = false; e.zip = e.swing = e.flip = null; e.roll = e.unA = 0; e.back = MECZ.respawn; e.outs++; by.tags++; e.fall = 0; e.climbing = false; e.hitT = .9; e.v.set(0, 0, 0);
-    e.fallDir = (Math.sin(e.yaw) * (by.p.x - e.p.x) + Math.cos(e.yaw) * (by.p.z - e.p.z)) < 0 ? 1 : -1;
+    Tryb.lose(e); e.hp = 0; e.alive = false; e.zip = e.swing = e.flip = null; e.roll = e.unA = 0; e.slide = e.want = 0; e.crouch = e.low = false; e.outs++; by.tags++; e.fall = 0; e.climbing = false; e.hitT = .9; e.v.set(0, 0, 0);
+    if (!net) Dron.start(e);
     if (net) { e.coc = Siec.wrap(e); e.m.g.visible = false; e.tied = true; e.tiedT = 0; e.selfT = rnd(...ZWIAZANY.bot); e.jump = e.crouch = e.sprint = false; }
-    if (state !== 'menu' && !Tryb.on) score[by.team]++; net ? Snd.wrapped(e.p) : Snd.tag(e.p); burst(tmp.set(e.p.x, e.p.y + 1.2, e.p.z), RAINBOW, 26, 6.5, .2, 1.3); feed(by, e, head); if (isPlayer(by)) { Snd.scored(); toast(net ? pick(['Złapany!', 'Owinięty!', 'Hop, do sieci!']) : head ? 'Trafienie w hełm!' : 'Trafiony!'); }
+    if (state !== 'menu' && !Tryb.on) score[by.team]++; net ? Snd.wrapped(e.p) : Snd.tag(e.p); burst(tmp.set(e.p.x, e.p.y + 1.2, e.p.z), RAINBOW, 26, 6.5, .2, 1.3); feed(by, e, head); if (isPlayer(by)) { Snd.scored(); toast(net ? pick(['Złapany!', 'Owinięty!', 'Hop, do sieci!']) : head ? 'Nokaut w hełm!' : pick(['Nokaut!', 'Wyłączony!', 'Dron już po niego leci!'])); }
     if (isPlayer(e)) { e.killer = by; e.ads = false; }
   }
   return true;
@@ -198,7 +218,7 @@ function stepTied(s, dt) {
     s.wish.x = s.wish.z = 0; if (!cur.graph) { let b = null, bd = 30; for (const o of soldiers) if (o.alive && o.team === s.team) { const d = s.p.distanceTo(o.p); if (d < bd) { bd = d; b = o; } } if (b && bd > 2) { const x = b.p.x - s.p.x, z = b.p.z - s.p.z, l = Math.hypot(x, z) || 1, u = s.p.x + x / l * 1.5, v = s.p.z + z / l * 1.5; if (depthAt(u, v) < .3 && !(World.lava && World.lava(u, v) < 1.2)) { s.wish.x = x / l; s.wish.z = z / l; turn(s, Math.atan2(-x, -z), 0, dt, 2); } } }
     if (s.tiedT >= s.selfT) { release(s); return; }
   }
-  s.jump = s.crouch = s.sprint = s.ads = s.climbing = false; move(s, dt); if (s.tied && isPlayer(s) && key.KeyQ && s.tiedT >= ZWIAZANY.min) release(s);
+  s.jump = s.crouch = s.low = s.sprint = s.ads = s.climbing = false; move(s, dt); if (s.tied && isPlayer(s) && key.KeyQ && s.tiedT >= ZWIAZANY.min) release(s);
 }
 // bot idzie na pomoc, jeśli to on ma najbliżej
 function help(s) {
@@ -240,7 +260,7 @@ function popJack() {
 
 // ---------- boty ----------
 function think(s, dt) {
-  const b = s.bot, L = POZIOMY[level], w = BRONIE[s.w], e0 = eye(s, V3()); s.wish.x = s.wish.z = 0; s.jump = false; s.sprint = false;
+  const b = s.bot, L = POZIOMY[level], w = BRONIE[s.w], e0 = eye(s, V3()); s.wish.x = s.wish.z = 0; s.jump = false; s.sprint = false; s.low = false;
   b.scan -= dt;
   if (b.scan <= 0) {
     b.scan = rnd(.18, .34); let best = null, bs = 1e9; const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
@@ -361,7 +381,7 @@ function turn(s, yaw, pitch, dt, k) { const q = Math.min(1, dt * k); s.yaw += an
 const right = V3(), pivot = V3();
 function player(s, dt) {
   const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - touch.y, r = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + touch.x, sy = Math.sin(look.yaw), cy = Math.cos(look.yaw);
-  s.wish.x = -sy * f + cy * r; s.wish.z = -cy * f - sy * r; s.jump = !!key.Space; s.crouch = !!(key.KeyC); s.ads = mouse.ads && s.rel <= 0;
+  s.wish.x = -sy * f + cy * r; s.wish.z = -cy * f - sy * r; s.jump = !!key.Space; s.low = !!key.KeyC; s.ads = mouse.ads && s.rel <= 0;
   s.sprint = (key.ShiftLeft || key.ShiftRight || touch.on && -touch.y > .92) && f > 0 && !s.ads && !mouse.fire; const y0 = s.yaw; s.yaw = look.yaw; s.pitch = look.pitch;
   s.bloom = Math.max(0, s.bloom - dt * 2.4);
   // bez przechwyconej myszy: kursor przy krawędzi ekranu dalej obraca widok
@@ -379,13 +399,13 @@ function switchTo(i) { if (!me.alive || i === me.w) return; setGun(me, i); me.re
 function camera(dt) {
   const s = me, scope = s.ads && s.alive && BRONIE[s.w].scope; dirOf(look.yaw, look.pitch, camD); right.set(Math.cos(look.yaw), 0, -Math.sin(look.yaw));
   if (!s.alive && s.killer) { const k = s.killer.p; pivot.set(s.p.x, s.p.y + 1.6, s.p.z); }
-  else pivot.set(s.p.x, s.p.y + (s.crouch ? 1.35 : 1.9), s.p.z);
-  const side = s.ads ? .62 : .78; const q = rayWorld(pivot, right, side + .3); pivot.addScaledVector(right, Math.min(side, q.t - .3));
-  const want = scope ? 0 : s.ads ? 2.3 : s.alive || s.tied ? 4.7 : 7; tmp.copy(camD).negate(); const c = rayWorld(pivot, tmp, want + .35), lim = Math.max(.05, Math.min(want, c.t - .35));
+  else pivot.set(s.p.x, s.p.y + 1.9 - .55 * Math.max(s.crouchK, s.slideK || 0), s.p.z);
+  const side = s.ads ? .62 : .78; if (!(s.carried > 0)) { const q = rayWorld(pivot, right, side + .3); pivot.addScaledVector(right, Math.min(side, q.t - .3)); }
+  const want = scope ? 0 : s.ads ? 2.3 : s.alive || s.tied ? 4.7 : 7; tmp.copy(camD).negate(); const c = rayWorld(pivot, tmp, want + .35), lim = s.carried > 0 ? 6.5 : Math.max(.05, Math.min(want, c.t - .35));
   if (dt) camDist = lim < camDist ? lim : lerp(camDist, lim, Math.min(1, dt * 9)); if (scope) camDist = 0;
   camP.copy(pivot).addScaledVector(camD, -camDist); if ((World.lake || World.terrain) && camP.y < .35 && depthAt(camP.x, camP.z) > 0) camP.y = .35;
   if (dt) {
-    const z = s.ads && s.alive ? BRONIE[s.w].zoom : s.sprint && s.v.x * s.v.x + s.v.z * s.v.z > 60 ? 68 : 62; fov = lerp(fov, z, Math.min(1, dt * 14)); shake = Math.max(0, shake - dt * 2.5);
+    const z = s.ads && s.alive ? BRONIE[s.w].zoom : s.slide > 0 ? 72 : s.sprint && s.v.x * s.v.x + s.v.z * s.v.z > 60 ? 68 : 62; fov = lerp(fov, z, Math.min(1, dt * 14)); shake = Math.max(0, shake - dt * 2.5);
     cam.position.copy(camP); cam.rotation.set(look.pitch + Math.sin(time * 70) * shake * .012, look.yaw + Math.sin(time * 57) * shake * .012, 0, 'YXZ'); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     s.m.g.visible = camDist > .9 && !s.coc; $('luneta').hidden = !scope;
   }
@@ -410,10 +430,12 @@ function step(dt) {
   for (const s of soldiers) {
     s.hurtT += dt; s.safe = Math.max(0, s.safe - dt); s.star = Math.max(0, s.star - dt);
     if (s.tied) { stepTied(s, dt); continue; }
-    if (!s.alive) { s.back -= dt; if (depthAt(s.p.x, s.p.z) > .4) s.p.y += (-.45 - s.p.y) * Math.min(1, dt * 4); else if (s.p.y > groundY(s.p.x, s.p.z) + .05) { s.wish.x = s.wish.z = 0; s.v.y -= 28 * dt; s.oy = s.p.y; s.p.y += s.v.y * dt; s.ground = null; collide(s, touchCol); if (s.ground) s.v.y = 0; } if (s.back <= 0) { if (isPlayer(s)) setGun(s, startGun); spawn(s); if (isPlayer(s)) hudGuns(); } animate(s, dt, time); continue; }
+    if (!s.alive) { const lies = s.ko.faza === 'lezy'; if (lies && s.ground && s.ground.kin && s.ground.on) carry(s); if (!lies) ; else if (depthAt(s.p.x, s.p.z) > .4) s.p.y += (-.45 - s.p.y) * Math.min(1, dt * 4); else if (s.p.y > groundY(s.p.x, s.p.z) + .05) { s.wish.x = s.wish.z = 0; s.v.y -= 28 * dt; s.oy = s.p.y; s.p.y += s.v.y * dt; s.ground = null; collide(s, touchCol); if (s.ground) s.v.y = 0; }
+      if (lies && World.lava && World.lava(s.p.x, s.p.z) < 1.1) { const q = World.lavaOut(s.p.x, s.p.z); s.p.x += q[0] * dt * 9; s.p.z += q[1] * dt * 9; }
+      if (Dron.step(s, dt, dropSpot)) { if (isPlayer(s)) setGun(s, startGun); spawn(s, false, s.p.clone()); if (isPlayer(s)) { hudGuns(); toast('Znowu w grze!'); } } animate(s, dt, time); continue; }
     s.cd = Math.max(0, s.cd - dt); if (s.rel > 0) { s.rel -= dt; if (s.rel <= 0) { s.ammo[s.w] = BRONIE[s.w].mag; if (isPlayer(s)) Snd.ready(); } }
     if (s.hurtT > 5 && s.hp < HP) s.hp = Math.min(HP, s.hp + 22 * dt);
-    if (isPlayer(s)) player(s, dt); else think(s, dt);
+    if (isPlayer(s)) player(s, dt); else { think(s, dt); if (!cur.graph && s.ground && !s.slideCd && s.slide <= 0 && Math.random() < dt * (s.hurtT < .5 ? 2.2 : s.bot.target ? .3 : s.sprint ? .12 : 0)) s.low = slideOk(s); }
     if (BRONIE[0].net && (isPlayer(s) ? key.KeyE : true)) { const o = tiedMate(s); if (o && o.tiedT >= ZWIAZANY.min) release(o, s); }
     move(s, dt);
     for (const p of powerups) if (p.off <= 0 && Math.abs(p.x - s.p.x) < 1.3 && Math.abs(p.z - s.p.z) < 1.3 && Math.abs(p.y - s.p.y) < 2) {
@@ -423,7 +445,12 @@ function step(dt) {
     }
     animate(s, dt, time);
   }
-  stepFx(dt);
+  Dron.animate(soldiers, dt, time, Snd.ear); stepFx(dt);
+}
+// bot robi wślizg tylko tam, gdzie ma przed sobą równy, wolny kawałek
+function slideOk(s) {
+  const l = Math.hypot(s.wish.x, s.wish.z); if (l < .5) return false; const x = s.wish.x / l, z = s.wish.z / l; if (rayWorld(tmp2.set(s.p.x, s.p.y + .6, s.p.z).clone(), V3(x, 0, z), 9).col) return false;
+  for (let d = 2; d <= 9; d += 1.75) { const u = s.p.x + x * d, v = s.p.z + z * d; if (Math.abs(groundY(u, v) - s.p.y) > .9 || depthAt(u, v) > .2 || (World.lava && World.lava(u, v) < 1.3)) return false; } return true;
 }
 let prev = 0, slow = 0, frames = 0;
 function frame(t) {
@@ -465,7 +492,7 @@ function hud(dt) {
   const gap = 7 + (s.ads ? w.ads : w.spread) * (1 + s.bloom) * 420; x.style.setProperty('--g', gap.toFixed(1) + 'px'); x.hidden = !s.alive || (s.ads && w.scope); put($('dystans'), h ? (d <= w.eff ? 'W zasięgu' : d <= w.max ? (w.net ? 'Dość daleko' : 'Słabszy laser') : 'Za daleko') : '');
   $('wspinaj').hidden = !(s.alive && s.canClimb && !s.climbing && s.ground);
   if (toastT > 0 && (toastT -= dt) <= 0) $('komunikat').classList.remove('on'); if (markT > 0 && (markT -= dt) <= 0) $('trafienie').className = '';
-  $('przerwa').hidden = s.alive; if (!s.alive) { put($('kto'), s.killer ? s.killer.name : ''); $('zwykly').hidden = s.tied; $('zwiazany').hidden = !s.tied; if (s.tied) { put($('zwCzas'), left(s) > 0 ? 'Uwolnisz się za ' + left(s) + ' s' : coarse ? 'Dotknij „Uwolnij”!' : 'Naciśnij Q, żeby się uwolnić!'); $('zwiazany').classList.toggle('gotowe', left(s) <= 0); } put($('wraca'), Math.max(1, Math.ceil(s.back))); }
+  $('przerwa').hidden = s.alive; if (!s.alive) { put($('kto'), s.killer ? s.killer.name : ''); $('zwykly').hidden = s.tied; $('zwiazany').hidden = !s.tied; if (s.tied) { put($('zwCzas'), left(s) > 0 ? 'Uwolnisz się za ' + left(s) + ' s' : coarse ? 'Dotknij „Uwolnij”!' : 'Naciśnij Q, żeby się uwolnić!'); $('zwiazany').classList.toggle('gotowe', left(s) <= 0); } if (!s.tied) put($('przerwaW'), s.ko && s.ko.faza === 'leci' ? 'Dron cię niesie! Lądujesz za' : 'Dron już po ciebie leci! Wracasz za'); put($('wraca'), Math.max(1, Math.ceil(s.back))); }
   goals(); $('tabela').hidden = !key.Tab; if (key.Tab) table($('tabela'));
 }
 // zadanie, pasek postępu i znaczniki celów (także poza ekranem)
@@ -479,7 +506,7 @@ function goals() {
 }
 function table(el) {
   const net = BRONIE[0].net, more = Tryb.on;
-  el.innerHTML = [0, 1].map(t => `<table class="t${t}"><thead><tr><th>${TEAMS[t].name}</th><th>${net ? 'Złapani' : 'Trafieni'}</th>${more ? '<th>Punkty</th>' : ''}<th>${net ? 'Uwolnieni' : 'Powroty'}</th></tr></thead><tbody></tbody></table>`).join('');
+  el.innerHTML = [0, 1].map(t => `<table class="t${t}"><thead><tr><th>${TEAMS[t].name}</th><th>${net ? 'Złapani' : 'Nokauty'}</th>${more ? '<th>Punkty</th>' : ''}<th>${net ? 'Uwolnieni' : 'Loty dronem'}</th></tr></thead><tbody></tbody></table>`).join('');
   el.querySelectorAll('tbody').forEach((b, t) => { for (const s of soldiers.filter(s => s.team === t).sort((a, c) => c.tags - a.tags)) { const r = b.insertRow(); if (s === me) r.className = 'ja'; for (const v of [s.name, s.tags, ...(more ? [s.pts] : []), net ? s.helps : s.outs]) r.insertCell().textContent = v; } });
 }
 
@@ -522,12 +549,12 @@ function bind() {
     canvas.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { if (t.identifier === lt) { let x = (t.clientX - lx) / 55, y = (t.clientY - ly) / 55; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } touch.x = x; touch.y = y; J.firstElementChild.style.transform = `translate(${x * 34}px,${y * 34}px)`; } if (t.identifier === rt) { turnBy(t.clientX - rx, t.clientY - ry, 2.4); rx = t.clientX; ry = t.clientY; } } }, { passive: false });
     const up = e => { for (const t of e.changedTouches) { if (t.identifier === lt) { lt = null; touch.x = touch.y = 0; touch.on = false; J.hidden = true; } if (t.identifier === rt) rt = null; } }; canvas.addEventListener('touchend', up); canvas.addEventListener('touchcancel', up);
     const hold = (id, a, b) => { $(id).addEventListener('touchstart', e => { e.preventDefault(); a(); }, { passive: false }); $(id).addEventListener('touchend', e => { e.preventDefault(); b(); }); };
-    hold('dFire', () => { mouse.fire = mouse.clicked = true; }, () => { mouse.fire = false; }); hold('dJump', () => { key.Space = true; }, () => { key.Space = false; }); hold('dAds', () => { mouse.ads = !mouse.ads; }, () => {}); hold('dRel', () => reload(me), () => {}); hold('dSmoke', () => { Sprzet.puff(me); }, () => {}); hold('dFree', () => { key.KeyQ = key.KeyE = true; }, () => { key.KeyQ = key.KeyE = false; });
+    hold('dFire', () => { mouse.fire = mouse.clicked = true; }, () => { mouse.fire = false; }); hold('dJump', () => { key.Space = true; }, () => { key.Space = false; }); hold('dAds', () => { mouse.ads = !mouse.ads; }, () => {}); hold('dSlide', () => { key.KeyC = true; }, () => { key.KeyC = false; }); hold('dRel', () => reload(me), () => {}); hold('dSmoke', () => { Sprzet.puff(me); }, () => {}); hold('dFree', () => { key.KeyQ = key.KeyE = true; }, () => { key.KeyQ = key.KeyE = false; });
   }
 }
 function mute() { Snd.setMuted(!Snd.muted); $('cisza').textContent = Snd.muted ? 'Włącz dźwięk' : 'Wycisz dźwięk'; save(); }
 function size() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
-const save = () => { try { localStorage.setItem('plastikowa-druzyna', JSON.stringify({ gun: startGun, level, map: MAPY.indexOf(cur), sens: $('czulosc').value, muted: Snd.muted, styl, tryb: Tryb.id })); } catch (e) {} };
+const save = () => { try { localStorage.setItem('mini-troops', JSON.stringify({ gun: startGun, level, map: MAPY.indexOf(cur), sens: $('czulosc').value, muted: Snd.muted, styl, tryb: Tryb.id })); } catch (e) {} };
 
 function chooseMap(i, quiet) { Tryb.stop(); Siec.clear(); Sprzet.clear(); useMap(i); cur.say = t => { if (state === 'play') toast(t); }; Sprzet.place(); for (const s of soldiers) { spawn(s); s.safe = 0; } star = null; if (!quiet) save(); }
 // miniatury map to zdjęcia prawdziwych scen
@@ -541,7 +568,7 @@ const hits = w => { const n = Math.ceil(HP / w.dmg); return n === 1 ? 'od razu' 
 // przełącza cały zestaw: sieci albo lasery
 function chooseStyl(id) {
   styl = id; setStyl(id); document.body.dataset.styl = id; for (const s of soldiers) { s.rel = 0; s.ammo = BRONIE.map(b => b.mag); s.hp = HP; setGun(s, s.w); } Siec.clear(); if (state === 'menu') for (const s of soldiers) if (!s.alive) spawn(s);
-  $('bronie').innerHTML = BRONIE.map((w, i) => `<label style="--c:${w.color}"><input type="radio" name="bron" id="bron-${w.id}" value="${i}" ${i === startGun ? 'checked' : ''}><canvas data-i="${i}" width="240" height="110"></canvas><b>${w.name}</b><small>${w.opis}</small><dl><dt>Zasięg</dt><dd><i style="width:${w.max / 160 * 100}%"></i><i style="width:${w.eff / 160 * 100}%"></i></dd>${w.net ? `<dt>Złapie</dt><dd class="n">${hits(w)}</dd>` : `<dt>TTK</dt><dd class="n">${ttk(w) ? ttk(w).toFixed(2).replace('.', ',') + ' s' : '1 strzał'}</dd>`}</dl></label>`).join('');
+  $('bronie').innerHTML = BRONIE.map((w, i) => `<label style="--c:${w.color}"><input type="radio" name="bron" id="bron-${w.id}" value="${i}" ${i === startGun ? 'checked' : ''}><canvas data-i="${i}" width="240" height="110"></canvas><b>${w.name}</b><small>${w.opis}</small><dl><dt>Zasięg</dt><dd><i style="width:${w.max / 160 * 100}%"></i><i style="width:${w.eff / 160 * 100}%"></i></dd>${w.net ? `<dt>Złapie</dt><dd class="n">${hits(w)}</dd>` : `<dt>Nokaut</dt><dd class="n">${ttk(w) ? ttk(w).toFixed(2).replace('.', ',') + ' s' : '1 strzał'}</dd>`}</dl></label>`).join('');
   $('pasek').innerHTML = BRONIE.map((w, i) => `<button type="button" style="--c:${w.color}" aria-label="${w.name}"><span>${i + 1}</span><canvas data-i="${i}" width="240" height="110"></canvas></button>`).join('');
   // miniatury broni z tych samych modeli 3D
   const sc = new THREE.Scene(), oc = new THREE.PerspectiveCamera(24, 240 / 110, .1, 20); sc.environment = scene.environment; sc.add(new THREE.HemisphereLight('#fff', '#cde', 1.6)); const dl = new THREE.DirectionalLight('#fff', 2); dl.position.set(-2, 4, 3); sc.add(dl);
@@ -551,12 +578,12 @@ function chooseStyl(id) {
 }
 function labels() {
   const net = styl === 'siec', o = TRYBY[Tryb.id].opis; put($('opisTrybu'), o[styl] || o); put($('legendaBroni'), net ? 'Wybierz sieć na start' : 'Wybierz broń na start'); put($('co'), net ? 'rzut siecią' : 'laser'); put($('dFire'), net ? 'Sieć' : 'Laser'); put($('etykieta'), net ? 'Swoboda' : 'Bateria'); put($('domenu2'), net ? 'Zmień grę' : 'Zmień broń');
-  put($('przerwaT'), net ? 'Owinięty siecią!' : 'Trafiony laserem!'); put($('przerwaK'), net ? 'Rzut:' : 'Strzelał(a):'); put($('przerwaW'), net ? 'Nowy żołnierzyk rusza za' : 'Wracasz do gry za'); put(document.querySelector('.napisLap'), net ? 'Łapanie' : 'Trafianie');
+  put($('przerwaT'), net ? 'Owinięty siecią!' : 'Nokaut!'); put($('przerwaK'), net ? 'Rzut:' : 'Trafienie:'); put(document.querySelector('.napisLap'), net ? 'Łapanie' : 'Laser tag');
 }
 
 function buildMenu() {
   $('mapy').innerHTML = MAPY.map((m, i) => `<label><input type="radio" name="mapa" id="mapa-${m.id}" value="${i}"><canvas data-m="${i}" width="360" height="190"></canvas><b>${m.name}</b><small>${m.opis}</small></label>`).join('');
-  try { const o = JSON.parse(localStorage.getItem('plastikowa-druzyna') || '{}'); if (BRONIE[o.gun]) startGun = o.gun; if (POZIOMY[o.level]) level = o.level; if (o.styl === 'laser') styl = 'laser'; if (TRYBY[o.tryb]) Tryb.id = o.tryb; if (MAPY[o.map] && MAPY[o.map] !== cur) chooseMap(o.map, true); if (o.sens) $('czulosc').value = o.sens; if (o.muted) mute(); } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem('mini-troops') || '{}'); if (BRONIE[o.gun]) startGun = o.gun; if (POZIOMY[o.level]) level = o.level; if (o.styl === 'siec') styl = 'siec'; if (TRYBY[o.tryb]) Tryb.id = o.tryb; if (MAPY[o.map] && MAPY[o.map] !== cur) chooseMap(o.map, true); if (o.sens) $('czulosc').value = o.sens; if (o.muted) mute(); } catch (e) {}
   mapThumbs(); $('mapa-' + cur.id).checked = true; $('mapy').onchange = e => chooseMap(+e.target.value);
   $('bronie').onchange = e => { startGun = +e.target.value; save(); }; const r = document.querySelector(`[name=poziom][value=${level}]`); if (r) r.checked = true; $('poziomy').onchange = e => { level = e.target.value; save(); }; $('czulosc').onchange = save;
   $('pasek').onclick = e => { const b = e.target.closest('button'); if (b) switchTo([...$('pasek').children].indexOf(b)); };

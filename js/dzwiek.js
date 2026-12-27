@@ -96,6 +96,8 @@ const Snd = {
   quack(p) { [0, .16].forEach(a => { this.tone(720, 380, .12, 'sawtooth', .22, p, a); this.noise(1100, 3, .1, .25, p, a); }); },
   zip(p) { this.noise(2600, 5, .16, .22, p); this.tone(900, 980, .14, 'triangle', .06, p); },
   roll(p) { this.noise(420, .8, .22, .35, p); this.tone(210, 110, .16, 'triangle', .25, p, .08); },
+  drone(p) { this.tone(196, 204, .17, 'sawtooth', .05, p); this.tone(392, 410, .17, 'triangle', .07, p); },
+  slide(p) { this.noise(900, .7, .5, .3, p); this.noise(340, .9, .4, .25, p, .06); },
   whoosh(p) { this.noise(900, 1.4, .24, .16, p); },
   gong(p) { [196, 293, 415, 554].forEach((f, i) => this.tone(f, f * .99, 1.6 - i * .25, 'sine', .4 / (i + 1), p)); },
   kasa(p) { [1568, 2093].forEach((f, i) => this.tone(f, f, .4, 'triangle', .35, p, .08 + i * .09)); this.noise(3000, 1, .08, .4, p); },

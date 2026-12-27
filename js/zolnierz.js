@@ -21,7 +21,7 @@ function makeSoldier(team, name) {
   const c = t.body, d = t.dark, l = t.light;
 
   const leg = side => {
-    const hip = new THREE.Group(); hip.position.set(side * .16, .86, 0); g.add(hip); const knee = new THREE.Group(); knee.position.y = -.42; hip.add(knee);
+    const hip = new THREE.Group(); hip.rotation.order = 'YXZ'; hip.position.set(side * .16, .86, 0); g.add(hip); const knee = new THREE.Group(); knee.position.y = -.42; hip.add(knee);
     mk(hip, q => { q.add(limb([0, .04, 0], [0, -.42, 0], .16, .125), c); q.add(G.sphL, c, xf(0, -.42, 0, 0, 0, 0, .13)); q.add(rbox(.1, .2, .22, .04), d, xf(side * .13, -.18, 0)); });
     mk(knee, q => { q.add(limb([0, 0, 0], [0, -.32, 0], .125, .115), c); q.add(rbox(.24, .2, .4, .08), d, xf(0, -.34, -.06)); q.add(rbox(.2, .13, .08, .04), l, xf(0, .0, -.12)); });
     return { hip, knee };
@@ -48,8 +48,9 @@ function makeSoldier(team, name) {
   const muzzle = new THREE.Object3D(); aim.add(muzzle);
   const flash = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: t.laser, transparent: true, opacity: .85 })); flash.visible = false; muzzle.add(flash);
 
-  // podstawka: pojawia się, gdy żołnierzyk zostaje wyeliminowany
-  const base = mk(g, q => q.add(G.cyl, d, xf(0, .06, 0, 0, 0, 0, .62, .12, .46))); base.visible = false;
+  // lampka na plecach: po nokaucie mruga na czerwono
+  const sirenM = new THREE.MeshStandardMaterial({ color: '#7d2630', emissive: '#ff1a2a', emissiveIntensity: 0, roughness: .25 }), siren = mk(up, q => { q.add(G.sph, '#fff', xf(0, .5, .43, 0, 0, 0, .13)); }, sirenM); siren.castShadow = false;
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: Dron.glow = Dron.glow || tex(64, 64, x => { const q = x.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(255,60,70,1)'); q.addColorStop(.35, 'rgba(255,15,35,.7)'); q.addColorStop(1, 'rgba(255,0,20,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false })); glow.position.set(0, .5, .62); glow.scale.setScalar(1.7); glow.visible = false; up.add(glow);
 
   // znaczek nad kolegą z drużyny
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(256, 96, x => { x.font = '34px "Baloo 2", sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.strokeStyle = 'rgba(20,50,20,.85)'; x.strokeText(name, 128, 40); x.fillStyle = '#fff'; x.fillText(name, 128, 40); x.fillStyle = l; x.beginPath(); x.moveTo(108, 58); x.lineTo(148, 58); x.lineTo(128, 82); x.fill(); x.stroke(); }), transparent: true, depthWrite: false }));
@@ -61,7 +62,7 @@ function makeSoldier(team, name) {
   const bubble = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: .3, depthWrite: false })); bubble.position.y = .95; bubble.scale.set(1, 1.2, 1); bubble.visible = false; g.add(bubble);
   const wraps = Siec.wraps(g, 1 - team);
   scene.add(g);
-  return { g, wraps, bubble, hook, up, head, aim, arms, guns, muzzle, flash, base, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
+  return { g, wraps, bubble, hook, up, head, aim, arms, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
 }
 
 function setGun(s, i) {
@@ -69,6 +70,7 @@ function setGun(s, i) {
   s.m.muzzle.position.set(.1, -.02, -.42 + s.m.guns[id].tip);
 }
 
+const angleOf = a => Math.atan2(Math.sin(a), Math.cos(a));
 function animate(s, dt, time) {
   const m = s.m; m.g.position.copy(s.p); m.hook.visible = !!s.zip && s.alive; m.tag.material.opacity = s.flip || s.roll > 0 ? 0 : 1;
   m.flash.visible = s.flashT > 0; if (s.flashT > 0) { s.flashT -= dt; m.flash.scale.setScalar(.1 + Math.random() * .12); }
@@ -78,13 +80,17 @@ function animate(s, dt, time) {
 
   m.bubble.visible = s.alive && s.shield > 0; if (m.bubble.visible) { s.shT = Math.max(0, (s.shT || 0) - dt); m.bubble.material.opacity = .1 + .16 * s.shield / SPRZET.tarcza.sila + s.shT * 1.6; m.bubble.scale.setScalar(1.08 + Math.sin(time * 3 + m.ph) * .02 + s.shT * .4); m.bubble.scale.y *= 1.15; }
   { const k = BRONIE[0].net && s.alive ? 1 - s.hp / HP : 0; m.wraps.visible = k > .02; if (m.wraps.visible) { m.wraps.geometry.setDrawRange(0, Math.ceil(m.wraps.userData.n / 3 * Math.min(1, .15 + k)) * 3); m.wraps.scale.y = s.crouch ? .72 : 1; } }
-  if (!s.alive) {    // znów zwykła zabawka: sztywna, na podstawce, przewraca się
-    s.fall = Math.min(1, s.fall + dt * 1.9); const k = s.fall, b = k < .7 ? (k / .7) ** 2 : 1 - Math.sin((k - .7) / .3 * Math.PI) * .1;
-    m.g.rotation.set(0, m.ry, 0); m.g.rotateOnAxis(V3(1, 0, 0), b * Math.PI / 2 * s.fallDir); m.g.position.y += .22 * b; m.base.visible = true; m.lamp.emissiveIntensity = s.hitT > 0 ? 4 : .05; return;
+  if (!s.alive) {    // nokaut: leży na brzuchu z mrugającą lampką, potem wisi pod dronem
+    s.fall = Math.min(1, s.fall + dt * 1.9); const on = (time * 2.2 + m.ph) % 1 < .5, c = s.carried || 0, L = -s.lie / (Math.PI / 2), sw = Math.sin(time * 5 + m.ph) * .16 * c, e = Math.min(1, dt * 9);
+    m.siren.emissiveIntensity = on ? 5 : .1; m.glow.visible = on; if (s.hitT <= 0) { m.lamp.emissiveIntensity = .04; m.body.emissiveIntensity = 0; }
+    m.g.rotation.set(0, m.ry, 0); m.g.rotateX(s.lie); m.g.position.y += .27 * Math.max(0, L) * (1 - c);
+    const pose = (o, x) => { o.rotation.x += (x - o.rotation.x) * e; }; pose(m.L.hip, .12 + c * .25 + sw); pose(m.R.hip, -.1 + c * .1 - sw); pose(m.L.knee, -.2 - c * .5); pose(m.R.knee, -.45 - c * .2); m.L.hip.rotation.y = m.R.hip.rotation.y = 0;
+    m.up.position.y = m.L.hip.position.y = m.R.hip.position.y = .86; pose(m.up, 0); pose(m.aim, c * -.9 + sw); pose(m.head, -.25 * L); s.crouchK = s.slideK = 0; return;
   }
-  m.base.visible = false; m.ry = s.yaw; m.g.rotation.set(0, s.yaw, 0);
+  m.siren.emissiveIntensity = 0; m.glow.visible = false;
+  m.ry = s.yaw; m.g.rotation.set(0, s.yaw, 0);
   const sp = Math.hypot(s.v.x, s.v.z), fw = -(Math.sin(s.yaw) * s.v.x + Math.cos(s.yaw) * s.v.z), dir = fw < -.5 ? -1 : 1;
-  const cr = s.crouchK += ((s.crouch ? 1 : 0) - s.crouchK) * Math.min(1, dt * 12);
+  const cr = s.crouchK += ((s.crouch && !(s.slide > 0) ? 1 : 0) - s.crouchK) * Math.min(1, dt * 12), sl = s.slideK = (s.slideK || 0) + ((s.slide > 0 ? 1 : 0) - (s.slideK || 0)) * Math.min(1, dt * 15);
   let a = 0, b = 0, ka = 0, kb = 0;
   if (s.climbing) { m.ph += dt * 13; a = .9 + Math.sin(m.ph) * .55; b = .9 - Math.sin(m.ph) * .55; ka = kb = -1.2; m.arms.position.y = Math.sin(m.ph) * .08; }
   else if (s.swim) { m.ph += dt * (5 + sp); a = Math.sin(m.ph) * .6 - .3; b = -Math.sin(m.ph) * .6 - .3; ka = -.5 - Math.sin(m.ph) * .4; kb = -.5 + Math.sin(m.ph) * .4; m.arms.position.y = Math.sin(m.ph * .5) * .03; }
@@ -100,10 +106,12 @@ function animate(s, dt, time) {
   if (s.swing) { const o = s.swing; _q.setFromAxisAngle(_v.set(o.uz, 0, -o.ux), -o.th * .8); m.g.quaternion.premultiply(_q); }
   if (tuck) { a += (1.7 - a) * tuck; b += (1.6 - b) * tuck; ka += (-2.1 - ka) * tuck; kb += (-2.1 - kb) * tuck; }
   const drop = cr * .34 + (s.roll > 0 ? tuck * .3 : 0); a += cr * 1.05; b += cr * .75; ka -= cr * 1.75; kb -= cr * 1.6;
+  // wślizg: jedna noga wyprostowana w przód, druga podkulona, tułów odchylony
+  let back = 0; if (sl > .01) { const r = s.slide > 0 ? s.slA = angleOf(Math.atan2(-s.sx, -s.sz) - s.yaw) : s.slA || 0; back = Math.cos(r); a += (1.5 - a) * sl; b += (1.05 - b) * sl; ka += (-.08 - ka) * sl; kb += (-1.95 - kb) * sl; m.L.hip.rotation.y = m.R.hip.rotation.y = r * sl; } else m.L.hip.rotation.y = m.R.hip.rotation.y = 0;
   const e = Math.min(1, dt * 18); m.L.hip.rotation.x += (a - m.L.hip.rotation.x) * e; m.R.hip.rotation.x += (b - m.R.hip.rotation.x) * e; m.L.knee.rotation.x += (ka - m.L.knee.rotation.x) * e; m.R.knee.rotation.x += (kb - m.R.knee.rotation.x) * e;
-  const bob = s.ground && sp > .6 ? Math.abs(Math.cos(m.ph)) * .06 : Math.sin(time * 2 + m.ph) * .008;
+  const bob = sl > .01 ? -.56 * sl : s.ground && sp > .6 ? Math.abs(Math.cos(m.ph)) * .06 : Math.sin(time * 2 + m.ph) * .008;
   m.up.position.y = .86 - drop + bob; m.L.hip.position.y = m.R.hip.position.y = .86 - drop + bob;
-  m.up.rotation.x = -clamp(sp * .012, 0, .14) * dir - cr * .12 - (s.swim ? clamp(sp * .05, 0, .32) : 0) - tuck * .6;
+  m.up.rotation.x = -clamp(sp * .012, 0, .14) * dir - cr * .12 - (s.swim ? clamp(sp * .05, 0, .32) : 0) - tuck * .6 + sl * (.5 * back + .12);
   s.kick = Math.max(0, s.kick - dt * 6); const rl = s.rel > 0 ? Math.sin(Math.min(1, s.rel * 2) * Math.PI / 2) : 0;
   m.aim.rotation.x = s.pitch + s.kick * .16 - rl * .6 - m.up.rotation.x; m.aim.position.z = s.kick * .08; m.head.rotation.x = s.pitch * .6 - m.up.rotation.x;
 }

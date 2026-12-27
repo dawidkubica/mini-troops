@@ -1,10 +1,10 @@
-# Plastikowa Drużyna
+# Mini Troops: Laser Tag
 
-Kolorowa gra 3D dla dzieci, bez przemocy: plastikowe żołnierzyki łapią się w sieci, 5 na 5, na sześciu bajkowych mapach.
+Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków, 5 na 5, na sześciu bajkowych mapach. Trafiony jest tylko znokautowany, a dron odwozi go na start. Można też grać sieciami.
 
 ## Granie i instalacja
 
-Gra działa pod adresem `https://TWOJ-LOGIN.github.io/plastikowa-druzyna/`. Można grać od razu albo ją zainstalować:
+Gra działa pod adresem `https://TWOJ-LOGIN.github.io/mini-troops/`. Można grać od razu albo ją zainstalować:
 
 - **Komputer (Chrome, Edge):** przycisk „Zainstaluj grę” w menu gry albo ikona instalacji w pasku adresu.
 - **Android (Chrome):** przycisk „Zainstaluj grę” albo menu ⋮ → „Zainstaluj aplikację”.
@@ -27,6 +27,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 ## Pliki
 
 - `js/sieci.js`: wyrzutnie, lot sieci i kokony złapanych żołnierzyków
+- `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
 - `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu

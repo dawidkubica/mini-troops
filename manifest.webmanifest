@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Plastikowa Drużyna",
-  "short_name": "Drużyna",
-  "description": "Kolorowa gra 3D dla dzieci: łapanie w sieci, 5 na 5, sześć bajkowych map.",
+  "name": "Mini Troops: Laser Tag",
+  "short_name": "Mini Troops",
+  "description": "Kolorowa gra 3D dla dzieci: laser tag plastikowych żołnierzyków, 5 na 5, sześć bajkowych map.",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",

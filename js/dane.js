@@ -60,4 +60,5 @@ const POZIOMY = {
   trudny:   { err: .026, react: .25, dmg: 1,   turn: 9 },
 };
 
-const MECZ = { limit: 30, czas: 300, respawn: 3.5, ochrona: 2 };
+const MECZ = { limit: 30, czas: 300, ochrona: 2 };   // czasy drona ratunkowego są w dron.js
+const SLIZG = { czas: .72, szybko: 16, przerwa: .35 };   // wślizg pod C: ile sekund trwa, jak szybki, kiedy można następny

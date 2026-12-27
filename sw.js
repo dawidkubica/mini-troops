@@ -1,13 +1,13 @@
 'use strict';
 // Trzyma całą grę na urządzeniu (działa bez internetu) i podmienia ją w całości, gdy na GitHubie jest nowa wersja.
 const WERSJA = '__WERSJA__';
-const GRA = 'druzyna-gra-' + WERSJA, SIEC = 'druzyna-siec-1';
+const GRA = 'minitroops-gra-' + WERSJA, SIEC = 'minitroops-siec-1';
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
 // Każdy nowy plik gry trzeba dopisać tutaj (GitHub sprawdza to przed wydaniem).
 const PLIKI = [
   './', 'index.html', 'gra.css', 'manifest.webmanifest',
   'js/dane.js', 'js/dzwiek.js', 'js/fizyka.js', 'js/swiat.js', 'js/sklep.js', 'js/wulkan.js', 'js/osiedle.js',
-  'js/malpigaj.js', 'js/jezioro.js', 'js/sprzet.js', 'js/sieci.js', 'js/tryby.js', 'js/zolnierz.js', 'js/gra.js',
+  'js/malpigaj.js', 'js/jezioro.js', 'js/dron.js', 'js/sprzet.js', 'js/sieci.js', 'js/tryby.js', 'js/zolnierz.js', 'js/gra.js',
   'js/instalacja.js', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-180.png'
 ];
 
@@ -18,7 +18,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
 })()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const n of await caches.keys()) if (n.startsWith('druzyna-') && n !== GRA && n !== SIEC) await caches.delete(n);
+  for (const n of await caches.keys()) if (n.startsWith('minitroops-') && n !== GRA && n !== SIEC) await caches.delete(n);
   await self.clients.claim();
 })()));
 

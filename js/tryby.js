@@ -1,7 +1,7 @@
 // Tryby rozgrywki: łapanie, słodka flaga (tort i lizak) oraz pieczenie ciasta. Każdy działa na każdej mapie.
 
 const TRYBY = {
-  lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Trafiaj przeciwników laserem. Wygrywa drużyna, która pierwsza zdobędzie 30 punktów.' } },
+  lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Nokautuj przeciwników laserem. Dron zabierze ich na start. Wygrywa drużyna, która pierwsza zrobi 30 nokautów.' } },
   flaga: { name: 'Słodka flaga', limit: 3, czas: 420, opis: 'Zabierz przeciwnikom ich smakołyk i zanieś go do swojej bazy. Wygrywają trzy dostawy.' },
   ciasto: { name: 'Pieczenie ciasta', limit: 3, czas: 80, piecz: 18, wyjmij: 5, pilnowane: .3, opis: 'Zanieście ciasto do piekarnika i pilnujcie, żeby się upiekło. Potem drużyny zamieniają się rolami. Wygrywają trzy punkty.' },
 };

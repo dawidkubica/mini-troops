@@ -109,3 +109,6 @@ th,td{text-align:left;padding:6px 10px}th+th,td+td{text-align:right;font-variant
 @media(min-width:1001px){#mapy{gap:7px}#mapy b{font-size:14.5px;padding-inline:7px 3px}#mapy small{font-size:13px;padding-inline:7px 4px}}
 #apka:not([hidden]){display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}#aktualizuj{background:var(--sun)}#wersja{margin:6px 0 0;font-size:13px;opacity:.7}
 @media(min-width:1001px) and (max-width:1240px){#gora{grid-template-columns:minmax(0,1fr)}#mapy canvas{height:84px}}
+#dSlide{right:284px;bottom:112px;width:66px;height:66px}@media(orientation:portrait){#dSlide{right:32px;bottom:304px}}
+#menu h1{font-size:clamp(34px,6vw,76px)}
+#bronie dd.n{white-space:nowrap}@media(min-width:1241px) and (max-width:1500px){#bronie{gap:8px}#bronie label{padding-inline:9px 7px}#bronie dl{font-size:12.5px;column-gap:6px}#bronie b{font-size:20px}}
