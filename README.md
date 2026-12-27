@@ -4,7 +4,7 @@ Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków
 
 ## Granie i instalacja
 
-Gra działa pod adresem `https://TWOJ-LOGIN.github.io/mini-troops/`. Można grać od razu albo ją zainstalować:
+Gra działa pod adresem https://dawidkubica.github.io/mini-troops/. Można grać od razu albo ją zainstalować:
 
 - **Komputer (Chrome, Edge):** przycisk „Zainstaluj grę” w menu gry albo ikona instalacji w pasku adresu.
 - **Android (Chrome):** przycisk „Zainstaluj grę” albo menu ⋮ → „Zainstaluj aplikację”.
