@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Plastikowa Drużyna</title>
+<meta name="claude:search" content="Kolorowa gra 3D dla dzieci z widokiem trzeciej osoby, bez przemocy: przeciwników łapie się w sieci. Gracz dowodzi plastikowym żołnierzykiem w meczu 5 na 5 na jednej z sześciu map (pokój pełen zabawek, sklep ze słodyczami, wyspa z wulkanem, osiedle domków, małpi gaj z parkourem, leśne jezioro z molem i dyskoteką): rzuca pięcioma rodzajami sieci (albo gra w laser tag), kradnie tort i lizaka, piecze ciasto, wspina się na meble, pływa w karmelu i w morzu, omija lawę, tłucze szyby. Laser tag, toy soldiers, army men, third-person shooter, TPP.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&family=Lilita+One&display=swap">
+<link rel="stylesheet" href="gra.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikony/ikona-192.png">
+<link rel="apple-touch-icon" href="ikony/apple-180.png">
+<meta name="theme-color" content="#8edcf2">
+</head>
+<body>
+<div id="laduje">Rozkładam zabawki…</div>
+<canvas id="scena"></canvas>
+
+<div id="hud" hidden>
+  <div id="luneta" hidden></div>
+  <div id="wyniki"><div class="druz"><i id="b0"></i><span>Zieloni</span><b id="p0">0</b></div><div id="zegar">5:00</div><div class="druz o"><i id="b1"></i><span>Pomarańczowi</span><b id="p1">0</b></div></div>
+  <button id="stop" class="lite" type="button">Pauza</button>
+  <ul id="wpisy"></ul>
+  <div id="kierunek"></div>
+  <div id="celownik"><i></i><i></i><i></i><i></i><i></i><span id="dystans"></span></div>
+  <div id="trafienie"></div>
+  <div id="komunikat" role="status"></div>
+  <div id="wspinaj" hidden>Trzymaj <kbd>Spację</kbd> i idź do przodu, by się wspiąć</div>
+  <div id="przerwa" hidden><h2 id="przerwaT"></h2><p><span id="przerwaK"></span> <b id="kto"></b></p><p id="zwykly"><span id="przerwaW"></span> <b id="wraca">3</b></p><p id="zwiazany" hidden><b id="zwCzas"></b><small>Możesz powoli iść. Kolega też może cię uwolnić.</small></p></div>
+  <div id="znaczniki"><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div></div>
+  <div id="zadanie" hidden></div>
+  <div id="postep" hidden><span></span><div><i></i></div></div>
+  <div id="stan"><div id="dym"><kbd>G</kbd> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div></div>
+  <div id="pomoz" hidden>Naciśnij <kbd>E</kbd> i uwolnij: <b id="pomozK"></b><span id="pomozT"></span></div>
+  <div id="lewy"><p><span id="etykieta">Bateria</span><b id="hp">100</b></p><div id="zycie"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div id="pasek"></div>
+  <div id="prawy"><p><span id="bron">AR</span><span id="ammo"></span></p><div class="pas"><div id="energia"></div></div></div>
+  <div id="tabela" class="tab" hidden></div>
+  <div id="galka" hidden><span></span></div>
+  <button class="dot" id="dFire" type="button">Laser</button><button class="dot" id="dJump" type="button">Skok</button><button class="dot" id="dAds" type="button">Celuj</button><button class="dot" id="dRel" type="button">Ładuj</button><button class="dot" id="dSmoke" type="button">Dym</button><button class="dot" id="dFree" type="button" hidden>Uwolnij</button>
+</div>
+
+<main id="menu" hidden>
+  <header><h1>Plastikowa Drużyna</h1><p>Łapanie w sieci, 5 na 5, sześć bajkowych map</p><div id="apka" hidden><button class="lite" id="aktualizuj" type="button" hidden>Jest nowa wersja! Zaktualizuj</button><button class="lite" id="instaluj" type="button" hidden>Zainstaluj grę</button></div></header>
+  <div id="panel">
+    <div id="gora"><fieldset><legend>Wybierz mapę</legend><div id="mapy"></div></fieldset><fieldset><legend id="legendaBroni"></legend><div id="bronie"></div></fieldset></div>
+    <div id="dol">
+      <fieldset id="style" class="wybor"><legend>Czym gramy</legend><div><label><input type="radio" name="styl" id="styl-siec" value="siec" checked>Sieci</label><label><input type="radio" name="styl" id="styl-laser" value="laser">Lasery</label></div></fieldset>
+      <fieldset id="tryby" class="wybor"><legend>Tryb gry</legend><div><label><input type="radio" name="tryb" id="tryb-lapanie" value="lapanie" checked><span class="napisLap">Łapanie</span></label><label><input type="radio" name="tryb" id="tryb-flaga" value="flaga">Słodka flaga</label><label><input type="radio" name="tryb" id="tryb-ciasto" value="ciasto">Pieczenie ciasta</label></div></fieldset>
+      <fieldset id="poziomy" class="wybor"><legend>Przeciwnicy</legend><div><label><input type="radio" name="poziom" id="poziom-latwy" value="latwy">Łatwi</label><label><input type="radio" name="poziom" id="poziom-normalny" value="normalny" checked>Normalni</label><label><input type="radio" name="poziom" id="poziom-trudny" value="trudny">Trudni</label></div></fieldset>
+      <button class="big" id="start" type="button">Graj</button>
+      <p id="opisTrybu"></p>
+      <p class="klawisze"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, <kbd>Shift</kbd> bieg, <kbd>C</kbd> kucanie i nurkowanie, lewy przycisk myszy <span id="co"></span>, prawy celowanie, <kbd>1</kbd>–<kbd>5</kbd> broń, <kbd>R</kbd> ładowanie, <kbd>Q</kbd> uwolnij siebie, <kbd>E</kbd> uwolnij kolegę, <kbd>G</kbd> dym, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
+      <p id="wersja" hidden></p>
+    </div>
+  </div>
+</main>
+
+<section id="pauza" class="okno" hidden><div><h2>Pauza</h2><label for="czulosc">Czułość myszy</label><input type="range" id="czulosc" min="1" max="12" step="0.5" value="5"><div class="rzad"><button class="big" id="wznow" type="button">Graj dalej</button><button class="lite" id="cisza" type="button">Wycisz dźwięk</button><button class="lite" id="domenu" type="button">Do menu</button></div></div></section>
+<section id="koniec" class="okno" hidden><div><h2 id="wynik"></h2><div id="wynik2"></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/dane.js"></script>
+<script src="js/dzwiek.js"></script>
+<script src="js/fizyka.js"></script>
+<script src="js/swiat.js"></script>
+<script src="js/sklep.js"></script>
+<script src="js/wulkan.js"></script>
+<script src="js/osiedle.js"></script>
+<script src="js/malpigaj.js"></script>
+<script src="js/jezioro.js"></script>
+<script src="js/sprzet.js"></script>
+<script src="js/sieci.js"></script>
+<script src="js/tryby.js"></script>
+<script src="js/zolnierz.js"></script>
+<script src="js/gra.js"></script>
+<script src="js/instalacja.js"></script>
+</body>
+</html>

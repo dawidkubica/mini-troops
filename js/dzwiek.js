@@ -1,0 +1,104 @@
+// Wszystkie dźwięki powstają na żywo w Web Audio, bez plików.
+const Snd = {
+  ctx: null, out: null, buf: null, muted: false, last: {},
+  ear: { x: 0, y: 0, z: 0, rx: 1, rz: 0 },
+
+  init() {
+    if (this.ctx) { this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const c = this.ctx = new AC();
+      const comp = c.createDynamicsCompressor();
+      this.out = c.createGain();
+      this.out.gain.value = this.muted ? 0 : .5;
+      this.out.connect(comp); comp.connect(c.destination);
+      this.buf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const d = this.buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { this.ctx = null; }
+  },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : .5; },
+
+  // głośność i strona zależnie od miejsca w pokoju
+  place(p) {
+    if (!p) return { v: 1, pan: 0 };
+    const e = this.ear, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, d = Math.hypot(dx, dy, dz);
+    return { v: 1 / (1 + d * d / 260), pan: d < 1 ? 0 : Math.max(-.8, Math.min(.8, (dx * e.rx + dz * e.rz) / d)) };
+  },
+  chain(vol, dur, pan, at) {
+    const c = this.ctx, g = c.createGain(), t = c.currentTime + at;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + .004);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.out); }
+    else g.connect(this.out);
+    return g;
+  },
+  tone(f0, f1, dur, type, vol, pos, at = 0) {
+    if (!this.ctx || this.muted) return;
+    const q = this.place(pos); if (q.v * vol < .004) return;
+    const o = this.ctx.createOscillator(), t = this.ctx.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    o.connect(this.chain(vol * q.v, dur, q.pan, at)); o.start(t); o.stop(t + dur + .02);
+  },
+  noise(f, q0, dur, vol, pos, at = 0, type = 'bandpass') {
+    if (!this.ctx || this.muted) return;
+    const q = this.place(pos); if (q.v * vol < .004) return;
+    const s = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter(), t = this.ctx.currentTime + at;
+    s.buffer = this.buf; b.type = type; b.frequency.value = f; b.Q.value = q0;
+    s.connect(b); b.connect(this.chain(vol * q.v, dur, q.pan, at)); s.start(t, Math.random() * .4, dur + .02);
+  },
+
+  smoke(p) { this.noise(700, .5, .7, .5, p); this.noise(2400, .7, .35, .2, p, .05); },
+  freed(p) { [392, 523, 659, 1047].forEach((f, i) => this.tone(f, f * 1.03, .13, 'triangle', .3, p, i * .06)); this.noise(2600, 1, .2, .25, p); },
+  shield(p) { this.tone(1400, 900, .16, 'sine', .3, p); this.tone(2100, 1500, .12, 'triangle', .14, p, .03); },
+  boing2(p) { this.tone(240, 460, .12, 'sine', .22, p); },
+  tangle(p, mine) { this.tone(520, 300, .1, 'triangle', mine ? .42 : .24, p); this.tone(300, 560, .12, 'sine', mine ? .35 : .2, p, .07); },
+  wrapped(p) { [523, 659, 784, 659, 880].forEach((f, i) => this.tone(f, f * 1.04, .11, 'triangle', .26, p, i * .07)); this.noise(1500, 1.2, .25, .2, p); [0, .1, .2].forEach(a => this.tone(1100, 1450, .07, 'sine', .14, p, .5 + a)); },
+  shot(id, p) {
+    if (SIECI.some(w => w.id === id)) { const k = { lasso: 700, klebki: 1100, odbijanka: 520, strzala: 900, wielka: 260 }[id]; this.noise(k * 2, 1.1, id === 'wielka' ? .3 : .13, .3, p); this.tone(k * .5, k, id === 'klebki' ? .06 : .14, 'sine', .3, p); return; }
+    const r = 1 + Math.random() * .06;
+    if (id === 'pistolet') this.tone(1500 * r, 260, .16, 'square', .22, p);
+    else if (id === 'pm') this.tone(2100 * r, 620, .075, 'square', .17, p);
+    else if (id === 'ar') { this.tone(1250 * r, 210, .13, 'sawtooth', .24, p); this.tone(2500 * r, 700, .06, 'square', .08, p); }
+    else if (id === 'sniperka') { this.tone(3200 * r, 90, .55, 'sawtooth', .34, p); this.tone(800, 60, .7, 'sine', .3, p); }
+    else { for (let i = 0; i < 4; i++) this.tone((900 + i * 330) * r, 120, .22, 'square', .1, p, i * .008); this.noise(900, .7, .16, .3, p); }
+  },
+  hit(p, mine) { this.tone(1150, 1900, .09, 'triangle', mine ? .5 : .3, p); this.tone(1750, 2600, .1, 'sine', mine ? .35 : .2, p, .05); },
+  hurt() { this.tone(420, 180, .16, 'triangle', .4); },
+  tag(p) { [1320, 990, 740, 495].forEach((f, i) => this.tone(f, f * .96, .13, 'square', .16, p, i * .08)); },
+  scored() { [784, 988, 1318].forEach((f, i) => this.tone(f, f, .16, 'triangle', .35, null, i * .07)); },
+  glass(p) { this.noise(5200, .6, .4, .7, p); for (let i = 0; i < 9; i++) { const f = 2200 + Math.random() * 4200; this.tone(f, f * .97, .25, 'sine', .14, p, Math.random() * .35); } },
+  crack(p) { this.noise(6000, 3, .07, .4, p); this.tone(3800, 3300, .08, 'sine', .15, p); },
+  plastic(p) { this.tone(700 + Math.random() * 500, 300, .04, 'triangle', .14, p); },
+  wood(p) { this.tone(330 + Math.random() * 120, 180, .08, 'triangle', .35, p); },
+  pop(p) { this.noise(1400, .5, .1, .8, p); this.tone(600, 90, .1, 'sine', .5, p); },
+  boing(p) { this.tone(140, 520, .28, 'sine', .55, p); this.tone(210, 700, .2, 'triangle', .2, p, .05); },
+  jump(p) { this.tone(260, 480, .1, 'sine', .16, p); },
+  land(p) { this.tone(190, 90, .08, 'triangle', .3, p); },
+  step(p) { this.tone(420 + Math.random() * 90, 260, .03, 'triangle', .07, p); },
+  grab(p) { this.tone(240 + Math.random() * 80, 330, .05, 'triangle', .12, p); },
+  reload(p) { this.tone(500, 380, .05, 'square', .09, p); this.tone(380, 1400, .35, 'sine', .13, p, .1); },
+  ready() { this.tone(1400, 1800, .07, 'square', .08); },
+  empty() { this.tone(240, 200, .05, 'square', .12); },
+  power(p) { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, .15, 'triangle', .35, p, i * .06)); },
+  toot(p) { [0, .28].forEach(a => { this.tone(622, 616, .22, 'square', .15, p, a); this.tone(784, 778, .22, 'square', .15, p, a); }); },
+  note(i, p) { const f = [523, 587, 659, 698, 784, 880, 988, 1047][i % 8]; this.tone(f, f, .7, 'sine', .5, p); this.tone(f * 4, f * 4, .15, 'sine', .15, p); },
+  click(p) { this.tone(1100, 700, .04, 'square', .2, p); },
+  splash(p) { this.noise(500, .8, .35, .6, p); this.tone(320, 90, .3, 'sine', .4, p); },
+  blub(p) { const f = 170 + Math.random() * 120; this.tone(f, f * 2.1, .1, 'sine', .3, p); this.tone(f * 1.3, f * 2.6, .08, 'sine', .2, p, .09); },
+  sizzle(p) { this.noise(4200, .7, .35, .4, p); },
+  boom(p) { this.noise(160, .7, .6, 1.4, p, 0, 'lowpass'); this.tone(120, 38, .5, 'sine', .7, p); },
+  rumble() { for (let i = 0; i < 5; i++) this.noise(90 + i * 14, .6, .9, .9, null, i * .4, 'lowpass'); this.tone(55, 34, 2.4, 'sine', .4, null); },
+  alarm(p) { for (let i = 0; i < 4; i++) { this.tone(740, 735, .16, 'square', .13, p, i * .5); this.tone(554, 550, .16, 'square', .13, p, i * .5 + .22); } },
+  quack(p) { [0, .16].forEach(a => { this.tone(720, 380, .12, 'sawtooth', .22, p, a); this.noise(1100, 3, .1, .25, p, a); }); },
+  zip(p) { this.noise(2600, 5, .16, .22, p); this.tone(900, 980, .14, 'triangle', .06, p); },
+  roll(p) { this.noise(420, .8, .22, .35, p); this.tone(210, 110, .16, 'triangle', .25, p, .08); },
+  whoosh(p) { this.noise(900, 1.4, .24, .16, p); },
+  gong(p) { [196, 293, 415, 554].forEach((f, i) => this.tone(f, f * .99, 1.6 - i * .25, 'sine', .4 / (i + 1), p)); },
+  kasa(p) { [1568, 2093].forEach((f, i) => this.tone(f, f, .4, 'triangle', .35, p, .08 + i * .09)); this.noise(3000, 1, .08, .4, p); },
+  jack(p) { [523, 659, 784, 659, 1047].forEach((f, i) => this.tone(f, f, .12, 'triangle', .3, p, .1 + i * .09)); this.boing(p); },
+  end(win) { (win ? [523, 659, 784, 1047, 784, 1047] : [523, 494, 440, 392]).forEach((f, i) => this.tone(f, f, .3, 'triangle', .4, null, i * .15)); },
+};

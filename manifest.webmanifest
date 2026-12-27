@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Plastikowa Drużyna",
+  "short_name": "Drużyna",
+  "description": "Kolorowa gra 3D dla dzieci: łapanie w sieci, 5 na 5, sześć bajkowych map.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#8edcf2",
+  "theme_color": "#8edcf2",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "ikony/ikona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikony/ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikony/ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

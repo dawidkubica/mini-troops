@@ -1,0 +1,32 @@
+# Po każdym wysłaniu zmian na gałąź main wydaje nową wersję gry na GitHub Pages.
+name: Wydanie gry
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  wydanie:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.strona.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sprawdzenie listy plików i numer wersji
+        run: |
+          for f in js/*.js ikony/*.png; do grep -q "'$f'" sw.js || { echo "Brak $f na liście PLIKI w sw.js"; exit 1; }; done
+          mkdir _gra
+          cp -r index.html gra.css sw.js manifest.webmanifest js ikony _gra/
+          sed -i "s/__WERSJA__/1.${GITHUB_RUN_NUMBER}/" _gra/sw.js _gra/js/instalacja.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _gra
+      - id: strona
+        uses: actions/deploy-pages@v4

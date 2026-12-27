@@ -1,0 +1,48 @@
+# Plastikowa Drużyna
+
+Kolorowa gra 3D dla dzieci, bez przemocy: plastikowe żołnierzyki łapią się w sieci, 5 na 5, na sześciu bajkowych mapach.
+
+## Granie i instalacja
+
+Gra działa pod adresem `https://TWOJ-LOGIN.github.io/plastikowa-druzyna/`. Można grać od razu albo ją zainstalować:
+
+- **Komputer (Chrome, Edge):** przycisk „Zainstaluj grę” w menu gry albo ikona instalacji w pasku adresu.
+- **Android (Chrome):** przycisk „Zainstaluj grę” albo menu ⋮ → „Zainstaluj aplikację”.
+- **iPhone, iPad (Safari):** Udostępnij → „Do ekranu początkowego”.
+
+Po pierwszym uruchomieniu z internetem gra działa też bez sieci.
+
+## Aktualizacje
+
+Zainstalowana gra sama sprawdza, czy jest nowa wersja, i pokazuje w menu przycisk „Jest nowa wersja! Zaktualizuj”. Bez klikania nowa wersja włączy się po zamknięciu gry i ponownym otwarciu. Numer wersji widać na dole menu.
+
+## Wydanie nowej wersji
+
+Każde wysłanie zmian na gałąź `main` wydaje nową wersję i samo nadaje jej numer (zakładka Actions pokazuje postęp).
+
+Jednorazowo trzeba włączyć stronę: Settings → Pages → Source: **GitHub Actions**.
+
+Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inaczej wydanie zatrzyma się z komunikatem.
+
+## Pliki
+
+- `js/sieci.js`: wyrzutnie, lot sieci i kokony złapanych żołnierzyków
+- `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
+- `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
+- `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
+- `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”
+- `js/sklep.js`: mapa „Sklep ze słodyczami” (na górze pliku miejsca powrotu i rozmiar jeziora)
+- `js/wulkan.js`: mapa „Wyspa wulkanu” (na górze pliku miejsca powrotu i wymiary wulkanu)
+- `js/osiedle.js`: mapa „Osiedle domków” (na górze pliku miejsca powrotu i kształt rzeki)
+- `js/jezioro.js`: mapa „Leśne jezioro” (na górze pliku miejsca powrotu, wielkość jeziora i melodie z dyskoteki)
+- `js/malpigaj.js`: mapa „Małpi gaj” (na górze pliku miejsca powrotu; platformy i połączenia w ostatniej części)
+- `js/zolnierz.js`: model żołnierzyka, broń, lasery i efekty
+- `js/fizyka.js`: kolizje, promienie, ścieżki botów
+- `js/gra.js`: sterowanie, boty, punktacja, kamera
+- `js/dzwiek.js`: dźwięki
+- `js/instalacja.js`: przycisk instalacji i aktualizacji, numer wersji
+- `sw.js`: trzyma grę na urządzeniu i podmienia ją na nową wersję
+- `manifest.webmanifest`, `ikony/`: nazwa i ikona zainstalowanej aplikacji
+- `.github/workflows/strona.yml`: automatyczne wydawanie na GitHub Pages
+
+Biblioteka Three.js i czcionki pobierają się z sieci (jsDelivr, Google Fonts).
