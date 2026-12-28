@@ -239,7 +239,8 @@ function lineFree(ax, az, bx, bz) {
   return true;
 }
 const gS = new Float32Array(NX * NZ), from = new Int32Array(NX * NZ);
-function findPath(ax, az, bx, bz) {
+// kara: mnożnik kosztu każdej kratki (patrz Slady w mozg.js); dzięki niemu każdy bot ma własne ulubione drogi
+function findPath(ax, az, bx, bz, kara) {
   const s = freeCell(ax, az), e = freeCell(bx, bz);
   if (s < 0 || e < 0) return [];
   gS.fill(1e9); from.fill(-1); gS[s] = 0;
@@ -261,13 +262,13 @@ function findPath(ax, az, bx, bz) {
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue;
       const q = b * NX + a; if (grid[q]) continue;
       if (di && dj && (grid[j * NX + a] || grid[b * NX + i])) continue;
-      const g = gS[k] + (di && dj ? 1.414 : 1) * wet[q];
+      const g = gS[k] + (di && dj ? 1.414 : 1) * wet[q] * (kara ? kara[q] : 1);
       if (g < gS[q] - 1e-4) { gS[q] = g; from[q] = k; push([g + Math.hypot(a - ei, b - ej), q]); }
     }
   }
   const raw = []; for (let k = best; k >= 0; k = from[k]) raw.push({ x: cellX(k % NX), z: cellZ((k / NX) | 0) });
   raw.reverse();
   const out = [raw[0]]; let i = 0;
-  while (i < raw.length - 1) { let k = Math.min(raw.length - 1, i + 14); while (k > i + 1 && !lineFree(raw[i].x, raw[i].z, raw[k].x, raw[k].z)) k--; out.push(raw[k]); i = k; }
+  while (i < raw.length - 1) { let k = Math.min(raw.length - 1, i + (kara ? 6 : 14)); while (k > i + 1 && !lineFree(raw[i].x, raw[i].z, raw[k].x, raw[k].z)) k--; out.push(raw[k]); i = k; }
   return out;
 }

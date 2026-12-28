@@ -37,8 +37,12 @@ function buildLake(map) {
   const shoreR = q => { const c = Math.cos(q), s = Math.sin(q); return TAFLA.a * TAFLA.b / Math.hypot(TAFLA.b * c, TAFLA.a * s) * (1 + Math.sin(q * 3 + .6) * .025 + Math.sin(q * 5 + 1) * .02); };
   const dist = (x, z) => Math.hypot(x, z) - shoreR(Math.atan2(z, x));
   const flat = (x, z) => Math.max((1 - smooth(20, 27, Math.abs(x))) * smooth(20, 26, -z), (1 - smooth(32, 40, Math.abs(x))) * smooth(22, 28, z));
+  // przejścia przez środek: wyspa i trzy piaszczyste mielizny (zachód, wschód, południe)
+  const lawica = x => 5 + Math.sin(x * .18) * 2.5, wyspa = (x, z) => 8 - Math.hypot(x, z - 7);
+  const mielizna = (x, z) => Math.max(Math.abs(x) < 38 ? 3 - Math.abs(z - lawica(x)) : -9, z > 7 && z < 27 ? 3 - Math.abs(x - Math.sin(z * .35) * 1.6) : -9);
+  const lad = (x, z) => Math.max(dist(x, z), wyspa(x, z), Math.min(2.4, mielizna(x, z)));
   const height = (x, z) => {
-    const d = dist(x, z); if (d < 0) return Math.max(-TAFLA.d, d * .28); let h = Math.min(d, 8) * .07;
+    const d = dist(x, z); if (d < 0) return Math.max(-TAFLA.d, d * .28, Math.min(.9, wyspa(x, z) * .28), Math.min(.14, (mielizna(x, z) - .8) * .4)); let h = Math.min(d, 8) * .07;
     h += (Math.sin(x * .21 + 1) * Math.cos(z * .18) * .5 + .3) * .8 * smooth(9, 20, d) * (1 - flat(x, z));
     const far = Math.max(Math.abs(x), Math.abs(z) * 1.25); return h + smooth(64, 140, far) * (17 + Math.sin(x * .045) * 8 + Math.cos(z * .05 + 1) * 7);
   };
@@ -48,7 +52,7 @@ function buildLake(map) {
   const range = (a, b, s) => { const r = []; for (let v = a; v <= b + .001; v += s) r.push(v); return r; }, k2 = new THREE.Color();
   const patch = (xs, zs, hf, skip) => {
     const p = [], c = [], id = [], n = xs.length;
-    for (const z of zs) for (const x of xs) { const h = hf(x, z), d = dist(x, z), q = Math.sin(x * 1.3 + z * .7) * Math.sin(z * 1.1 - x * .5) * .5 + .5; p.push(x, h, z); _c.set(q > .5 ? '#f3d893' : '#eecf86').lerp(k2.set('#d9b26a'), smooth(1.2, -.4, d) * .7).lerp(k2.set('#4f9fa8'), smooth(-3, -11, d) * .75); _c.lerp(k2.set(q > .5 ? '#79d154' : '#69c449'), smooth(6.6, 8.6, d + q * 1.2)).lerp(k2.set('#3f9a44'), smooth(12, 32, d) * (.45 + q * .3)); c.push(_c.r, _c.g, _c.b); }
+    for (const z of zs) for (const x of xs) { const h = hf(x, z), d = lad(x, z), q = Math.sin(x * 1.3 + z * .7) * Math.sin(z * 1.1 - x * .5) * .5 + .5; p.push(x, h, z); _c.set(q > .5 ? '#f3d893' : '#eecf86').lerp(k2.set('#d9b26a'), smooth(1.2, -.4, d) * .7).lerp(k2.set('#4f9fa8'), smooth(-3, -11, d) * .75); _c.lerp(k2.set(q > .5 ? '#79d154' : '#69c449'), smooth(6.6, 8.6, d + q * 1.2)).lerp(k2.set('#3f9a44'), smooth(12, 32, d) * (.45 + q * .3)); c.push(_c.r, _c.g, _c.b); }
     for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < n - 1; i++) { if (skip && skip((xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2)) continue; const a = j * n + i; id.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); q.setIndex(id); q.computeVertexNormals(); const m = new THREE.Mesh(q, M.matte); m.receiveShadow = true; root.add(m);
   };
@@ -97,22 +101,22 @@ function buildLake(map) {
     const tri = (a, b, c, col, z) => { const s = new THREE.Shape(); s.moveTo(...a); s.quadraticCurveTo((a[0] + b[0]) / 2 - .35, (a[1] + b[1]) / 2, ...b); s.lineTo(...c); s.lineTo(...a); q.add(new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }), col, xf(0, 0, z)); }; tri([-2.7, 1.7], [.38, 7.3], [.38, 1.7], W, 0); tri([-2.0, 2.9], [-.62, 5.4], [.36, 2.9], c2, .02); tri([.65, 1.6], [.6, 6.6], [3.1, .9], c2, -.03);
     q.add(rbox(1.1, .34, 1.7, .1), W, xf(-1.6, .75, 0)); q.add(rbox(.9, .45, .05, .02), c1, xf(.05, 7.65, 0)); duckie(q, -2.4, .65, 0, .8, true); floatOn(q, 5.6, 2.3, .68, path, { mast: [.5, 6.8], rock: .07, fn: bell });
   };
-  sail(oval(-20.5, -5, 7, 6, .16, 0), '#e0564f', '#ffd23f'); sail(oval(20.5, -5, 7, 6, -.16, 2), '#3a7bd8', '#ff8fb8');
+  sail(oval(-20.5, -7.5, 7, 4.6, .16, 0), '#e0564f', '#ffd23f'); sail(oval(20.5, -7.5, 7, 4.6, -.16, 2), '#3a7bd8', '#ff8fb8');
   // motorówki zostawiają pianę i trąbią po trafieniu
-  const motor = (ph, c1, c2) => {
+  const motor = (ph, c1, c2, cx) => {
     const q = new Merge(); q.add(hullG(5.8, 2.5, .85), W, xf(0, .62, 0)); q.add(hullG(5.95, 2.62, .22), c1, xf(0, .5, 0)); q.add(hullG(5.2, 2.05, .08), c2, xf(0, .74, 0)); q.add(rbox(.12, .75, 1.9, .05), '#8fdcf5', xf(.95, 1.1, 0, 0, 0, .35)); for (const z of [-.5, .5]) { q.add(rbox(.8, .35, .75, .12), c1, xf(-.9, .92, z)); q.add(rbox(.2, .7, .75, .08), c1, xf(-1.35, 1.15, z)); } q.add(rbox(.7, 1, .7, .15), '#3a4666', xf(-2.95, .6, 0)); q.add(rbox(.74, .25, .74, .1), c1, xf(-2.95, 1.12, 0)); duckie(q, -.4, .75, 0, .85, true);
-    let ac = 0, nx = 0; floatOn(q, 5.4, 2.2, .75, oval(0, 10.6, 20, 6.2, .3, ph), { rock: .05, fn: horn(a => Snd.toot(a)), each: (dt, t, x, z, yaw) => { ac += dt; if (ac < .07) return; ac = 0; const [a, b] = at(x, z, -3.1, 0, yaw); burst(tmpL.set(a, .05, b), ['#ffffff', '#c8f4ff'], 1, 1.8, .24, .7, .5); if (t > nx || nx > t + 2) { nx = t + .55; ripple(a, b); } } });
+    let ac = 0, nx = 0; floatOn(q, 5.4, 2.2, .75, oval(cx, 13.4, 6.4, 3.2, .42 * Math.sign(cx), ph), { rock: .05, fn: horn(a => Snd.toot(a)), each: (dt, t, x, z, yaw) => { ac += dt; if (ac < .07) return; ac = 0; const [a, b] = at(x, z, -3.1, 0, yaw); burst(tmpL.set(a, .05, b), ['#ffffff', '#c8f4ff'], 1, 1.8, .24, .7, .5); if (t > nx || nx > t + 2) { nx = t + .55; ripple(a, b); } } });
   };
-  const tmpL = V3(); motor(0, '#ff5a5f', '#ffd9a0'); motor(Math.PI, '#2ec4b6', '#ffe9a8');
+  const tmpL = V3(); motor(0, '#ff5a5f', '#ffd9a0', -18.5); motor(Math.PI, '#2ec4b6', '#ffe9a8', 18.5);
   // łodzie wiosłowe
   const row = (path, c) => { const q = new Merge(); q.add(hullG(4.8, 2, .7), c, xf(0, .5, 0)); q.add(hullG(4.3, 1.6, .06), '#c48a50', xf(0, .6, 0)); for (const x of [-1.2, .5]) q.add(rbox(.5, .14, 1.7, .05), '#e8bd84', xf(x, .72, 0)); for (const s of [-1, 1]) { q.add(limb([-.2, .75, s * .6], [-1, .1, s * 2.4], .06), '#e0ad72'); q.add(rbox(.8, .08, .34, .04), W, xf(-1.15, 0, s * 2.7, 0, s * .4)); } floatOn(q, 4.2, 1.7, .6, path); };
-  row(drift(-20.5, -5, .4), '#5fd068'); row(drift(-10.6, -9.5, N), '#ff9f1c'); row(drift(10.6, -10.5, N + .2), '#8f6bff');
+  row(drift(-20.5, -7.5, .4), '#5fd068'); row(drift(-10.6, -9.5, N), '#ff9f1c'); row(drift(10.6, -10.5, N + .2), '#8f6bff');
   // tratwy
   const raft = (path, c, extra) => { const q = new Merge(); for (let i = 0; i < 7; i++) { q.add(G.cyl, i % 2 ? '#b87a46' : '#c98a52', xf(srnd(-.15, .15), .22, -1.92 + i * .64, 0, 0, N, .32, 5.2, .32)); for (const s of [-1, 1]) q.add(G.cyl, '#ecc793', xf(s * 2.62, .22, -1.92 + i * .64, 0, 0, N, .26, .1, .26)); } for (const x of [-1.7, 1.7]) q.add(rbox(.3, .14, 4.4, .05), '#8c5836', xf(x, .55, 0)); q.add(limb([1.9, .4, 1.5], [1.9, 3.6, 1.5], .08), W); q.add(rbox(1.3, .8, .06, .03), c, xf(1.2, 3.1, 1.5)); extra(q); floatOn(q, 5.2, 4.4, .54, path); };
-  raft(drift(0, 10.6, .2), '#ff5a5f', q => { q.add(G.cyl, '#d9483f', xf(-1.7, .9, -1.4, 0, 0, 0, .45, .8, .45)); q.add(G.cyl, '#ffd23f', xf(-1.7, .9, -1.4, 0, 0, 0, .47, .14, .47)); duckie(q, .6, .5, -1.2, .7); });
-  raft(drift(20.5, -5, 1), '#3a9bff', q => { q.add(rbox(1, .8, 1, .1), '#e0ad72', xf(-1.6, .9, 1.2)); q.add(rbox(1.06, .16, 1.06, .04), '#a8703a', xf(-1.6, .9, 1.2)); });
+  raft(drift(7.4, 17.6, .2), '#ff5a5f', q => { q.add(G.cyl, '#d9483f', xf(-1.7, .9, -1.4, 0, 0, 0, .45, .8, .45)); q.add(G.cyl, '#ffd23f', xf(-1.7, .9, -1.4, 0, 0, 0, .47, .14, .47)); duckie(q, .6, .5, -1.2, .7); });
+  raft(drift(20.5, -7.5, 0), '#3a9bff', q => { q.add(rbox(1, .8, 1, .1), '#e0ad72', xf(-1.6, .9, 1.2)); q.add(rbox(1.06, .16, 1.06, .04), '#a8703a', xf(-1.6, .9, 1.2)); });
   // kaczuszki
-  for (let i = 0; i < 4; i++) { const q = new Merge(); duckie(q, 0, -.1, 0, 1.1); const m = q.mesh(M.plastic); root.add(m); const c = colSph(0, .4, 0, .7, { duck: true, nav: false, climb: false }), pa = [[-28, 3.5, 2, 2], [28, 3.5, 2.2, 2], [-13, -14.5, 2, 1.6], [13.5, -15, 2, 1.6]][i], o = oval(...pa, .35, i); upd.push((dt, t) => { const [x, z, y] = o(t); m.position.set(x, Math.sin(t * 2 + i) * .06, z); m.rotation.y = y; c.x = x; c.z = z; }); }
+  for (let i = 0; i < 4; i++) { const q = new Merge(); duckie(q, 0, -.1, 0, 1.1); const m = q.mesh(M.plastic); root.add(m); const c = colSph(0, .4, 0, .7, { duck: true, nav: false, climb: false }), pa = [[-28, 10.6, 1.2, 1.2], [28, 10.6, 1.2, 1.2], [-13, -14.5, 2, 1.6], [13.5, -15, 2, 1.6]][i], o = oval(...pa, .35, i); upd.push((dt, t) => { const [x, z, y] = o(t); m.position.set(x, Math.sin(t * 2 + i) * .06, z); m.rotation.y = y; c.x = x; c.z = z; }); }
   // boje przy brzegu
   for (let i = 0; i < 26; i++) { const q = i / 26 * 6.2832, r = shoreR(q) - 2.4, x = Math.cos(q) * r, z = Math.sin(q) * r; if (Math.abs(x) < 4.5 && z < 0) continue; const m = new THREE.Mesh(G.sphL, boja[i % 2]); m.scale.set(.32, .28, .32); root.add(m); upd.push((dt, t) => m.position.set(x, Math.sin(t * 1.6 + i) * .06, z)); }
 
@@ -213,6 +217,20 @@ function buildLake(map) {
   for (const [q, c] of [[.42, '#ff5a5f'], [.72, '#3a9bff'], [1.12, '#ffd23f'], [2.02, '#ff6fb5'], [2.42, '#5fd068'], [2.74, '#ff9f1c'], [3.6, '#8f6bff'], [3.98, '#2ec4b6'], [5.45, '#ff5a5f'], [5.85, '#ffd23f']]) { const r = shoreR(q) + 4.2; brolly(Math.cos(q) * r, Math.sin(q) * r, c); }
   // wieże ratownika po obu stronach
   for (const s of [-1, 1]) { const X = s * 39.4, Z = -s * 7, y = sy(X, Z); for (const a of [-1.2, 1.2]) for (const b of [-1.2, 1.2]) { P().add(limb([X + a * 1.25, y - .2, Z + b * 1.25], [X + a, y + 3, Z + b], .14), W); } colBox(X, y + 1.4, Z, 2.7, 2.8, 2.7); solid(X, y + 2.8, Z, 3.4, .3, 3.4, '#ff5a5f', { m: 'plastic' }); for (const a of [-1.45, 1.45]) for (const b of [-1.45, 1.45]) { P().add(G.cyl, W, xf(X + a, y + 4.3, Z + b, 0, 0, 0, .09, 2.5, .09)); } P().add(new THREE.ConeGeometry(2.8, 1.1, 4), '#ffd23f', xf(X, y + 6, Z, 0, Math.PI / 4)); colBox(X, y + 5.8, Z, 3.4, .5, 3.4); P().add(new THREE.TorusGeometry(.5, .16, 10, 20), '#ff5a5f', xf(X, y + 1.8, Z + 1.55)); for (let i = 0; i < 5; i++) P().add(rbox(1.2, .12, .3, .04), '#ffd23f', xf(X, y + .5 + i * .5, Z - 1.6)); map.perches.push({ a: [X, Z - 4.2], t: [X, y + 3.1, Z] }); }
+  // wyspa: latarnia morska i skały; z mola schodzą na nią dwie pochylnie
+  { const X = 0, Z = 8, y = sy(X, Z) - .2; for (let i = 0; i < 6; i++) P().add(new THREE.CylinderGeometry(2.05 - i * .14, 2.19 - i * .14, 1.7, 22), i % 2 ? W : '#ff5a5f', xf(X, y + .85 + i * 1.7, Z)); colCyl(X, y, Z, 2.1, 10.2, { climb: false });
+    P().add(new THREE.CylinderGeometry(1.95, 1.95, .3, 22), '#3a4666', xf(X, y + 10.3, Z)); P().add(G.cyl, '#fff3b0', xf(X, y + 11.2, Z, 0, 0, 0, .95, 1.6, .95)); P().add(new THREE.ConeGeometry(1.5, 1.4, 22), '#ff5a5f', xf(X, y + 12.7, Z)); P().add(rbox(1.3, 2.1, .2, .1), '#3a7bd8', xf(X, y + 1.2, Z + 2.12));
+    const glaz = (x, z, r, h) => { const b = sy(x, z); F().add(new THREE.DodecahedronGeometry(1), pickS(['#a9a3ad', '#c2bcc4', '#b3aab5']), xf(x, b + h * .42, z, srnd(3), srnd(3), 0, r * 1.12, h * .62, r * 1.12)); colCyl(x, b - .5, z, r, h + .4); };
+    for (const q of [[-5, 3.4, 1.4, 2.6], [5.2, 10.6, 1.5, 2.7], [-4.6, 11.4, 1.3, 2.5], [2.6, 2.6, 1, 1.5]]) glaz(...q);
+    for (const s of [-1, 1]) { const A = { x: s * 7, y: sy(s * 7, 5.4) - .15, z: 5.4 }, B = { x: s * 7, y: top - .2, z: -2.2 }, r = colRamp(A, B, 3.6), L = Math.hypot(7.6, B.y - A.y), q = new Merge(); q.add(rbox(L, .24, 3.6, .05), '#a86c42'); for (let i = 0; i < 12; i++) q.add(rbox(L / 12 - .05, .16, 3.56, .04), ['#d9a468', '#cf985a', '#e2b076'][i % 3], xf(-L / 2 + (i + .5) * L / 12, .12, 0)); const m = q.mesh(M.matte); m.matrixAutoUpdate = false; m.matrix.copy(r.m); root.add(m); colBox(s * 7, 0, 1.6, 9, .1, 4.4, N, { ghost: true, noRay: true, nav: false, bridge: true }); } }
+  // kępy trzcin przy mieliznach: raz z jednej, raz z drugiej strony
+  const trzciny = (x, z, w, d) => { const y = Math.max(-.6, sy(x, z)); for (let i = 0; i < w * d * 7; i++) { const a = x + srnd(-w / 2, w / 2), b = z + srnd(-d / 2, d / 2), h = srnd(2.5, 3.3); F().add(limb([a, y, b], [a + srnd(-.2, .2), h, b + srnd(-.2, .2)], .09, .05), pickS(['#5aa845', '#6fbf52', '#4b9a3e'])); if (i % 3 === 0) F().add(G.cyl, '#8c5836', xf(a, h - .1, b, 0, 0, 0, .13, .55, .13)); } colBox(x, .9, z, w, 4, d, 0, { climb: false }); };
+  for (const [x, s] of [[-14, -1], [-20.5, 1], [-27, -1], [14, 1], [20.5, -1], [27, 1]]) trzciny(x, lawica(x) + s * 3.1, 4.4, 1.1);
+  trzciny(-3.2, 17.4, 1.1, 3.6); trzciny(3.9, 21.6, 1.1, 3);
+  // przebieralnie i stojaki z deskami: plaża przestaje być jedną długą prostą
+  const kabina = (x, z, ry, c) => { const y = sy(x, z) - .1; for (let i = 0; i < 5; i++) F().add(rbox(.56, 3, 2.8, .05), i % 2 ? W : c, rot(x, z, ry, xf(-1.12 + i * .56, 1.4, 0))); F().add(new THREE.ConeGeometry(2.3, 1.3, 4), c, xf(x, y + 3.6, z, 0, ry + .7854)); P().add(rbox(1.1, 2.1, .12, .05), '#8fdcf5', rot(x, z, ry, xf(0, 1.15, 1.42))); colBox(x, y + 1.6, z, 2.8, 3.2, 2.8, ry); };
+  const deski = (x, z, ry) => { const y = sy(x, z); for (let i = 0; i < 5; i++) P().add(G.sph, RAINBOW[(i * 3 + (x | 0) + 64) % 8], rot(x, z, ry, xf(-2 + i, 1.5, 0, 0, 0, 0, .52, 1.75, .16))); for (const h of [.7, 2]) F().add(rbox(5, .16, .16, .04), '#a86c42', rot(x, z, ry, xf(0, h, -.2))); colBox(x, y + 1.5, z, 5, 3.1, .6, ry); };
+  [[.3, 5.6], [.92, 2.4], [1.32, 6.2], [1.78, 2.6], [2.22, 6], [2.6, 2], [2.92, 5.8], [3.3, 2.2], [3.8, 6.2], [4.16, 2.4], [5.2, 2.6], [5.62, 6], [5.68, 1.8], [6.02, 2.2]].forEach(([q, o], i) => { const r = shoreR(q) + o, x = Math.cos(q) * r, z = Math.sin(q) * r; if (floorBlocked(x, z, 1.7)) return; i % 2 ? kabina(x, z, -q + N, ['#ff5a7a', '#35a7e8', '#ffb52e', '#5fd068'][i % 4]) : deski(x, z, -q + (i % 4 ? .5 : 1.1)); });
   // siatkówka plażowa
   for (const s of [-1, 1]) { const X = s * 39, Z = s * 8.5, y = sy(X, Z); for (const b of [-3.2, 3.2]) { P().add(limb([X, y - .2, Z + b], [X, y + 2.7, Z + b], .12), '#3a9bff'); colCyl(X, y - .2, Z + b, .16, 2.9); } for (let i = 0; i <= 4; i++) P().add(limb([X, y + 1.5 + i * .28, Z - 3.2], [X, y + 1.5 + i * .28, Z + 3.2], .025), W); for (let i = 1; i < 20; i++) P().add(limb([X, y + 1.5, Z - 3.2 + i * .32], [X, y + 2.62, Z - 3.2 + i * .32], .02), W); }
   // zamki z piasku, wiaderka, muszle i kajak na brzegu
@@ -220,8 +238,8 @@ function buildLake(map) {
   for (const [q, c] of [[1.42, '#ff9f1c'], [4.35, '#35a7e8']]) { const r = shoreR(q) + 2.6, x = Math.cos(q) * r + (q < 2 ? 0 : -4), z = Math.sin(q) * r, y = sy(x, z); P().add(hullG(5, 1.3, .55), c, xf(x, y + .62, z, 0, .3)); P().add(hullG(3.2, .8, .05), '#3a4666', xf(x, y + .75, z, 0, .3)); colBox(x, y + .35, z, 4.4, .8, 1.2, .3); }
   for (let i = 0; i < 90; i++) { const q = srnd(6.2832), r = shoreR(q) + srnd(.8, 7), x = Math.cos(q) * r, z = Math.sin(q) * r; if (Math.abs(x) < 4 && z < 0) continue; const y = sy(x, z); i % 3 ? F().add(G.sphL, pickS(['#fff0e0', '#ffc9b8', '#ffe08f', '#d9c8b0']), xf(x, y + .04, z, 0, srnd(3), 0, srnd(.1, .2), .08, .14)) : F().add(new THREE.DodecahedronGeometry(1), '#c2bcc4', xf(x, y, z, srnd(3), srnd(3), 0, srnd(.12, .3))); }
   // trzciny i lilie w spokojnych zatokach
-  for (let i = 0; i < 70; i++) { const q = pickS([.12, 3.02, 5.5, 3.92]) + srnd(-.2, .2), r = shoreR(q) + srnd(-2.2, -.3), x = Math.cos(q) * r, z = Math.sin(q) * r, y = sy(x, z), h = srnd(1.2, 2.1); P().add(limb([x, y, z], [x + srnd(-.15, .15), y + h + .5, z], .045), '#5aa845'); if (i % 2) P().add(G.cyl, '#8c5836', xf(x, y + h + .4, z, 0, 0, 0, .1, .5, .1)); }
-  for (let i = 0; i < 22; i++) { const q = pickS([.12, 3.02]) + srnd(-.32, .32), r = shoreR(q) - srnd(2.6, 5), x = Math.cos(q) * r, z = Math.sin(q) * r; P().add(new THREE.CylinderGeometry(1, 1, .05, 14, 1, false, .3, 5.6), '#4fb45a', xf(x, -.03, z, 0, srnd(6), 0, srnd(.4, .75), 1, srnd(.4, .75))); if (i % 3 === 0) { P().add(G.cone, '#ff9cc4', xf(x, .12, z, Math.PI, 0, 0, .26, .26, .26)); P().add(G.sphL, '#ffe14d', xf(x, .22, z, 0, 0, 0, .1)); } }
+  for (let i = 0; i < 70; i++) { const q = pickS([-.3, 3.44, 5.5, 3.92]) + srnd(-.2, .2), r = shoreR(q) + srnd(-2.2, -.3), x = Math.cos(q) * r, z = Math.sin(q) * r, y = sy(x, z), h = srnd(1.2, 2.1); P().add(limb([x, y, z], [x + srnd(-.15, .15), y + h + .5, z], .045), '#5aa845'); if (i % 2) P().add(G.cyl, '#8c5836', xf(x, y + h + .4, z, 0, 0, 0, .1, .5, .1)); }
+  for (let i = 0; i < 22; i++) { const q = pickS([-.3, 3.44]) + srnd(-.2, .2), r = shoreR(q) - srnd(2.6, 5), x = Math.cos(q) * r, z = Math.sin(q) * r; P().add(new THREE.CylinderGeometry(1, 1, .05, 14, 1, false, .3, 5.6), '#4fb45a', xf(x, -.03, z, 0, srnd(6), 0, srnd(.4, .75), 1, srnd(.4, .75))); if (i % 3 === 0) { P().add(G.cone, '#ff9cc4', xf(x, .12, z, Math.PI, 0, 0, .26, .26, .26)); P().add(G.sphL, '#ffe14d', xf(x, .22, z, 0, 0, 0, .1)); } }
 
   // ---------- wajcha dnia i nocy, światła ----------
   { const x = -4.9, z = -31.4, y = gy; solid(x, y, z, 1.6, 2.5, 1, '#5fd068', { m: 'plastic', lightSwitch: true }); P().add(rbox(1.2, 1.4, .1, .04), W, xf(x, y + 1.45, z + .52)); P().add(G.cyl, '#ffd23f', xf(x - .28, y + 1.75, z + .58, N, 0, 0, .24, .06, .24)); P().add(G.sphL, '#3d4a9a', xf(x + .28, y + 1.75, z + .58, 0, 0, 0, .22, .22, .06)); switchKnob = new THREE.Mesh(rbox(.2, .75, .2, .06), mat({ color: '#ff5a5f', roughness: .3 })); switchKnob.position.set(x, y + 1.25, z + .7); root.add(switchKnob); }
@@ -243,11 +261,11 @@ function buildLake(map) {
   const pw = (type, x, z, y = Math.max(0, g(x, z))) => powerups.push(makePower(type, x, y, z));
   pw('bateria', -43, 0); pw('bateria', 43, 0); pw('bateria', -11.5, -29.4); pw('bateria', 18.6, -40.5); pw('bateria', -4, 38.6); pw('bateria', 24, 30); pw('bateria', -24, 30); pw('gwiazda', 0, -4.2, top + 3.7); pw('gwiazda', -7, -3.4, top); pw('gwiazda', -11.5, -36, gy + 5.9); pw('gwiazda', 32.5, 41.4, sy(32.5, 41.4) + 3.5);
   // miejsca, do których boty lubią zaglądać
-  map.lubiane = [[11.5, -30], [-11.5, -30.4], [0, 30.6], [-18, 36], [18, 36], [-38, 0], [38, 0], [0, -34], [-6, -4.6], [6, -4.6], [0, -13]];
+  map.lubiane = [[11.5, -30], [-11.5, -30.4], [0, 30.6], [-18, 36], [18, 36], [-38, 0], [38, 0], [0, -34], [-6, -4.6], [6, -4.6], [0, -13], [-4, 11], [4, 4], [-22, 6.8], [22, 3.2], [0, 20]];
   // bazy i piekarniki: [x, z, wysokość, obrót]
   map.spots = { base: [[-52, -1, g(-52, -1)], [52, 1, g(52, 1)]], oven: [[0, -38.5, g(0, -38.5), 0], [-4, 27.5, g(-4, 27.5), Math.PI]] };
   // boty wolą brzeg i molo niż pływanie
-  map.brod = 1.9; map.suche = (x, z) => (Math.abs(x) < 2.4 && z < -2 && z > -30) || (Math.abs(x) < 9 && z > -7 && z < -2);
+  map.brod = 1.9; map.suche = (x, z) => (Math.abs(Math.abs(x) - 7) < 1.6 && z > -3 && z < 6) || (Math.abs(x) < 2.4 && z < -2 && z > -30) || (Math.abs(x) < 9 && z > -7 && z < -2);
   colBox(0, 0, -23.5, 11.4, .1, 5, N, { ghost: true, noRay: true, nav: false, bridge: true });
   map.now = 0; map.upd = (dt, t) => { map.now = t; for (const f of upd) f(dt, t); };
 }

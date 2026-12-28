@@ -4,7 +4,7 @@
 
 const MALPI = { id: 'malpi', name: 'Małpi gaj', opis: 'Parkour nad trampoliną', light: .84,
   base: [[[-54, -4, 14], [-49, -4.5, 14], [-55, 1, 14], [-48, 4, 14], [-53, 5, 14]], [[54, 4, 14], [49, 4.5, 14], [55, -1, 14], [48, -4, 14], [53, -5, 14]]],
-  spawns: [[-54, 0, 14], [54, 0, 14], [-52, -34, 18], [52, 34, 18], [-52, 34, 10], [52, -34, 10], [-22, -30, 12], [22, 30, 12], [-22, 30, 16], [22, -30, 16], [-3, -38, 20], [3, 38, 20], [-27, 2.5, 15], [27, -2.5, 15]] };
+  spawns: [[-54, 0, 14], [54, 0, 14], [-52, -34, 18], [52, 34, 18], [-52, 34, 10], [52, -34, 10], [-22, -30, 12], [22, 30, 12], [-22, 30, 16], [22, -30, 16], [-3, -38, 20], [3, 38, 20], [-27, 2.5, 15], [27, -2.5, 15], [-13, 17, 17], [13, -17, 17]] };
 
 function buildMonkey(map) {
   const upd = [], P = () => deco.plastic, F = () => deco.matte, air = new Merge(), W = '#fffaf0';
@@ -76,12 +76,15 @@ function buildMonkey(map) {
   { const hang = []; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6, x = Math.cos(a) * 7.5, z = Math.sin(a) * 7.5; P().add(G.cyl, W, xf(x, 18.7, z, 0, 0, 0, .2, 1.4, .2)); colCyl(x, 18, z, .22, 1.4, { climb: false }); hang.push([x, z, 19.4]); } balloon(0, 42, 0, 7, '#ff5a5f', hang); }
   node('W', 0, 0, 23, 2.6, 2.6); colBox(0, 22.8, 0, 6, .4, 6, 0, { oneway: true, climb: false }); for (let i = 0; i < 5; i++) F().add(rbox(1.14, .4, 6, .08), i % 2 ? '#e0ad72' : '#d29a5e', xf(-2.4 + i * 1.2, 22.8, 0)); for (const a of [-2.6, 2.6]) for (const b of [-2.6, 2.6]) { P().add(G.cyl, '#3a9bff', xf(a, 22.6, b, 0, 0, 0, .24, 9.2, .24)); colCyl(a, 18, b, .25, 9.2, { climb: false }); } P().add(new THREE.ConeGeometry(4.6, 2.6, 4), '#ffd23f', xf(0, 28.4, 0, 0, Math.PI / 4)); colCyl(0, 27.1, 0, 3, 1.4, { climb: false });
   ladder('C', 'W', 0, 3.2, 18, 23, 1.8, 0, 1, '#ff9f1c');
+  // gruby pień w środku wieży: przez środek nie widać już od bazy do bazy
+  const slup = (x, y, z, r, h, c) => { for (let i = 0; i < 4; i++) P().add(G.cyl, i % 2 ? W : c, xf(x, y + h * (i + .5) / 4, z, 0, 0, 0, r, h / 4, r)); colCyl(x, y, z, r, h, { climb: false }); map.slupy.push({ x, y, z, r }); if (h < 4) { P().add(G.sph, '#ff6fb5', xf(x, y + h, z, 0, 0, 0, r * .95, r * .5, r * .95)); colSph(x, y + h - r * .45, z, r, { bounce: 15, climb: false, nav: false }); } }; map.slupy = [];      // na czubku niskiego słupa jest sprężysta kopułka
+  slup(0, 18, 0, 1.7, 4.6, '#ff9f1c'); Object.assign(nodes[id.C], { lx: 4.2, lz: -4.2 });
 
   // ---------- dwie połówki mapy, obrócone o 180 stopni ----------
   for (const s of [1, -1]) {
     const n = v => v + (s > 0 ? '1' : '2'), T = (x, z, y) => [x * s, z * s, y];
     plat(n('A'), -50 * s, 0, 14, 14, 14, s > 0 ? '#4fbf4a' : '#ff8c2e', { br: 5.6, up: 20 }); plat(n('M'), -25 * s, 0, 15, 10, 10, '#35a7e8'); plat(n('N'), -50 * s, -32 * s, 18, 10, 10, '#8f6bff'); plat(n('S'), -50 * s, 32 * s, 10, 10, 10, '#ff6fb5', { up: 18 }); plat(n('P'), -24 * s, -28 * s, 12, 10, 10, '#ffd23f'); plat(n('Q'), -24 * s, 28 * s, 16, 10, 10, '#2ec4b6'); plat(n('T'), 0, -36 * s, 20, 12, 9, '#ff5a5f');
-    plat(n('L'), -9 * s, -34 * s, 13, 6, 5, '#ffd23f', { low: true }); plat(n('K'), -32.5 * s, 28 * s, 10, 6, 5, '#2ec4b6', { low: true });
+    plat(n('E'), -12.5 * s, 16.5 * s, 17, 8, 8, '#8fd64a', { br: 3.6, up: 16 }); plat(n('L'), -9 * s, -34 * s, 13, 6, 5, '#ffd23f', { low: true }); plat(n('K'), -32.5 * s, 28 * s, 10, 6, 5, '#2ec4b6', { low: true });
   }
   for (const s of [1, -1]) {
     const n = v => v + (s > 0 ? '1' : '2'), T = (x, z, y) => [x * s, z * s, y];
@@ -90,6 +93,10 @@ function buildMonkey(map) {
     poles(n('M'), 'C', T(-20.8, 0, 15), [T(-16.5, .6, 16), T(-12.2, -.5, 17)], T(-7, 0, 18)); poles(n('A'), n('N'), T(-50, -6.2, 14), [T(-50.5, -10.4, 14.8), T(-49.6, -14.6, 15.6), T(-50.6, -18.8, 16.4), T(-50, -23, 17.2)], T(-50, -28, 18)); poles(n('T'), s > 0 ? 'Q2' : 'Q1', T(5.2, -35, 20), [T(9.4, -34.4, 19.2), T(13.4, -33, 18.2), T(17, -31, 17.2)], T(20.4, -29, 16));
     ladder(n('L'), n('T'), -6.25 * s, -34.5 * s, 13, 20, 4, -s, 0, '#ff5a5f'); ladder(n('K'), n('Q'), -29.25 * s, 28 * s, 10, 16, 2, -s, 0, '#ff9f1c');
     zip(n('N'), n('P'), T(-46.6, -31.4, 18), T(-26, -28.4, 12), '#ff5a5f'); zip(n('T'), 'C', T(0, -33, 20), T(0, -5.6, 18), '#ffd23f'); zip('W', n('A'), T(-1.7, 0, 23), T(-47, 0, 14), '#8f6bff');
+    // pierścień: ze środka na boki, bez wracania tą samą drogą
+    bridge(n('E'), 'C', T(-9.4, 12.5, 17), T(-4.6, 6.6, 18), 2.4, '#5fd068', .3); bridge(n('Q'), n('E'), T(-19, 24.4, 16), T(-16.5, 19.6, 17), 2.4, '#ff9f1c', .3); poles(n('E'), s > 0 ? 'T2' : 'T1', T(-10, 20, 17), [T(-8.6, 24.2, 18), T(-6.4, 28, 19)], T(-4.4, 32.4, 20));
+    slup(-25 * s, 15, 0, 1.15, 3, '#35a7e8'); Object.assign(nodes[id[n('M')]], { lx: -27.4 * s, lz: 2.6 * s });      // tu lądują boty, bo środek zajmuje słup
+    slup(-47 * s, 14, 0, 1.15, 3, s > 0 ? '#4fbf4a' : '#ff8c2e');
     swing(n('Q'), n('M'), -24.5 * s, 25.5, 14 * s, 0, -s, T(-24.5, 23.5, 16), T(-24.5, 4.5, 15), '#ff6fb5');
     // osłony, małpki i palmy stoją z dala od przejść
     const y = { A: 14, M: 15, N: 18, S: 10, P: 12, Q: 16, T: 20 };

@@ -36,7 +36,7 @@ const Snd = {
     return g;
   },
   tone(f0, f1, dur, type, vol, pos, at = 0) {
-    if (!this.ctx || this.muted) return;
+    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;      // w uśpionym odtwarzaczu dźwięki odkładałyby się w pamięci
     const q = this.place(pos); if (q.v * vol < .004) return;
     const o = this.ctx.createOscillator(), t = this.ctx.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f0, t);
@@ -44,7 +44,7 @@ const Snd = {
     o.connect(this.chain(vol * q.v, dur, q.pan, at)); o.start(t); o.stop(t + dur + .02);
   },
   noise(f, q0, dur, vol, pos, at = 0, type = 'bandpass') {
-    if (!this.ctx || this.muted) return;
+    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;      // w uśpionym odtwarzaczu dźwięki odkładałyby się w pamięci
     const q = this.place(pos); if (q.v * vol < .004) return;
     const s = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter(), t = this.ctx.currentTime + at;
     s.buffer = this.buf; b.type = type; b.frequency.value = f; b.Q.value = q0;

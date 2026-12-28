@@ -19,7 +19,7 @@ function buildVolcano(map) {
     river([[-9, -133], [-44, -110], [-66, -76], [-72, -40], [-68, -8], [-74, 30]], 4), river([[9, -133], [46, -112], [68, -76], [71, -40], [67, -8], [73, 30]], 4),
   ];
   const near = (x, z) => { let best = 1e9, r = null, k = 0; for (const v of rivers) for (let i = 0; i < v.pts.length; i++) { const p = v.pts[i], d = ((p.x - x) ** 2 + (p.z - z) ** 2) / (v.hw * v.hw); if (d < best) { best = d; r = v; k = i; } } return { e: Math.sqrt(best), r, k }; };
-  const bridges = []; for (const [i, zs] of [[0, [-34, -9, 13]], [1, [-34, -9, 13]]]) for (const z of zs) { const p = rivers[i].pts.reduce((a, b) => Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a); bridges.push({ x: p.x, z: p.z, y: 0 }); }
+  const bridges = []; for (const [i, zs] of [[0, [-37, -16, 8]], [1, [-27, -1, 17]]]) for (const z of zs) { const p = rivers[i].pts.reduce((a, b) => Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a); bridges.push({ x: p.x, z: p.z, y: 0 }); }
 
   // ---------- kształt wyspy ----------
   const shore = x => 25 + Math.sin(x * .075) * 2.6 + Math.sin(x * .19 + 2) * .9;
@@ -128,7 +128,14 @@ function buildVolcano(map) {
   const rock = (x, z, r, h, c = '#8d7f86') => { const y = g(x, z); F().add(new THREE.CylinderGeometry(r * .86, r, h + 1, 9), c, xf(x, y + h / 2 - .5, z, 0, srnd(3))); F().add(new THREE.CylinderGeometry(r * .8, r * .9, .5, 9), '#6fcf4e', xf(x, y + h, z, 0, srnd(3))); colCyl(x, y - 1, z, r * .9, h + 1.2); return y + h + .2; };
   const top1 = rock(-39, -29, 4.5, 6), top2 = rock(-3, -8, 3, 3.4); rock(-36, -29 + 5.5, 2.4, 2.8); rock(10, -10, 2.2, 2.4); rock(-50, 14, 2.6, 2.6); rock(47, 14, 2.6, 2.6); rock(-9, -33, 2.4, 2.6); rock(9.5, -31, 2, 2.2);
   const ruin = (x, z, yaw, n) => { for (let i = 0; i < n; i++) { const [a, b] = at(x, z, (i - (n - 1) / 2) * 2.7, 0, yaw), h = [3, 2.2, 3.6, 1.6][i % 4]; solid(a, g(a, b) - .6, b, 2.6, h + .6, 1.5, i % 2 ? '#cdbfa8' : '#bfae94', { yaw, r: .3 }); } };
-  ruin(-43, 1, 1.4, 4); ruin(43, 1, -1.4, 4); ruin(1, 13, .1, 4); ruin(-34, 8, -.3, 3); ruin(34, -10, .3, 3); ruin(49, -31, .6, 3); ruin(-50, -25, -.6, 3);
+  ruin(-43, 1, 1.4, 4); ruin(43, 1, -1.4, 4); ruin(1, 13, .1, 4); ruin(-37, 11, -.3, 3); ruin(35, -11, .3, 3); ruin(49, -31, .6, 3); ruin(-50, -25, -.6, 3);
+
+  // zarośnięta świątynia: ściany dzielą środek wyspy na trzy szlaki, w każdej jest wyłom
+  const sciana = (x, z, yaw, n) => { for (let i = 0; i < n; i++) { const [a, b] = at(x, z, (i - (n - 1) / 2) * 2.5, 0, yaw), h = [3.4, 4.2, 3.2, 3.8][(i + n) % 4]; solid(a, g(a, b) - .8, b, 2.52, h + .8, 1.7, ['#cdbfa8', '#bfae94', '#d8ccb6'][i % 3], { yaw, r: .28 }); F().add(G.sphL, '#5dc046', xf(a, g(a, b) + h, b, 0, yaw, 0, 1.3, .35, .95)); } };
+  sciana(-12, -27, 1.35, 3); sciana(10.5, -19.5 - 6, -.9, 3); sciana(-11, -4.5, .5, 3); sciana(11, -5, 1.2, 3); sciana(-10, 13.5, 1.1, 3); sciana(8.5, 14.6, -.5, 2); sciana(-1.5, -37, .15, 3);
+  sciana(-32, -22, .9, 3); sciana(31.5, -20, -1.1, 2); sciana(-41, -11.5, 1.5, 2); sciana(33, 11.5, 1.2, 2); sciana(47, 3.5 - 14, .2, 2); sciana(-50, -13.5, .2, 2);
+  // skały przy brzegu i w płytkiej wodzie: morze nie jest już strzelnicą na całą szerokość mapy
+  for (const [x, z, r, h] of [[-17, 26, 2.4, 4], [13, 27, 2.2, 3.6], [-32, 29.5, 2.8, 4.6], [35, 30, 2.4, 4], [-51, 31, 2.6, 4.2], [51, 29, 2.4, 3.8], [-9, 35, 2.4, 4], [18, 38, 2.6, 4.4], [-24, 39, 2.4, 4], [-43, 39.5, 2.2, 3.6]]) { const y = Math.max(-1.4, g(x, z)); F().add(new THREE.CylinderGeometry(r * .7, r * 1.05, h + 1.6, 8), pick(['#8d7f86', '#9a8b90', '#7f7279']), xf(x, y + h / 2, z, 0, srnd(3))); F().add(new THREE.CylinderGeometry(r * .5, r * .74, .6, 8), '#6fcf4e', xf(x, y + h + .8, z, 0, srnd(3))); colCyl(x, y - .8, z, r * .9, h + 1.7); }
 
   // plaża: molo, zamek z piasku, skrzynia, łódź
   { const y = .55; span(-3, y - .4, 20, 3, y, 39, '#b57a48', { r: .1 }); for (let i = 0; i < 15; i++) F().add(rbox(6.4, .2, 1.1, .06), i % 2 ? '#d9a468' : '#c99052', xf(0, y + .05, 20.6 + i * 1.28)); for (const x of [-3, 3]) for (const z of [24, 31, 38.4]) { F().add(G.cyl, '#8c5836', xf(x, -.6, z, 0, 0, 0, .5, 4.6, .5)); P().add(G.cyl, '#ffffff', xf(x, 1.5, z, 0, 0, 0, .53, .4, .53)); colCyl(x, -3, z, .5, 4.7); } }
@@ -140,7 +147,7 @@ function buildVolcano(map) {
 
   // grzyby-trampoliny i gejzery
   const shroom = (x, z, r, v, c) => { const y = g(x, z), q = new Merge(); q.add(G.cyl, '#fff3dc', xf(0, .8, 0, 0, 0, 0, r * .42, 2.2, r * .42)); q.add(new THREE.SphereGeometry(1, 24, 10, 0, 6.2832, 0, 1.6), c, xf(0, 1.6, 0, 0, 0, 0, r, 1.15, r)); for (let i = 0; i < 7; i++) { const a = i * .9, k = i ? .62 : 0; q.add(G.sphL, '#ffffff', xf(Math.cos(a) * r * k, 1.6 + 1.12 * Math.sqrt(1 - k * k), Math.sin(a) * r * k, 0, 0, 0, .36, .16, .36)); } const m = q.mesh(M.plastic); m.position.set(x, y - .2, z); root.add(m); drums.push(colCyl(x, y - .4, z, r * .88, 2.9, { bounce: v, skin: m, jelly: true, sq: 0 })); };
-  shroom(-31, -33, 2.6, 25, '#ff4f5e'); shroom(35, -31, 2.6, 27, '#b07bff'); shroom(-12.5, -18, 2.6, 27, '#ff8c2e'); shroom(12, 9, 2.4, 24, '#ff4f5e'); shroom(-46, -34, 2.4, 25, '#35a7e8');
+  shroom(-34, -36, 2.6, 25, '#ff4f5e'); shroom(35, -31, 2.6, 27, '#b07bff'); shroom(-9.5, -13.6, 2.6, 27, '#ff8c2e'); shroom(12, 9, 2.4, 24, '#ff4f5e'); shroom(-46, -34, 2.4, 25, '#35a7e8');
   const geysers = []; for (const [x, z] of [[-41, -5], [10.5, -19], [51, -21]]) { const y = g(x, z), m = new THREE.Mesh(new THREE.TorusGeometry(1.5, .4, 8, 18), mat({ color: '#d8c8c0', roughness: .9 })); m.rotation.x = Math.PI / 2; m.position.set(x, y + .12, z); root.add(m); const w = new THREE.Mesh(new THREE.CircleGeometry(1.4, 20), mat({ color: '#8ff0ff', roughness: .1 }, 1)); w.rotation.x = -Math.PI / 2; w.position.set(x, y + .3, z); root.add(w); const c = colCyl(x, y - .4, z, 1.4, .75, { bounce: 34, skin: new THREE.Object3D(), jelly: true, sq: 0, block2: true }); drums.push(c); geysers.push({ x, y, z, c, o: srnd(9) }); }
   upd.push((dt, t) => { for (const q of geysers) if (q.c.sq > .6 || (t + q.o) % 9 < .9) { if (Math.random() < dt * 40) burst(V3(q.x, q.y + .6, q.z), ['#ffffff', '#c8f6ff'], 2, 9, .3, .9, .5); } for (const r of rivers.slice(0, 2)) if (Math.random() < dt * 5) burst(V3(r.end.x + rnd(-2, 2), .3, r.end.z + 1), ['#ffffff', '#e6eef2'], 1, 3.4, .5, 1.3, .6); });
 

@@ -55,10 +55,10 @@ const SKLAD = [
 
 // err - błąd celowania botów (radiany), react - czas reakcji, dmg - mnożnik obrażeń zadawanych graczowi
 const POZIOMY = {
-  latwy:    { err: .085, react: .85, dmg: .45, turn: 3.5 },
-  normalny: { err: .050, react: .50, dmg: .75, turn: 5.5 },
-  trudny:   { err: .026, react: .25, dmg: 1,   turn: 9 },
+  latwy:    { err: .085, react: .85, dmg: .45, turn: 3.5, umie: .35 },
+  normalny: { err: .050, react: .50, dmg: .75, turn: 5.5, umie: .75 },
+  trudny:   { err: .026, react: .25, dmg: 1,   turn: 9, umie: 1 },
 };
 
-const MECZ = { limit: 30, czas: 300, ochrona: 2 };   // czasy drona ratunkowego są w dron.js
+const MECZ = { limit: 30, czas: 300, ochrona: 4 };   // ochrona: ile sekund po powrocie nikt nie może trafić żołnierzyka; czasy drona ratunkowego są w dron.js
 const SLIZG = { czas: .72, szybko: 16, przerwa: .35 };   // wślizg pod C: ile sekund trwa, jak szybki, kiedy można następny

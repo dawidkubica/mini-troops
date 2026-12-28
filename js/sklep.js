@@ -147,6 +147,11 @@ function buildShop(map) {
   const neon = new THREE.Mesh(new THREE.PlaneGeometry(40, 11), new THREE.MeshBasicMaterial({ transparent: true, map: tex(1280, 352, g => { g.font = '172px "Lilita One","Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; for (const [q, c] of [[44, 'rgba(255,60,150,.22)'], [26, 'rgba(255,60,150,.5)'], [14, '#ff2f86']]) { g.lineWidth = q; g.strokeStyle = c; g.strokeText('Słodka Kraina', 640, 180); } g.fillStyle = '#fff5c8'; g.fillText('Słodka Kraina', 640, 180); }) })); neon.position.set(36, 33, 44.5); neon.rotation.y = Math.PI; root.add(neon);
   lampLight = new THREE.PointLight('#ff6fb5', 0, 80, 1.1); lampLight.position.set(36, 30, 36); root.add(lampLight); const lamp = lampLight; upd.push(() => { lamp.intensity = night * 260; });
 
+  // boty wolą obejść karmel niż w nim brodzić; na środku stoją tabliczki czekolady, a przy ladzie i oknie dodatkowe osłony
+  map.brod = 1.8; map.suche = () => false;
+  bar(-3, 1.5, 1.2, 3, 2, CHOCO, CHOCO2); bar(26, -28, 1.4, 3, 2, CHOCO, CHOCO2); bar(-41, -20, .3, 3, 2, '#f7e2bd', '#fff3dc'); bar(24, 18, .2, 3, 2, '#f7e2bd', '#fff3dc'); bar(51, 2, .3, 2, 2, CHOCO, CHOCO2); bar(-12, -12.5, -.2, 3, 2, '#f7e2bd', '#fff3dc');
+  map.lubiane = [[-44, 14], [-30, 33], [-46, -34], [2, -28], [27, -34], [46, -26], [53, 8], [36, 16], [2, 38], [-20, -10], [8, 12]];
+
   // premie
   const pw = (type, x, y, z) => powerups.push(makePower(type, x, y, z));
   pw('bateria', 5, 0, -1); pw('bateria', -46, 0, 22); pw('bateria', 40, 0, -8); pw('bateria', -14, 0, 31); pw('bateria', -35, .8, 11); pw('bateria', 40, 0, 41.5);

@@ -28,6 +28,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 
 - `js/sieci.js`: wyrzutnie, lot sieci i kokony złapanych żołnierzyków
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
+- `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu
 - `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
@@ -47,3 +48,10 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 - `.github/workflows/strona.yml`: automatyczne wydawanie na GitHub Pages
 
 Biblioteka Three.js i czcionki pobierają się z sieci (jsDelivr, Google Fonts).
+
+## Jak są ułożone mapy
+
+- Każda mapa ma co najmniej trzy szlaki między bazami, a szlaki łączą się po drodze, więc z każdego miejsca są dwa wyjścia.
+- Z bazy nie widać drugiej bazy. Długie proste przecinają osłony stojące na przemian z lewej i z prawej.
+- Boty nie chodzą zawsze najkrótszą drogą. Każdy losuje ulubione części mapy i omija miejsca, w których jego drużyna niedawno oberwała.
+- Miejsc powrotu jest dużo: stała lista z pliku mapy i kilkadziesiąt osłoniętych miejsc znajdowanych automatycznie.
