@@ -10,15 +10,16 @@ const Sprzet = {
   clouds: [],
   build() {
     const t = tex(128, 128, c => { const q = c.createRadialGradient(64, 64, 6, 64, 64, 62); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.6, 'rgba(255,255,255,.85)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 128, 128); });
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 12; i++) {
       const g = new THREE.Group(), m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }), parts = [];
       for (let k = 0; k < 20; k++) { const a = k * 2.4, r = Math.sqrt(k / 20) * 3.3, s = new THREE.Sprite(m); s.position.set(Math.cos(a) * r, .8 + (k * .37 % 1) * 2.6 * (1 - r / 5), Math.sin(a) * r); s.scale.setScalar(3 + k % 4 * .45); g.add(s); parts.push({ s, x: s.position.x, y: s.position.y, z: s.position.z }); }
       g.visible = false; scene.add(g); this.clouds.push({ g, m, parts, t: 0, p: V3() });
     }
   },
   puff(s) {      // zwraca true, gdy udało się puścić dym
-    if (!(s.smoke >= 1) || s.smokeCd > 0) return false; s.smoke--; s.smokeCd = .6; const q = this.clouds.reduce((a, b) => b.t < a.t ? b : a); q.t = SPRZET.dym.czas; q.p.copy(s.p); q.g.position.copy(s.p); q.g.visible = true; q.tint = s.team ? '#fff1e2' : '#ecffe8'; Snd.smoke(s.p); return true;
+    if (!(s.smoke >= 1) || s.smokeCd > 0) return false; s.smoke--; s.smokeCd = .6; const q = this.clouds.reduce((a, b) => b.t < a.t ? b : a); return this.chmura(s.p, s.team ? '#fff1e2' : '#ecffe8', q);
   },
+  chmura(p, kolor, q = this.clouds.reduce((a, b) => b.t < a.t ? b : a)) { q.t = SPRZET.dym.czas; q.p.copy(p); q.g.position.copy(p); q.g.visible = true; q.tint = kolor; Snd.smoke(p); return true; },
   clear() { for (const q of this.clouds) { q.t = 0; q.g.visible = false; } },
   // czy dym zasłania odcinek a-b; z bardzo bliska widać mimo dymu
   hides(a, b) {
@@ -26,7 +27,7 @@ const Sprzet = {
   },
   step(dt, time, soldiers) {
     for (const s of soldiers) { s.smokeCd = Math.max(0, (s.smokeCd || 0) - dt); if (s.smoke < SPRZET.dym.ile) s.smoke = Math.min(SPRZET.dym.ile, s.smoke + dt / SPRZET.dym.odnowa); }
-    for (const q of this.clouds) { if (q.t <= 0) continue; q.t -= dt; if (q.t <= 0) { q.g.visible = false; continue; } const age = SPRZET.dym.czas - q.t, k = Math.min(1, age * 3), o = Math.min(1, q.t / 1.2); q.m.opacity = .93 * o; q.m.color.set(q.tint).multiplyScalar(lerp(1, .3, night)); q.parts.forEach((p, i) => p.s.position.set(p.x * k, p.y * k + Math.sin(time * .9 + i) * .18, p.z * k)); }
+    for (const q of this.clouds) { if (q.t <= 0) continue; q.t -= dt; if (q.t <= 0) { q.g.visible = false; continue; } const age = SPRZET.dym.czas - q.t, k = Math.min(1, age * 3), o = Math.min(1, q.t / 1.2); q.m.opacity = .93 * o; q.m.color.set(q.tint).multiplyScalar(lerp(1, .3, night) * (1 - Akcje.ciemno * .8)); q.parts.forEach((p, i) => p.s.position.set(p.x * k, p.y * k + Math.sin(time * .9 + i) * .18, p.z * k)); }
   },
 
   // ---------- tarcze na mapie ----------

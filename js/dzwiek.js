@@ -53,6 +53,15 @@ const Snd = {
     s.connect(b); b.connect(this.chain(vol * q.v, dur, q.pan, at)); s.start(t, Math.random() * .4, dur + .02);
   },
 
+  // ostrzeżenia przed losową akcją: gwizdek, szum radia, syrena
+  gwizdek() { for (const [a, d] of [[0, .16], [.24, .55]]) for (let t = 0; t < d; t += .045) { this.tone(2350, 2500, .05, 'sine', .3, null, a + t); this.tone(2480, 2360, .05, 'triangle', .12, null, a + t + .02); } this.noise(3400, 2, .5, .12, null, .24); },
+  radio() { this.noise(1800, .6, .5, .5, null); this.noise(3200, 1.5, .35, .3, null, .4); [880, 1175, 880].forEach((f, i) => this.tone(f, f, .11, 'square', .13, null, .8 + i * .15)); this.noise(1600, .7, .4, .4, null, 1.3); },
+  syrena() { for (let i = 0; i < 3; i++) { this.tone(420, 860, .5, 'sawtooth', .13, null, i * 1); this.tone(860, 420, .5, 'sawtooth', .13, null, i * 1 + .5); this.tone(424, 868, .5, 'triangle', .16, null, i * 1); } },
+  ulewa() { this.noise(2600, .4, .9, .2, null); this.noise(700, .5, .9, .14, null, .1); },
+  chlup(p) { this.noise(900, .9, .14, .35, p); this.tone(260, 140, .1, 'sine', .2, p); },
+  wentylator(p) { this.noise(260, .8, .5, .5, p); this.noise(900, .6, .45, .16, p, .1); },
+  swist(p) { this.tone(1900, 600, .75, 'sine', .22, p); },
+  pradOff() { this.tone(420, 40, 1.3, 'sawtooth', .22, null); this.noise(300, .7, .4, .5, null); }, pradOn() { this.tone(60, 520, .7, 'sawtooth', .14, null); [523, 784].forEach((f, i) => this.tone(f, f, .16, 'triangle', .3, null, .6 + i * .1)); },
   smoke(p) { this.noise(700, .5, .7, .5, p); this.noise(2400, .7, .35, .2, p, .05); },
   freed(p) { [392, 523, 659, 1047].forEach((f, i) => this.tone(f, f * 1.03, .13, 'triangle', .3, p, i * .06)); this.noise(2600, 1, .2, .25, p); },
   shield(p) { this.tone(1400, 900, .16, 'sine', .3, p); this.tone(2100, 1500, .12, 'triangle', .14, p, .03); },
@@ -60,8 +69,9 @@ const Snd = {
   tangle(p, mine) { this.tone(520, 300, .1, 'triangle', mine ? .42 : .24, p); this.tone(300, 560, .12, 'sine', mine ? .35 : .2, p, .07); },
   wrapped(p) { [523, 659, 784, 659, 880].forEach((f, i) => this.tone(f, f * 1.04, .11, 'triangle', .26, p, i * .07)); this.noise(1500, 1.2, .25, .2, p); [0, .1, .2].forEach(a => this.tone(1100, 1450, .07, 'sine', .14, p, .5 + a)); },
   shot(id, p) {
-    if (SIECI.some(w => w.id === id)) { const k = { lasso: 700, klebki: 1100, odbijanka: 520, strzala: 900, wielka: 260 }[id]; this.noise(k * 2, 1.1, id === 'wielka' ? .3 : .13, .3, p); this.tone(k * .5, k, id === 'klebki' ? .06 : .14, 'sine', .3, p); return; }
+    if (SIECI.some(w => w.id === id)) { const k = { lasso: 700, klebki: 1100, odbijanka: 520, strzala: 900, wielka: 260, sieciomiot: 420 }[id]; this.noise(k * 2, 1.1, id === 'wielka' ? .3 : .13, .3, p); this.tone(k * .5, k, id === 'klebki' ? .06 : .14, 'sine', .3, p); return; }
     const r = 1 + Math.random() * .06;
+    if (id === 'rkm') { this.tone(900 * r, 150, .11, 'sawtooth', .26, p); this.tone(1900 * r, 500, .06, 'square', .1, p); this.noise(700, .8, .07, .2, p); return; }
     if (id === 'pistolet') this.tone(1500 * r, 260, .16, 'square', .22, p);
     else if (id === 'pm') this.tone(2100 * r, 620, .075, 'square', .17, p);
     else if (id === 'ar') { this.tone(1250 * r, 210, .13, 'sawtooth', .24, p); this.tone(2500 * r, 700, .06, 'square', .08, p); }

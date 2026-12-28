@@ -16,6 +16,10 @@ Po pierwszym uruchomieniu z internetem gra działa też bez sieci.
 
 Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przyciski, szybkość rozglądania i wibracje zmienia się w grze: Ustawienia → Pad i przyciski. Jeśli przycisk jest już zajęty, czynności zamieniają się miejscami.
 
+## Losowe akcje
+
+W trakcie meczu co jakiś czas dzieje się coś niespodziewanego: ulewa z kałużami, rozlany sok, niska grawitacja albo wentylator, zrzut super broni, awaria zasilania, deszcz świec dymnych, magnetyczne sieci, cukier puder i godziny szczytu. Zawsze trwa najwyżej jedna akcja, a 4 sekundy wcześniej pojawia się baner i dźwięk. Częstość wybiera się w menu: Wyłączone, Rzadkie albo Częste.
+
 ## Aktualizacje
 
 Zainstalowana gra sama sprawdza, czy jest nowa wersja, i pokazuje w menu przycisk „Jest nowa wersja! Zaktualizuj”. Bez klikania nowa wersja włączy się po zamknięciu gry i ponownym otwarciu. Numer wersji widać na dole menu.
@@ -30,6 +34,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 
 ## Pliki
 
+- `js/akcje.js`: losowe akcje w trakcie meczu (czasy, częstość i siła na górze pliku)
 - `js/sieci.js`: wyrzutnie, lot sieci i kokony złapanych żołnierzyków
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
 - `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu

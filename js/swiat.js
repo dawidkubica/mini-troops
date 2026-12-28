@@ -320,7 +320,7 @@ let train, jack, lampOn = true, night = 0, nightOn = false, gridDirty = 0, switc
 function glassPane(x, y, z, w, h, d) {
   const g = new THREE.Group(), long = Math.max(w, d);
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M.glass); g.add(m);
-  const streak = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide });
+  const streak = World.smuga = World.smuga || new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide });
   for (const [o, t] of [[-.12, .09], [.06, .035]]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(long * t, h * .72), streak); if (d > w) { s.rotation.y = Math.PI / 2; s.position.set(0, 0, o * long); s.rotation.x = 0; } else s.position.x = o * long; s.rotation.z = -.35; g.add(s); }
   g.position.set(x, y, z); root.add(g);
   const c = colBox(x, y, z, w, h, d, 0, { glass: true, hp: 2, climb: false, mesh: g }); panes.push(c); return c;
@@ -462,10 +462,12 @@ function buildEnv(renderer) {      // małe kolorowe studio, żeby plastik ładn
   s.background = new THREE.Color('#8fb9cc'); add('#ffffff', 5, 3, 9, -5, 7, .2, 5); add('#fff2d8', 3, -8, 5, 3, .2, 5, 6); add('#d8a878', .8, 0, -5, 0, 20, .2, 20); add('#ffffff', 2, 6, 3, 8, 5, 4, .2);
   const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(s, .03).texture; p.dispose();
 }
+const _c2 = new THREE.Color();
 function applyNight(k) {
-  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L * Graf.niebo, .2, k); sun.intensity = lerp(1.85 * L * Graf.slonce, .12 * Graf.slonce, k); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.set('#fff0cf').lerp(_c.set('#8fa4ff'), k);
-  for (const m of mats) m.envMapIntensity = m.userData.env * lerp(Graf.otoczenie, .16, k);
-  if (World.stars) World.stars.opacity = lerp(World.starMin ?? .25, 1, k); World.sky.material.color.setScalar(lerp(1, .2, k));
+  const jasno = 1 - Akcje.ciemno;
+  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L * Graf.niebo, .2, k); sun.intensity = lerp(1.85 * L * Graf.slonce, .12 * Graf.slonce, k); hemi.intensity *= lerp(.06, 1, jasno); if (World.smuga) World.smuga.opacity = .32 * lerp(.1, 1, jasno); sun.intensity *= jasno * (1 - Akcje.chmury * .6); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.set('#fff0cf').lerp(_c.set('#8fa4ff'), k);
+  for (const m of mats) m.envMapIntensity = m.userData.env * lerp(Graf.otoczenie, .16, k) * jasno;
+  if (World.stars) World.stars.opacity = lerp(World.starMin ?? .25, 1, k); World.sky.material.color.setScalar(lerp(1, .2, k) * jasno); if (Akcje.chmury) World.sky.material.color.multiply(_c.setRGB(1, 1, 1).lerp(_c2.set('#8c9bb0'), Akcje.chmury)); if (scene.background) scene.background.set('#8edcf2').multiplyScalar(jasno);
 }
 const World = {};
 
@@ -506,7 +508,7 @@ function stepWorld(dt, time) {
   for (const b of balls) {
     if (b.off) continue;
     const sp = Math.hypot(b.vx, b.vy, b.vz); if (sp < .05 && b.still > 1) continue;
-    b.vy -= 28 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    b.vy -= Akcje.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     const g = sphereWorld(b, b.r, b.col, .6); if (g) { const f = Math.exp(-.9 * dt); b.vx *= f; b.vz *= f; }
     b.still = g && Math.hypot(b.vx, b.vz) < .15 ? (b.still || 0) + dt : 0;
     if (b.y < -5) { b.x = 0; b.y = 20; b.z = 3; b.vx = b.vy = b.vz = 0; }
@@ -515,7 +517,7 @@ function stepWorld(dt, time) {
   }
   for (const b of blocks) {
     if (b.rest) continue; b.t += dt;
-    b.vy -= 28 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    b.vy -= Akcje.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     const g = sphereWorld(b, b.size / 2, b.col, .3); if (g) { const f = Math.exp(-5 * dt); b.vx *= f; b.vz *= f; b.w.multiplyScalar(Math.exp(-7 * dt)); if (b.hit < b.t - .3 || !b.hit) { b.hit = b.t; if (Math.abs(b.vy) > 1) Snd.wood(b); } }
     const w = b.w.length(); if (w > .01) b.mesh.quaternion.premultiply(_q.setFromAxisAngle(_v.copy(b.w).multiplyScalar(1 / w), w * dt));
     if (g && Math.hypot(b.vx, b.vz) < .5) { _e.setFromQuaternion(b.mesh.quaternion, 'YXZ'); const yaw = _e.y; _q.setFromEuler(_e.set(0, yaw, 0, 'XYZ')); _e.order = 'XYZ'; b.mesh.quaternion.slerp(_q, 1 - Math.exp(-14 * dt)); if (b.t > .6 && b.mesh.quaternion.angleTo(_q) < .03) { b.rest = true; b.vx = b.vy = b.vz = 0; b.hit = 0; b.mesh.quaternion.copy(_q); setYaw(b.col, yaw); b.col.ghost = false; gridDirty = .5; } _e.order = 'XYZ'; }

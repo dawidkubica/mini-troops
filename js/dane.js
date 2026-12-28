@@ -17,6 +17,9 @@ const LASERY = [
     dmg: 85, rpm: 45, eff: 110, max: 160, min: .8, mag: 5, reload: 2.6, spread: .050, ads: 0, pel: 1, auto: false, zoom: 14, kick: .035, run: .92, color: '#b07bff', scope: true },
   { id: 'szotgun', name: 'Szotgun', opis: 'Osiem promieni naraz',
     dmg: 14, rpm: 75, eff: 7, max: 18, min: .15, mag: 6, reload: 2.2, spread: .070, ads: .052, pel: 8, auto: false, zoom: 50, kick: .030, run: 1, color: '#ff8c2e' },
+  // super broń ze zrzutu: nie ma jej w menu, znika po nokaucie
+  { id: 'rkm', name: 'RKM', opis: 'Super broń ze zrzutu', super: true,
+    dmg: 15, rpm: 780, eff: 45, max: 76, min: .6, mag: 150, reload: 6.5, spread: .026, ads: .013, pel: 1, auto: true, zoom: 46, kick: .004, run: .86, color: '#ffc21f' },
 ];
 
 // Sieci: te same miejsca w pasku co lasery, ale każda leci i łapie inaczej.
@@ -28,10 +31,11 @@ const SIECI = [
   { id: 'odbijanka', name: 'Odbijanka', opis: 'Odbija się od ścian', net: true, dmg: 26, rpm: 220, eff: 32, max: 60, min: 1, mag: 12, reload: 1.8, spread: .016, ads: .006, pel: 1, auto: true, zoom: 40, kick: .007, run: 1, color: '#35c4ff', speed: 46, grav: 7, r: .3, bounce: 3 },
   { id: 'strzala', name: 'Sieć-strzała', opis: 'Daleka, łapie od razu', net: true, dmg: 100, rpm: 42, eff: 110, max: 150, min: 1, mag: 3, reload: 2.6, spread: .050, ads: 0, pel: 1, auto: false, zoom: 14, kick: .025, run: .92, color: '#b07bff', scope: true, speed: 130, grav: 0, r: .16 },
   { id: 'wielka', name: 'Wielka sieć', opis: 'Łapie kilku, zostawia pułapkę', net: true, dmg: 75, rpm: 60, eff: 10, max: 17, min: 1, mag: 4, reload: 2.2, spread: .02, ads: .01, pel: 1, auto: false, zoom: 50, kick: .02, run: 1, color: '#ff8c2e', speed: 25, grav: 9, r: .6, grow: 1.1, many: 5, trap: 7 },
+  { id: 'sieciomiot', name: 'Sieciomiot', opis: 'Super broń ze zrzutu', super: true, net: true, dmg: 18, rpm: 420, eff: 26, max: 46, min: 1, mag: 70, reload: 6.5, spread: .026, ads: .013, pel: 1, auto: true, zoom: 46, kick: .004, run: .86, color: '#ffc21f', speed: 46, grav: 5, r: .36, slow: .6 },
 ];
 // Aktualny zestaw: gra zawsze czyta z tej listy
 const BRONIE = SIECI.slice();
-function setStyl(id) { BRONIE.splice(0, 5, ...(id === 'laser' ? LASERY : SIECI)); }
+function setStyl(id) { BRONIE.splice(0, BRONIE.length, ...(id === 'laser' ? LASERY : SIECI)); }
 
 // Time To Kill: czas od pierwszego do ostatniego potrzebnego trafienia (w zasięgu skutecznym).
 const ttk = w => (Math.ceil(HP / (w.dmg * w.pel)) - 1) * 60 / w.rpm;

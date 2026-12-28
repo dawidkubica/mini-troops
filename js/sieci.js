@@ -13,6 +13,7 @@ function netGun(id, t) {
   else if (id === 'klebki') { B(.13, .15, .42, C, 0, .05, -.08); T(.065, .26, L, .06, -.4); T(.08, .05, C, .06, -.53); yarn(0, .27, -.1, .15, '#ff8fc2'); B(.08, .1, .2, D, 0, .02, .24); tip = -.58; }
   else if (id === 'odbijanka') { B(.14, .18, .56, C, 0, .04, -.1); horn(.15, .24, -.38); for (const [i, c] of ['#ff5a5f', '#ffd23f', '#5fd068'].entries()) g.add(G.sphL, c, xf(0, .2, -.26 + i * .15, 0, 0, 0, .075)); B(.1, .16, .26, D, 0, 0, .3); tip = -.64; }
   else if (id === 'strzala') { B(.12, .15, .7, C, 0, .03, -.1); B(.1, .18, .3, D, 0, -.02, .36); T(.05, .8, L, .06, -.84); g.add(G.cone, '#ffd23f', xf(0, .06, -1.3, -Math.PI / 2, 0, 0, .1, .2, .1)); T(.075, .4, D, .22, -.1); T(.09, .07, C, .22, -.32); tip = -1.4; }
+  else if (id === 'sieciomiot') { B(.2, .24, .6, C, 0, .04, -.08); horn(.2, .34, -.4); yarn(0, .32, -.12, .2, '#ff5a5f'); yarn(0, -.2, -.2, .15, '#35a7e8'); for (const q of [-.13, .13]) T(.05, .5, L, .05, -.4).add(G.cyl, L, xf(q, .05, -.4, Math.PI / 2, 0, 0, .04, .5, .04)); B(.14, .2, .32, D, 0, 0, .36); tip = -.8; }
   else { B(.18, .2, .46, C, 0, .04, -.02); horn(.3, .4, -.24); g.add(G.cyl, D, xf(0, -.12, -.1, 0, 0, Math.PI / 2, .14, .2, .14)); g.add(G.cyl, '#ffd23f', xf(0, -.12, -.1, 0, 0, Math.PI / 2, .07, .22, .07)); B(.12, .16, .26, D, 0, 0, .32); tip = -.66; }
   return { mesh: g.mesh(M.plastic), tip };
 }
@@ -28,6 +29,7 @@ const Siec = {
       klebki: k => { const m = new Merge(); m.add(G.sphL, k, xf(0, 0, 0, 0, 0, 0, .8)); for (const a of [0, 1.05, 2.1]) m.add(new THREE.TorusGeometry(.82, .13, 5, 16), CORD, xf(0, 0, 0, a, a * .7, 0)); return m; },
       odbijanka: k => { const m = new Merge(); for (let i = 0; i < 4; i++) m.add(new THREE.TorusGeometry(1, .07, 5, 22), i % 2 ? CORD : k, xf(0, 0, 0, 0, i * Math.PI / 4, 0)); for (const y of [-.6, 0, .6]) m.add(new THREE.TorusGeometry(Math.sqrt(1 - y * y), .06, 5, 22), CORD, xf(0, y, 0, Math.PI / 2)); m.add(G.sphL, '#ffd23f', xf(0, 0, 0, 0, 0, 0, .4)); return m; },
       strzala: k => { const m = new Merge(); m.add(G.cone, '#ffd23f', xf(0, 0, .9, Math.PI / 2, 0, 0, .35, .7, .35)); m.add(limb([0, 0, .7], [0, 0, -1.6], .14), k); for (let i = 0; i < 6; i++) { const a = i * 1.047; m.add(limb([Math.cos(a) * .2, Math.sin(a) * .2, .4], [Math.cos(a) * .75, Math.sin(a) * .75, -1.8], .06), CORD); } m.add(ringT(.72, .06), CORD, xf(0, 0, -1.7)); return m; },
+      sieciomiot: k => web(k, [.4, .75, 1], 8, .25, true),
       wielka: k => web(k, [.25, .5, .75, 1], 10, .3, true) };
     this.mat = mat({ vertexColors: true, roughness: .6, emissive: '#ffffff', emissiveIntensity: .12, side: THREE.DoubleSide }); this.geo = {};
     for (const id in make) this.geo[id] = [0, 1].map(t => make[id](netTint(t)).mesh(this.mat).geometry);
@@ -56,9 +58,10 @@ const Siec = {
 
   // ---------- naprowadzanie ----------
   pomoc: 'auto',
-  sila() { const N = NAPROWADZANIE, p = N[this.pomoc === 'auto' ? this.hook.dotyk() ? 'mocne' : 'srednie' : this.pomoc], m = N.poziom[this.hook.poziom()] || 1; return p && { kat: p.kat * m, skret: p.skret * m }; },
+  sila() { const N = NAPROWADZANIE, p = N[this.pomoc === 'auto' ? this.hook.dotyk() ? 'mocne' : 'srednie' : this.pomoc], m = N.poziom[this.hook.poziom()] || 1; return p ? { kat: p.kat * m * Akcje.moc, skret: p.skret * m * Akcje.moc } : Akcje.moc > 1 ? { kat: .25, skret: .1 } : p; },
   // najbliższy celownikowi widoczny przeciwnik; o: skąd, d: kierunek
   cel(o, d, w, team, kat, max = w.max) {
+    max = Math.min(max, Akcje.widok);
     let best = null, bk = kat * (w.scope ? .35 : 1); for (const e of this.hook.soldiers) {
       if (!e.alive || e.team === team || e.safe > 0) continue; const x = e.p.x - o.x, y = e.p.y + .9 - o.y, z = e.p.z - o.z, D = Math.hypot(x, y, z); if (D > max || D < .3) continue;
       const k = Math.max(0, Math.acos(clamp((x * d.x + y * d.y + z * d.z) / D, -1, 1)) - Math.atan(.45 / D)); if (k < bk && canSee(o, V3(e.p.x, e.p.y + 1, e.p.z))) { bk = k; best = e; }
@@ -79,7 +82,7 @@ const Siec = {
   toss(s, w, o, aim, mz, sp) {
     const D = clamp(o.distanceTo(aim), 1.5, w.max), d = V3().subVectors(aim, o).normalize(), a = rnd(6.283), r = Math.sqrt(Math.random()) * sp, q = this.fly.find(q => !q.on) || this.fly[0];
     const u = V3(-d.z, 0, d.x).normalize(), v = V3().crossVectors(u, d); d.addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r).normalize();
-    Object.assign(q, { on: true, s, w, t: 0, d: 0, n: w.bounce || 0, life: 0, trap: 0, end: 0, team: s.team, spin: rnd(6), cel: null, szuk: 0, pom: this.hook.gracz(s) ? this.sila() : null }); q.hit.length = 0; if (q.pom) { const c = this.cel(o, V3().subVectors(aim, o).normalize(), w, s.team, q.pom.kat); q.cel = c && c.e; } q.p.copy(o); q.off.subVectors(mz, o); q.v.copy(d).multiplyScalar(w.speed); q.v.y += .5 * w.grav * D / w.speed;
+    Object.assign(q, { on: true, s, w, t: 0, d: 0, n: w.bounce || 0, life: 0, trap: 0, end: 0, team: s.team, spin: rnd(6), cel: null, szuk: 0, pom: this.hook.gracz(s) ? this.sila() : Akcje.moc > 1 ? { kat: .2, skret: .06 } : null }); q.hit.length = 0; if (q.pom) { const c = this.cel(o, V3().subVectors(aim, o).normalize(), w, s.team, q.pom.kat); q.cel = c && c.e; } q.p.copy(o); q.off.subVectors(mz, o); q.v.copy(d).multiplyScalar(w.speed); q.v.y += .5 * w.grav * D / w.speed;
     q.m.geometry = this.geo[w.id][s.team]; q.m.visible = true; q.m.scale.setScalar(.15);
   },
   normal(c, p) {      // w którą stronę odbija powierzchnia

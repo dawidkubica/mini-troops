@@ -29,7 +29,8 @@ const Graf = (() => {
     for (let i = 0; i < N * N; i++) { D[i * 4] = st(a[i], 1.9); D[i * 4 + 1] = st(z[i], 1.7); D[i * 4 + 2] = t[i] * 255; D[i * 4 + 3] = st(b[i], 1.9); }
     const T = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.anisotropy = 8; T.needsUpdate = true; return T;
   }
-  const U = { uSzum: { value: szum() }, uCzas: { value: 0 }, uNiebo: { value: new THREE.Color('#cfeaff') }, uObrys: { value: 1 }, uDwor: { value: 1 }, uDrewno: { value: 1 }, uOko: { value: new THREE.Vector3() }, uZasieg: { value: 40 } };
+  const U = { uSzum: { value: szum() }, uCzas: { value: 0 }, uNiebo: { value: new THREE.Color('#cfeaff') }, uObrys: { value: 1 }, uDwor: { value: 1 }, uDrewno: { value: 1 }, uOko: { value: new THREE.Vector3() }, uZasieg: { value: 40 },
+    uPlamy: { value: Array.from({ length: 16 }, () => new THREE.Vector3(0, 0, 0)) }, uIlePlam: { value: 0 } };      // kałuże i lawa z losowych akcji: trawa się pod nimi kładzie
 
   // ---------- faktury dokładane do zwykłych materiałów ----------
   const FAKTURY = { matte: 0, fuzzy: 1, plastic: 2, tex: 3, woda: 4, trawa: 5 }, dostrojone = [];
@@ -42,6 +43,7 @@ const Graf = (() => {
   const WIATR = `
     { vec3 o = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz; float d = distance(o.xz, uOko.xz);
       transformed *= 1. - smoothstep(uZasieg * .7, uZasieg, d);
+      for (int i = 0; i < 16; i++) { if (i >= uIlePlam) break; transformed.y *= max(.04, smoothstep(uPlamy[i].z * .8, uPlamy[i].z * 1.05, distance(o.xz, uPlamy[i].xy))); }
       float w = sin(uCzas * 1.7 + o.x * .35 + o.z * .22) * .5 + sin(uCzas * 3.1 + o.x * 1.3 - o.z * .9) * .22;
       transformed.x += w * position.y * position.y * .55; transformed.z += w * position.y * position.y * .3; }`;
   const FRAG_GLOWA = `
@@ -79,7 +81,7 @@ const Graf = (() => {
     const k = FAKTURY[rodzaj]; if (!dostrojone.includes(m)) dostrojone.push(m);
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U); if (!q.detal && k < 5) return;
-      s.vertexShader = 'varying vec3 vLP; varying vec3 vLN; varying vec3 vWP; uniform float uCzas; uniform vec3 uOko; uniform float uZasieg;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + (k === 5 ? WIATR : '') + VERT);
+      s.vertexShader = 'varying vec3 vLP; varying vec3 vLN; varying vec3 vWP; uniform float uCzas; uniform vec3 uOko; uniform float uZasieg; uniform vec3 uPlamy[16]; uniform int uIlePlam;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + (k === 5 ? WIATR : '') + VERT);
       s.fragmentShader = FRAG_GLOWA + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG_KOLOR[k])
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (k === 4 ? FRAG_WODA : k === 5 ? '' : FRAG_NORMALNA))
         .replace('#include <opaque_fragment>', k === 4 || k === 5 ? '#include <opaque_fragment>' : OBRYS);
@@ -190,7 +192,8 @@ const Graf = (() => {
     U.uCzas.value = performance.now() / 1000 % 3600; U.uOko.value.copy(cam.position); U.uNiebo.value.copy(DZIEN).lerp(NOC, night); U.uDwor.value = cur.wnetrze ? 0 : 1; U.uDrewno.value = cur.id === 'sklep' ? 0 : 1; U.uObrys.value = lerp(cur.wnetrze ? .7 : 1, .35, night);
     if (cur.trawa) for (const t of cur.trawa) { const n = Math.floor(t.n * (t.kwiaty ? Math.min(1, q.trawa * 1.6) : q.trawa)); t.o.visible = n > 0 && (t.kwiaty || Math.hypot(t.c.x - cam.position.x, t.c.z - cam.position.z) < q.zasieg + KW * .75); t.o.count = n; }
     U.uZasieg.value = q.zasieg || 1; R.getDrawingBufferSize(_s);
-    if (pyl) { pyl.visible = !!q.pylki; pylM.uniforms.uS.value = _s.y / Math.tan(cam.fov * Math.PI / 360) / 2; pylM.uniforms.uK.value.set(night > .5 ? '#d9ff9a' : cur.wnetrze ? '#fff0cc' : '#ffffff').multiplyScalar(night > .5 ? 1.6 : .55); }
+    api.piksel = _s.y / Math.tan(cam.fov * Math.PI / 360) / 2;
+    if (pyl) { pyl.visible = !!q.pylki && Akcje.ciemno < .1; pylM.uniforms.uS.value = _s.y / Math.tan(cam.fov * Math.PI / 360) / 2; pylM.uniforms.uK.value.set(night > .5 ? '#d9ff9a' : cur.wnetrze ? '#fff0cc' : '#ffffff').multiplyScalar(night > .5 ? 1.6 : .55); }
     if (!q.fx) { R.render(sc, cam); return; }
     if (!P) buildPasy(); cele(_s.x, _s.y);
     R.setRenderTarget(T.g); R.render(sc, cam); const info = { calls: R.info.render.calls, triangles: R.info.render.triangles };
@@ -202,7 +205,7 @@ const Graf = (() => {
       for (let i = 1; i < L; i++) { P.dol.uniforms.tC.value = m[i - 1].texture; P.dol.uniforms.uP.value.set(1 / m[i - 1].width, 1 / m[i - 1].height); pusc(P.dol, m[i]); }
       let g = m[L - 1]; for (let i = L - 2; i >= 0; i--) { P.gora.uniforms.tC.value = g.texture; P.gora.uniforms.tB.value = m[i].texture; P.gora.uniforms.uP.value.set(1 / g.width, 1 / g.height); pusc(P.gora, s[i]); g = s[i]; } T.wynik = g;
     }
-    const k = P.koniec.uniforms; k.tC.value = T.g.texture; k.tA.value = q.ao ? T.b.texture : czarna; k.tB.value = q.blask ? T.wynik.texture : czarna; k.uAO.value = q.ao ? .95 : 0; k.uBl.value = q.blask ? lerp(.2, .3, night) : 0; k.uMgla.value = cur.wnetrze ? 0 : cur.graph ? .002 : .0036; k.uMK.value.set('#bfe3fb').lerp(NOC, night).multiplyScalar(lerp(1, .5, night)); k.uNoc.value = night;
+    const k = P.koniec.uniforms; k.tC.value = T.g.texture; k.tA.value = q.ao ? T.b.texture : czarna; k.tB.value = q.blask ? T.wynik.texture : czarna; k.uAO.value = q.ao ? .95 : 0; k.uBl.value = q.blask ? lerp(.2, .3, night) : 0; k.uMgla.value = (cur.wnetrze ? 0 : cur.graph ? .002 : .0036) * (1 - Math.max(Akcje.ciemno, Akcje.mgla)); k.uMK.value.set('#bfe3fb').lerp(NOC, night).multiplyScalar(lerp(1, .5, night)); k.uNoc.value = night;
     pusc(P.koniec, null); R.shadowMap.autoUpdate = sh; Object.assign(ostatnio, info);
   }
   const ostatnio = { calls: 0, triangles: 0 };
@@ -227,7 +230,7 @@ const Graf = (() => {
     const i = DRABINA.indexOf(autoP); if (i > 0) autoP = DRABINA[i - 1]; else if (autoSkala > .5) autoSkala -= .15; else return; odp = 2.5; zastosuj();
   }
   const api = {
-    PRESETY, U: u, stroj, stroje, trawa, swieci, hdr, rysuj, zastosuj, mierz, zapisz, fps: 0, ostatnio, zmiana: null,
+    PRESETY, U: u, jednostki: U, stroj, stroje, trawa, swieci, hdr, rysuj, zastosuj, mierz, zapisz, fps: 0, ostatnio, zmiana: null,
     get q() { return q; }, get autoP() { return autoP; },
     get slonce() { return q.fx ? 1.5 : 1; }, get niebo() { return q.fx ? .72 : 1; }, get otoczenie() { return q.fx ? .85 : 1; },
     start(r) { R = r; gl2 = r.capabilities.isWebGL2; wybierz(); buildPyl(); zastosuj(); },

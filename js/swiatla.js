@@ -28,7 +28,7 @@ const Swiatla = (() => {
   }
   const P = () => deco.plastic;
   function wyglad(q) {
-    const pali = !q.zbitaT && (!q.wlacz || q.wlacz()); if (q.zar && q.stan !== (q.zbitaT ? 2 : +pali)) { q.stan = q.zbitaT ? 2 : +pali; q.zar.material = pali ? zarM : zgaszonaM; q.zar.geometry = q.zbitaT ? odlamek : G.sphL; }
+    const pali = !q.zbitaT && (!q.wlacz || q.wlacz()) && Akcje.ciemno < .5; if (q.zar && q.stan !== (q.zbitaT ? 2 : +pali)) { q.stan = q.zbitaT ? 2 : +pali; q.zar.material = pali ? zarM : zgaszonaM; q.zar.geometry = q.zbitaT ? odlamek : G.sphL; }
     return pali;
   }
   function zbij(q, at, moj) {
@@ -39,6 +39,8 @@ const Swiatla = (() => {
   function reset() { if (cur.lampy) for (const q of cur.lampy) { if (q.zbitaT) { q.zbitaT = false; q.col.on = true; if (q.zbita) q.zbita(false); } wyglad(q); } for (const m of miejsca) { m.lampa = null; m.k = 0; m.l.intensity = 0; } skok = true; }
   const moc = q => q.zbitaT ? -q.ciemno * hemi.intensity : !q.wlacz || q.wlacz() ? lerp(q.dzien, q.noc, night) * (q.moc ? q.moc() : 1) : 0;
   function krok(dt) {
+    // awaria zasilania: lampy gasną, a jedno ze świateł staje się lampką na hełmie gracza
+    const c = Akcje.ciemno; if (c > .02) { for (const q of cur.lampy || []) wyglad(q); const s = Akcje.h.me(), l = miejsca[0].l; for (const m of miejsca) { m.lampa = null; m.k = 0; m.l.intensity = 0; } l.position.set(s.p.x, s.p.y + 2.5, s.p.z); l.color.set('#fff1c9'); l.decay = .6; l.distance = AKCJE.awaria.widok + 2; l.intensity = 5.5 * c; skok = true; return; }
     const L = []; for (const q of cur.lampy || []) { wyglad(q); q.sila = moc(q); const d = Math.hypot(q.x - World.cam.position.x, q.y - World.cam.position.y, q.z - World.cam.position.z); q.dal = miejsca.some(m => m.lampa === q) ? d * .85 : d; if (Math.abs(q.sila) > .01 && d < q.blisko) L.push(q); }
     L.sort((a, b) => a.dal - b.dal); L.length = Math.min(L.length, ILE);
     for (const m of miejsca) if (m.lampa && !L.includes(m.lampa)) { m.k -= dt * 3; if (m.k <= 0 || skok) { m.lampa = null; m.k = 0; m.l.intensity = 0; } }
