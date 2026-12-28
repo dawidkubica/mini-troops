@@ -115,11 +115,20 @@ th,td{text-align:left;padding:6px 10px}th+th,td+td{text-align:right;font-variant
 
 /* ustawienia */
 #ustMenu{display:block;margin:14px 0 0;padding:6px 18px;vertical-align:top}
-#ustawienia{z-index:7}#ustawienia>div{width:min(620px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;text-align:left}
+#ustawienia{z-index:7}#padUst{z-index:8}:is(#ustawienia,#padUst)>div{width:min(620px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;text-align:left}
 #ustawienia .wybor label{flex:1;text-align:center;padding-inline:10px}#uOpis{margin:8px 0 12px;min-height:1.4em}
-#ustawienia .siatka{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:center;margin:12px 0}
-#ustawienia output{font-weight:800}#ustawienia summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+:is(#ustawienia,#padUst) .siatka{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;align-items:center;margin:12px 0}
+:is(#ustawienia,#padUst) output{font-weight:800}#ustawienia summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
 #ustawienia select{font:inherit;color:inherit;min-height:44px;width:100%;border:3px solid var(--line);border-radius:12px;background:#fff;padding:4px 10px}
-#ustawienia input[type=range]{width:100%;min-height:36px;margin:0;accent-color:var(--green)}#ustawienia input[type=checkbox]{width:28px;height:28px;accent-color:var(--green)}
+:is(#ustawienia,#padUst) input[type=range]{width:100%;min-height:36px;margin:0;accent-color:var(--green)}:is(#ustawienia,#padUst) input[type=checkbox]{width:28px;height:28px;accent-color:var(--green)}
 #fps{position:fixed;left:8px;bottom:4px;z-index:8;font-size:14px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
-@media(max-width:560px){#ustawienia .wybor div{flex-wrap:wrap}#ustawienia .wybor label{flex:1 1 30%}#ustawienia .siatka{gap:8px 12px}}
+@media(max-width:560px){#ustawienia .wybor div{flex-wrap:wrap}#ustawienia .wybor label{flex:1 1 30%}:is(#ustawienia,#padUst) .siatka{gap:8px 12px}}
+
+/* pad */
+#padUst p{margin:0}#padInfo{min-height:1.4em;font-weight:800}
+#padLista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 22px}#padLista>div{display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.2}
+#padLista button{flex:0 0 118px;min-height:44px;padding:4px 6px;font-size:15px;line-height:1.15}#padLista .wcis{background:#9ff0a0}#padLista .lapie{background:var(--sun)}
+@media(max-width:560px){#padLista{grid-template-columns:minmax(0,1fr)}}
+.pad #scena{cursor:none}.padF{outline:5px solid #1d6bff;outline-offset:3px}
+:is(#mapy,#bronie) label:has(.padF){outline:5px solid #1d6bff;outline-offset:3px}.wybor label:has(.padF){outline:5px solid #1d6bff;outline-offset:-5px}
+.dotyk.pad .dot,.dotyk.pad #galka{display:none}.dotyk.pad :is(#dym,#pomoz,.klawisze){display:block}

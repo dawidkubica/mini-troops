@@ -179,7 +179,7 @@ function shoot(s, aimAt) {
     else if (c.col) hitThing(c.col, d, end, s, w); else ring(end, col, .5, .2);
   }
   if (hits) for (const [e, z] of hits) damage(e, z.d, s, z.head, z.p);
-  if (player) { s.bloom = Math.min(1.2, s.bloom + .18); look.pitch = Math.min(1.45, look.pitch + w.kick); shake = Math.min(.5, shake + w.kick * 4); if (s.ammo[s.w] === 0) reload(s); }
+  if (player) { Pad.drgaj(70, .3, w.auto ? 0 : .35); s.bloom = Math.min(1.2, s.bloom + .18); look.pitch = Math.min(1.45, look.pitch + w.kick); shake = Math.min(.5, shake + w.kick * 4); if (s.ammo[s.w] === 0) reload(s); }
   if (s.ammo[s.w] <= 0) reload(s);
 }
 function reload(s) { const w = BRONIE[s.w]; if (s.rel > 0 || s.ammo[s.w] >= w.mag || !s.alive) return; s.rel = w.reload; Snd.reload(s.p); }
@@ -192,7 +192,7 @@ function damage(e, d, by, head, at) {
   ring(at, c, 2.6, .34); ring(at, '#ffffff', 1.4, .22); if (!net) flash(at, c, 26); burst(at, [c, '#ffffff', '#ffe27a'], 7, 4, .13, .5, .1); net ? Snd.tangle(at, isPlayer(by)) : Snd.hit(at, isPlayer(by));
   const b = e.bot; if (!b.target && by.alive) { b.last = { x: by.p.x, z: by.p.z }; b.heard = by; b.scan = 0; }
   if (isPlayer(by)) mark(head, e.hp <= 0);
-  if (isPlayer(e)) { if (!net) Snd.hurt(); hurtFrom(by); shake = net ? .12 : .35; }
+  if (isPlayer(e)) { Pad.drgaj(e.hp <= 0 ? 450 : 160, .5, e.hp <= 0 ? .9 : .45); if (!net) Snd.hurt(); hurtFrom(by); shake = net ? .12 : .35; }
   if (e.hp <= 0) {
     Tryb.lose(e); e.hp = 0; e.alive = false; e.zip = e.swing = e.flip = null; e.roll = e.unA = 0; e.slide = e.want = 0; e.crouch = e.low = false; e.outs++; by.tags++; e.fall = 0; e.climbing = false; e.hitT = .9; e.v.set(0, 0, 0);
     Slady.wpadka(e); if (!net) Dron.start(e);
@@ -219,7 +219,7 @@ function stepTied(s, dt) {
     s.wish.x = s.wish.z = 0; if (!cur.graph) { let b = null, bd = 30; for (const o of soldiers) if (o.alive && o.team === s.team) { const d = s.p.distanceTo(o.p); if (d < bd) { bd = d; b = o; } } if (b && bd > 2) { const x = b.p.x - s.p.x, z = b.p.z - s.p.z, l = Math.hypot(x, z) || 1, u = s.p.x + x / l * 1.5, v = s.p.z + z / l * 1.5; if (depthAt(u, v) < .3 && !(World.lava && World.lava(u, v) < 1.2)) { s.wish.x = x / l; s.wish.z = z / l; turn(s, Math.atan2(-x, -z), 0, dt, 2); } } }
     if (s.tiedT >= s.selfT) { release(s); return; }
   }
-  s.jump = s.crouch = s.low = s.sprint = s.ads = s.climbing = false; move(s, dt); if (s.tied && isPlayer(s) && key.KeyQ && s.tiedT >= ZWIAZANY.min) release(s);
+  s.jump = s.crouch = s.low = s.sprint = s.ads = s.climbing = false; move(s, dt); if (s.tied && isPlayer(s) && (key.KeyQ || Pad.wolny) && s.tiedT >= ZWIAZANY.min) release(s);
 }
 // bot idzie na pomoc, jeśli to on ma najbliżej
 function help(s) {
@@ -399,12 +399,12 @@ function turn(s, yaw, pitch, dt, k) { const q = Math.min(1, dt * k); s.yaw += an
 // ---------- gracz ----------
 const right = V3(), pivot = V3();
 function player(s, dt) {
-  const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - touch.y, r = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + touch.x, sy = Math.sin(look.yaw), cy = Math.cos(look.yaw);
-  s.wish.x = -sy * f + cy * r; s.wish.z = -cy * f - sy * r; s.jump = !!key.Space; s.low = !!key.KeyC; s.ads = mouse.ads && s.rel <= 0;
-  s.sprint = (key.ShiftLeft || key.ShiftRight || touch.on && -touch.y > .92) && f > 0 && !s.ads && !mouse.fire; const y0 = s.yaw; s.yaw = look.yaw; s.pitch = look.pitch;
+  const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - touch.y - Pad.y, r = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + touch.x + Pad.x, sy = Math.sin(look.yaw), cy = Math.cos(look.yaw);
+  s.wish.x = -sy * f + cy * r; s.wish.z = -cy * f - sy * r; s.jump = !!(key.Space || Pad.skok); s.low = !!(key.KeyC || Pad.wslizg); s.ads = mouse.ads && s.rel <= 0;
+  s.sprint = (key.ShiftLeft || key.ShiftRight || Pad.sprint || touch.on && -touch.y > .92) && f > 0 && !s.ads && !mouse.fire; const y0 = s.yaw; s.yaw = look.yaw; s.pitch = look.pitch;
   s.bloom = Math.max(0, s.bloom - dt * 2.4);
   // bez przechwyconej myszy: kursor przy krawędzi ekranu dalej obraca widok
-  if (freeLook && !document.pointerLockElement && mouse.x !== undefined) { const e = v => v < .06 ? -1 : v > .94 ? 1 : 0; look.yaw -= e(mouse.x) * dt * 2.4; look.pitch = clamp(look.pitch - e(mouse.y) * dt * .8, -1.4, 1.45); }
+  if (freeLook && !Pad.aktywny && !document.pointerLockElement && mouse.x !== undefined) { const e = v => v < .06 ? -1 : v > .94 ? 1 : 0; look.yaw -= e(mouse.x) * dt * 2.4; look.pitch = clamp(look.pitch - e(mouse.y) * dt * .8, -1.4, 1.45); }
   if (s.tied) return;
   const w = BRONIE[s.w]; if (mouse.fire && (w.auto || mouse.clicked)) { if (s.cd <= 0) { mouse.clicked = false; shoot(s, aimPoint(s)); } } else if (!mouse.fire) mouse.clicked = false;
   if (key.KeyR) reload(s);
@@ -455,7 +455,7 @@ function step(dt) {
     s.cd = Math.max(0, s.cd - dt); if (s.rel > 0) { s.rel -= dt; if (s.rel <= 0) { s.ammo[s.w] = BRONIE[s.w].mag; if (isPlayer(s)) Snd.ready(); } }
     if (s.hurtT > 5 && s.hp < HP) s.hp = Math.min(HP, s.hp + 22 * dt);
     if (isPlayer(s)) player(s, dt); else { think(s, dt); if (!cur.graph && s.ground && !s.slideCd && s.slide <= 0 && Math.random() < dt * (s.mozg ? 1 : POZIOMY[level].umie) * (s.hurtT < .5 ? (s.mozg || MOZG).slizgTraf : s.bot.target ? (s.mozg || MOZG).slizgWalka : s.sprint ? (s.mozg || MOZG).slizgBieg : 0)) s.low = slideOk(s); }
-    if (BRONIE[0].net && (isPlayer(s) ? key.KeyE : true)) { const o = tiedMate(s); if (o && o.tiedT >= ZWIAZANY.min) release(o, s); }
+    if (BRONIE[0].net && (isPlayer(s) ? key.KeyE || Pad.wolny : true)) { const o = tiedMate(s); if (o && o.tiedT >= ZWIAZANY.min) release(o, s); }
     move(s, dt);
     for (const p of powerups) if (p.off <= 0 && Math.abs(p.x - s.p.x) < 1.3 && Math.abs(p.z - s.p.z) < 1.3 && Math.abs(p.y - s.p.y) < 2) {
       if (p.type === 'tarcza') { if (s.shield >= SPRZET.tarcza.sila) continue; s.shield = SPRZET.tarcza.sila; p.off = 25; p.m.visible = false; Snd.power(s.p); burst(p.m.position, ['#7fd4ff', '#ffffff', '#ffd23f'], 18, 5, .18, .9); if (isPlayer(s)) toast('Masz tarczę!'); continue; }
@@ -473,7 +473,7 @@ function slideOk(s) {
 }
 let prev = 0;
 function frame(t) {
-  requestAnimationFrame(frame); const real = (t - prev) / 1000 || .016, dt = Math.min(.05, real); prev = t;
+  requestAnimationFrame(frame); const real = (t - prev) / 1000 || .016, dt = Math.min(.05, real); prev = t; Pad.krok(dt);
   if (state === 'play' || state === 'menu') { const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) { step(dt / n); if (state === 'end') break; } }
   draw(dt);
   Graf.mierz(real, state === 'play'); Muz.krok(state, cur.id, clock);
@@ -510,8 +510,8 @@ function hud(dt) {
   const gap = 7 + (s.ads ? w.ads : w.spread) * (1 + s.bloom) * 420; x.style.setProperty('--g', gap.toFixed(1) + 'px'); x.hidden = !s.alive || (s.ads && w.scope); put($('dystans'), h ? (d <= w.eff ? 'W zasięgu' : d <= w.max ? (w.net ? 'Dość daleko' : 'Słabszy laser') : 'Za daleko') : '');
   $('wspinaj').hidden = !(s.alive && s.canClimb && !s.climbing && s.ground);
   if (toastT > 0 && (toastT -= dt) <= 0) $('komunikat').classList.remove('on'); if (markT > 0 && (markT -= dt) <= 0) $('trafienie').className = '';
-  $('przerwa').hidden = s.alive; if (!s.alive) { put($('kto'), s.killer ? s.killer.name : ''); $('zwykly').hidden = s.tied; $('zwiazany').hidden = !s.tied; if (s.tied) { put($('zwCzas'), left(s) > 0 ? 'Uwolnisz się za ' + left(s) + ' s' : coarse ? 'Dotknij „Uwolnij”!' : 'Naciśnij Q, żeby się uwolnić!'); $('zwiazany').classList.toggle('gotowe', left(s) <= 0); } if (!s.tied) put($('przerwaW'), s.ko && s.ko.faza === 'leci' ? 'Dron cię niesie! Lądujesz za' : 'Dron już po ciebie leci! Wracasz za'); put($('wraca'), Math.max(1, Math.ceil(s.back))); }
-  goals(); $('tabela').hidden = !key.Tab; if (key.Tab) table($('tabela'));
+  $('przerwa').hidden = s.alive; if (!s.alive) { put($('kto'), s.killer ? s.killer.name : ''); $('zwykly').hidden = s.tied; $('zwiazany').hidden = !s.tied; if (s.tied) { put($('zwCzas'), left(s) > 0 ? 'Uwolnisz się za ' + left(s) + ' s' : Pad.aktywny ? `Naciśnij ${Pad.nazwa('wolny')}, żeby się uwolnić!` : coarse ? 'Dotknij „Uwolnij”!' : 'Naciśnij Q, żeby się uwolnić!'); $('zwiazany').classList.toggle('gotowe', left(s) <= 0); } if (!s.tied) put($('przerwaW'), s.ko && s.ko.faza === 'leci' ? 'Dron cię niesie! Lądujesz za' : 'Dron już po ciebie leci! Wracasz za'); put($('wraca'), Math.max(1, Math.ceil(s.back))); }
+  goals(); const tab = key.Tab || Pad.wyniki; $('tabela').hidden = !tab; if (tab) table($('tabela'));
 }
 // zadanie, pasek postępu i znaczniki celów (także poza ekranem)
 function goals() {
@@ -539,25 +539,32 @@ function finish() {
   state = 'end'; clearInput(); $('luneta').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); const a = score[0], b = score[1]; put($('wynik'), a > b ? 'Wygraliście!' : a < b ? 'Tym razem Pomarańczowi' : 'Remis!'); put($('wynik2'), `${a} : ${b}`); table($('tabela2')); Snd.end(a >= b); show('koniec');
 }
 function toMenu() { state = 'menu'; Tryb.stop(); Siec.clear(); $('luneta').hidden = true; me.m.g.visible = true; nightOn = false; for (const s of soldiers) spawn(s, true); star = null; show('menu'); }
-function clearInput() { for (const k in key) key[k] = false; mouse.fire = mouse.ads = mouse.clicked = false; touch.x = touch.y = 0; }
+function clearInput() { for (const k in key) key[k] = false; mouse.fire = mouse.ads = mouse.clicked = false; touch.x = touch.y = 0; Pad.czysc(); }
 const coarse = matchMedia('(pointer: coarse)').matches;
-function lock() { if (coarse) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { freeLook = true; }); } catch (e) { freeLook = true; } }
+function lock() { if (coarse || Pad.aktywny) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { freeLook = true; }); } catch (e) { freeLook = true; } }
+
+function smoke() { if ((me.alive || me.tied) && !Sprzet.puff(me) && me.smoke < 1) { Snd.empty(); toast('Dym się jeszcze ładuje'); } }
+function fire(on) { mouse.fire = on; if (on) { mouse.clicked = true; if (me.ammo[me.w] <= 0) Snd.empty(); } }
 
 function bind() {
   const sens = () => +$('czulosc').value / 5 * .0023 * (me.ads ? cam.fov / 62 * .9 : 1);
   const turnBy = (x, y, k = 1) => { look.yaw -= x * sens() * k; look.pitch = clamp(look.pitch - y * sens() * k, -1.4, 1.45); };
   addEventListener('keydown', e => {
     if (e.target.matches('input,select')) return; if (state === 'play' && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (state !== 'play') { if (e.code === 'KeyM') mute(); return; }
-    key[e.code] = true; if (e.repeat) return; const n = '12345'.indexOf(e.key); if (n >= 0 && e.key) switchTo(n); if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') mute(); if (e.code === 'KeyG' && (me.alive || me.tied) && !Sprzet.puff(me) && me.smoke < 1) { Snd.empty(); toast('Dym się jeszcze ładuje'); }
+    key[e.code] = true; if (e.repeat) return; const n = '12345'.indexOf(e.key); if (n >= 0 && e.key) switchTo(n); if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') mute(); if (e.code === 'KeyG') smoke();
   });
   addEventListener('keyup', e => { key[e.code] = false; }); addEventListener('blur', () => { clearInput(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) freeLook = false; else if (state === 'play' && !freeLook) pause(); });
   document.addEventListener('pointerlockerror', () => { freeLook = true; });
   document.addEventListener('mousemove', e => { mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; if (state === 'play' && (document.pointerLockElement || freeLook)) turnBy(e.movementX, e.movementY); });
-  canvas.addEventListener('mousedown', e => { if (state !== 'play' || coarse) return; if (!document.pointerLockElement) lock(); if (e.button === 0) { mouse.fire = mouse.clicked = true; if (me.ammo[me.w] <= 0) Snd.empty(); } if (e.button === 2) mouse.ads = true; });
+  canvas.addEventListener('mousedown', e => { if (state !== 'play' || coarse) return; if (!document.pointerLockElement) lock(); if (e.button === 0) fire(true); if (e.button === 2) mouse.ads = true; });
   addEventListener('mouseup', e => { if (e.button === 0) mouse.fire = false; if (e.button === 2) mouse.ads = false; }); addEventListener('contextmenu', e => { if (state === 'play') e.preventDefault(); });
   addEventListener('wheel', e => { if (state === 'play') switchTo((me.w + (e.deltaY > 0 ? 1 : 4)) % 5); }, { passive: true });
+  Pad.start({
+    stan: () => state, strzal: fire, celuj: v => { mouse.ads = v; }, laduj: () => { if (!me.tied) reload(me); }, dym: smoke, bron: d => switchTo((me.w + d) % 5), pauza: pause, wznow: resume,
+    naCelu: () => me.alive && $('celownik').className === 'cel', obroc: (x, y) => { const k = me.ads ? cam.fov / 62 * .9 : 1; look.yaw -= x * k; look.pitch = clamp(look.pitch - y * k, -1.4, 1.45); },
+  });
   $('start').onclick = begin; $('jeszcze').onclick = begin; $('wznow').onclick = resume; $('domenu').onclick = $('domenu2').onclick = toMenu; $('cisza').onclick = mute; $('stop').onclick = pause;
   addEventListener('resize', size);
   // dotyk: lewy kciuk chodzi, prawy się rozgląda

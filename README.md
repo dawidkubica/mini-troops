@@ -12,6 +12,10 @@ Gra działa pod adresem https://dawidkubica.github.io/mini-troops/. Można grać
 
 Po pierwszym uruchomieniu z internetem gra działa też bez sieci.
 
+## Pad
+
+Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przyciski, szybkość rozglądania i wibracje zmienia się w grze: Ustawienia → Pad i przyciski. Jeśli przycisk jest już zajęty, czynności zamieniają się miejscami.
+
 ## Aktualizacje
 
 Zainstalowana gra sama sprawdza, czy jest nowa wersja, i pokazuje w menu przycisk „Jest nowa wersja! Zaktualizuj”. Bez klikania nowa wersja włączy się po zamknięciu gry i ponownym otwarciu. Numer wersji widać na dole menu.
@@ -45,6 +49,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 - `js/grafika.js`: poziomy jakości, faktury, woda, trawa, cienie w zakamarkach i poświata
 - `js/muzyka.js`: wbudowane melodie
 - `js/ustawienia.js`: okno ustawień jakości i głośności
+- `js/pad.js`: obsługa pada, menu na padzie i ustawianie przycisków (przyciski na start na górze pliku)
 - `muzyka/lista.js`: tu wpisuje się nazwy własnych plików MP3 wrzuconych do folderu `muzyka` (potrzebują internetu)
 - `js/instalacja.js`: przycisk instalacji i aktualizacji, numer wersji
 - `sw.js`: trzyma grę na urządzeniu i podmienia ją na nową wersję
