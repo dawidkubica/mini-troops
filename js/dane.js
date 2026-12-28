@@ -60,5 +60,9 @@ const POZIOMY = {
   trudny:   { err: .026, react: .25, dmg: 1,   turn: 9, umie: 1 },
 };
 
+// Naprowadzanie sieci gracza (boty celują same). kat: jak daleko od celownika może stać przeciwnik (radiany), skret: o ile radianów sieć skręca na metr lotu
+// auto: na padzie i telefonie „mocne”, na myszce „srednie”; latwy/normalny/trudny mnożą obie wartości
+const NAPROWADZANIE = { brak: null, lekkie: { kat: .09, skret: .025 }, srednie: { kat: .2, skret: .09 }, mocne: { kat: .3, skret: .14 }, poziom: { latwy: 1.25, normalny: 1, trudny: .8 } };
+
 const MECZ = { limit: 30, czas: 300, ochrona: 4 };   // ochrona: ile sekund po powrocie nikt nie może trafić żołnierzyka; czasy drona ratunkowego są w dron.js
 const SLIZG = { czas: .72, szybko: 16, przerwa: .35 };   // wślizg pod C: ile sekund trwa, jak szybki, kiedy można następny

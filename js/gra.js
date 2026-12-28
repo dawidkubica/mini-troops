@@ -416,7 +416,7 @@ const angle = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) 
 function turn(s, yaw, pitch, dt, k) { const q = Math.min(1, dt * k); s.yaw += angle(yaw - s.yaw) * q; s.pitch += (pitch - s.pitch) * q; }
 
 // ---------- gracz ----------
-const right = V3(), pivot = V3();
+const right = V3(), pivot = V3(); let namierzony = 9;      // o ile radianów celownik mija przeciwnika, za którym poleci sieć
 function player(s, dt) {
   const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - touch.y - Pad.y, r = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + touch.x + Pad.x, sy = Math.sin(look.yaw), cy = Math.cos(look.yaw);
   s.wish.x = -sy * f + cy * r; s.wish.z = -cy * f - sy * r; s.jump = !!(key.Space || Pad.skok); s.low = !!(key.KeyC || Pad.wslizg); s.ads = mouse.ads && s.rel <= 0;
@@ -526,7 +526,8 @@ function hud(dt) {
   $('ochrona').hidden = !(s.alive && s.safe > 0); if (s.safe > 0) put($('ochrona'), 'Ochrona ' + Math.ceil(s.safe) + ' s'); $('tarcza').hidden = !(s.shield > 0); if (s.shield > 0) put($('tarcza'), 'Tarcza ' + Math.ceil(s.shield / SPRZET.tarcza.sila * 100) + '%'); put($('dym').lastElementChild, 'Dym ' + Math.floor(s.smoke + .001)); $('dym').classList.toggle('pusty', s.smoke < 1);
   const mate = s.alive ? tiedMate(s) : null, left = x => Math.ceil(ZWIAZANY.min - x.tiedT); $('pomoz').hidden = !mate; if (mate) { put($('pomozK'), mate.name); put($('pomozT'), left(mate) > 0 ? ' (za ' + left(mate) + ' s)' : ''); } $('dFree').hidden = !(mate && left(mate) <= 0 || s.tied && left(s) <= 0);
   // celownik mówi, czy cel jest w zasięgu tej broni
-  const st = tmp.copy(camP).addScaledVector(camD, Math.max(0, camDist)).clone(), q = rayWorld(st, camD, 170), h0 = hitSoldier(st, camD, q.t, s, true), h = h0 && !Sprzet.hides(st, h0.e.p) ? h0 : null, d = h ? h.t : q.t, x = $('celownik'), z = !h ? '' : d <= w.eff ? 'cel' : d <= w.max ? 'slabo' : 'daleko'; if (x.className !== z) x.className = z;
+  const st = tmp.copy(camP).addScaledVector(camD, Math.max(0, camDist)).clone(), q = rayWorld(st, camD, 170), h0 = hitSoldier(st, camD, q.t, s, true), h = h0 && !Sprzet.hides(st, h0.e.p) ? h0 : null, d = h ? h.t : q.t, x = $('celownik'), lock = w.net && s.alive ? Siec.sila() : null; const na = lock && Siec.cel(st, camD, w, s.team, lock.kat); namierzony = na ? na.k : 9;
+  const z = na ? 'cel' : !h ? '' : d <= w.eff ? 'cel' : d <= w.max ? 'slabo' : 'daleko'; if (x.className !== z) x.className = z;
   const gap = 7 + (s.ads ? w.ads : w.spread) * (1 + s.bloom) * 420; x.style.setProperty('--g', gap.toFixed(1) + 'px'); x.hidden = !s.alive || (s.ads && w.scope); put($('dystans'), h ? (d <= w.eff ? 'W zasięgu' : d <= w.max ? (w.net ? 'Dość daleko' : 'Słabszy laser') : 'Za daleko') : '');
   $('wspinaj').hidden = !(s.alive && s.canClimb && !s.climbing && s.ground);
   if (toastT > 0 && (toastT -= dt) <= 0) $('komunikat').classList.remove('on'); if (markT > 0 && (markT -= dt) <= 0) $('trafienie').className = '';
@@ -583,7 +584,7 @@ function bind() {
   addEventListener('wheel', e => { if (state === 'play') switchTo((me.w + (e.deltaY > 0 ? 1 : 4)) % 5); }, { passive: true });
   Pad.start({
     stan: () => state, strzal: fire, celuj: v => { mouse.ads = v; }, laduj: () => { if (!me.tied) reload(me); }, dym: smoke, bron: d => switchTo((me.w + d) % 5), pauza: pause, wznow: resume,
-    naCelu: () => me.alive && $('celownik').className === 'cel', obroc: (x, y) => { const k = me.ads ? cam.fov / 62 * .9 : 1; look.yaw -= x * k; look.pitch = clamp(look.pitch - y * k, -1.4, 1.45); },
+    naCelu: () => me.alive && $('celownik').className === 'cel' && (!BRONIE[0].net || namierzony > 1 || namierzony < .06), obroc: (x, y) => { const k = me.ads ? cam.fov / 62 * .9 : 1; look.yaw -= x * k; look.pitch = clamp(look.pitch - y * k, -1.4, 1.45); },
   });
   $('start').onclick = begin; $('jeszcze').onclick = begin; $('wznow').onclick = resume; $('domenu').onclick = $('domenu2').onclick = toMenu; $('cisza').onclick = mute; $('stop').onclick = pause;
   addEventListener('resize', size);
@@ -639,7 +640,7 @@ function buildMenu() {
 function boot() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !Graf.q.fx, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color('#8edcf2'); cam = World.cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Graf.start(renderer);
-  Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing });
+  Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing, gracz: isPlayer, dotyk: () => coarse || Pad.aktywny, poziom: () => level });
   Ratunek.build({ soldiers, score, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, wstan: (s, by) => { s.ammo = BRONIE.map(b => b.mag); s.fall = 0; release(s, by); }, odklada: () => { const v = !!(key.KeyE || Pad.wolny), k = v && !Ratunek.bylE; Ratunek.bylE = v; return k; }, klawisz: () => Pad.aktywny ? Pad.nazwa('wolny') : 'E' }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup: () => { Siec.clear(); for (const s of soldiers) { setGun(s, s === me ? startGun : s.baseW); spawn(s, true); } hudGuns(); } });
   for (let i = 0; i < 5; i++) for (const t of [0, 1]) addSoldier(t, i); me = soldiers[0]; for (const s of soldiers) { s.p.x *= .45; s.p.z *= .45; s.safe = 0; } buildMenu(); bind(); Ustawienia.start({ pauza: () => state === 'play' && pause(), wycisz: mute, zapisz: save }); size();
   $('laduje').hidden = true; show('menu'); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Snd.init(), { once: true }); prev = performance.now(); requestAnimationFrame(frame);

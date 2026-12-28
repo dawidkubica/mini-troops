@@ -54,11 +54,32 @@ const Siec = {
   // sznurki na oplątywanym żołnierzyku; im bardziej oplątany, tym więcej ich widać
   wraps(g, t) { const m = this.strands(new Merge(), netTint(t), 2.4).mesh(M.plastic); m.visible = false; m.scale.set(1.12, 1, 1.12); g.add(m); m.userData.n = m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; return m; },
 
+  // ---------- naprowadzanie ----------
+  pomoc: 'auto',
+  sila() { const N = NAPROWADZANIE, p = N[this.pomoc === 'auto' ? this.hook.dotyk() ? 'mocne' : 'srednie' : this.pomoc], m = N.poziom[this.hook.poziom()] || 1; return p && { kat: p.kat * m, skret: p.skret * m }; },
+  // najbliższy celownikowi widoczny przeciwnik; o: skąd, d: kierunek
+  cel(o, d, w, team, kat, max = w.max) {
+    let best = null, bk = kat * (w.scope ? .35 : 1); for (const e of this.hook.soldiers) {
+      if (!e.alive || e.team === team || e.safe > 0) continue; const x = e.p.x - o.x, y = e.p.y + .9 - o.y, z = e.p.z - o.z, D = Math.hypot(x, y, z); if (D > max || D < .3) continue;
+      const k = Math.max(0, Math.acos(clamp((x * d.x + y * d.y + z * d.z) / D, -1, 1)) - Math.atan(.45 / D)); if (k < bk && canSee(o, V3(e.p.x, e.p.y + 1, e.p.z))) { bk = k; best = e; }
+    }
+    return best && { e: best, k: bk };
+  },
+  // sieć skręca tam, gdzie przeciwnik będzie, gdy do niego doleci; skręt jest ograniczony, więc da się uciec w bok
+  skrec(q, dt) {
+    const w = q.w, sp = q.v.length() || 1, d = _v.copy(q.v).multiplyScalar(1 / sp); q.szuk -= dt;
+    if (q.cel && (!q.cel.alive || q.cel.safe > 0 || q.hit.includes(q.cel) || (q.cel.p.x - q.p.x) * d.x + (q.cel.p.y + .9 - q.p.y) * d.y + (q.cel.p.z - q.p.z) * d.z < 0 || Sprzet.hides(q.p, q.cel.p))) q.cel = null;
+    if (!q.cel && q.szuk <= 0) { q.szuk = .08; const c = this.cel(q.p, d.clone(), w, q.team, q.pom.kat, Math.min(16, w.max * 1.1 - q.d)); if (c && !q.hit.includes(c.e)) q.cel = c.e; }
+    const e = q.cel; if (!e) return; const D = Math.hypot(e.p.x - q.p.x, e.p.y + .9 - q.p.y, e.p.z - q.p.z), t = D / w.speed;
+    _a.set(e.p.x + e.v.x * t * .9 - q.p.x, e.p.y + (e.crouch || e.roll > 0 ? .5 : .95) + .5 * w.grav * t * t - q.p.y, e.p.z + e.v.z * t * .9 - q.p.z).normalize(); const a = Math.acos(clamp(_a.dot(_v.copy(q.v).multiplyScalar(1 / sp)), -1, 1)); if (a < .001) return;
+    const k = Math.min(1, q.pom.skret * (w.scope ? .3 : 1) * sp * dt / a); q.v.multiplyScalar(1 / sp).lerp(_a, k).normalize().multiplyScalar(sp);
+  },
+
   // ---------- rzut ----------
   toss(s, w, o, aim, mz, sp) {
     const D = clamp(o.distanceTo(aim), 1.5, w.max), d = V3().subVectors(aim, o).normalize(), a = rnd(6.283), r = Math.sqrt(Math.random()) * sp, q = this.fly.find(q => !q.on) || this.fly[0];
     const u = V3(-d.z, 0, d.x).normalize(), v = V3().crossVectors(u, d); d.addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r).normalize();
-    Object.assign(q, { on: true, s, w, t: 0, d: 0, n: w.bounce || 0, life: 0, trap: 0, end: 0, team: s.team, spin: rnd(6) }); q.hit.length = 0; q.p.copy(o); q.off.subVectors(mz, o); q.v.copy(d).multiplyScalar(w.speed); q.v.y += .5 * w.grav * D / w.speed;
+    Object.assign(q, { on: true, s, w, t: 0, d: 0, n: w.bounce || 0, life: 0, trap: 0, end: 0, team: s.team, spin: rnd(6), cel: null, szuk: 0, pom: this.hook.gracz(s) ? this.sila() : null }); q.hit.length = 0; if (q.pom) { const c = this.cel(o, V3().subVectors(aim, o).normalize(), w, s.team, q.pom.kat); q.cel = c && c.e; } q.p.copy(o); q.off.subVectors(mz, o); q.v.copy(d).multiplyScalar(w.speed); q.v.y += .5 * w.grav * D / w.speed;
     q.m.geometry = this.geo[w.id][s.team]; q.m.visible = true; q.m.scale.setScalar(.15);
   },
   normal(c, p) {      // w którą stronę odbija powierzchnia
@@ -80,7 +101,8 @@ const Siec = {
       if (q.trap > 0) {      // duża sieć leży na podłodze i czeka
         q.trap -= dt; m.position.y = q.p.y + .1 + Math.sin(time * 5) * .03; for (const e of H.soldiers) if (e.alive && e.team !== q.team && Math.hypot(e.p.x - q.p.x, e.p.z - q.p.z) < 1.9 && Math.abs(e.p.y - q.p.y) < 1) { q.trap = 0; q.end = .25; if (H.damage(e, 45, q.s, false, V3(e.p.x, e.p.y + .5, e.p.z)) && e.alive) e.slowT = 2.5; break; } if (q.trap <= 0 && !q.end) q.end = .3; continue;
       }
-      if (w.homing) {      // lasso samo lekko skręca za najbliższym przeciwnikiem
+      if (q.pom) this.skrec(q, dt);
+      if (w.homing && !(q.pom && q.cel)) {      // lasso samo lekko skręca za najbliższym przeciwnikiem
         let best = null, bd = 12; for (const e of H.soldiers) { if (!e.alive || e.team === q.team) continue; _v.set(e.p.x - q.p.x, e.p.y + 1 - q.p.y, e.p.z - q.p.z); const d = _v.length(); if (d < bd && _v.dot(q.v) / d / w.speed > .8 && !Sprzet.hides(q.p, e.p)) { bd = d; best = e; } }
         if (best) { _v.set(best.p.x - q.p.x, best.p.y + 1 - q.p.y, best.p.z - q.p.z).normalize().multiplyScalar(w.speed); q.v.lerp(_v, Math.min(1, dt * w.homing)); }
       }
