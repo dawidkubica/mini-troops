@@ -3,12 +3,13 @@
 const TRYBY = {
   lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Nokautuj przeciwników laserem. Dron zabierze ich na start. Wygrywa drużyna, która pierwsza zrobi 30 nokautów.' } },
   flaga: { name: 'Słodka flaga', limit: 3, czas: 420, opis: 'Zabierz przeciwnikom ich smakołyk i zanieś go do swojej bazy. Wygrywają trzy dostawy.' },
+  ratunek: { name: 'Do ostatniego', limit: 5, czas: 480, opis: { laser: 'Komu wyczerpie się bateria, ten czeka na kolegę. Podejdź, a weźmiesz go na ramię i zaniesiesz do ładowarki. Wygrywa drużyna, w której ktoś jeszcze stoi.', siec: 'Kto się zaplącze, ten czeka na kolegę. Podejdź, a weźmiesz go na ramię i zaniesiesz do rozplątywarki. Wygrywa drużyna, w której ktoś jeszcze stoi.' } },
   ciasto: { name: 'Pieczenie ciasta', limit: 3, czas: 80, piecz: 18, wyjmij: 5, pilnowane: .3, opis: 'Zanieście ciasto do piekarnika i pilnujcie, żeby się upiekło. Potem drużyny zamieniają się rolami. Wygrywają trzy punkty.' },
 };
 
 const Tryb = {
   id: 'lapanie', on: false, h: null, items: [], ovens: [], pads: [], marks: [], text: '', bar: null,
-  get lim() { return TRYBY[this.id].limit; },
+  get lim() { return TRYBY[this.id].limit; }, get ratuje() { return this.on && this.id === 'ratunek'; },
 
   build(h) {
     this.h = h; const put = (fn, m = M.plastic) => { const q = new Merge(); fn(q); const s = q.mesh(m); s.visible = false; scene.add(s); return s; };
@@ -37,13 +38,14 @@ const Tryb = {
 
   // ---------- początek i koniec ----------
   stop() {
-    this.state = '';    this.on = false; this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
+    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {
     this.stop(); this.on = this.id !== 'lapanie'; if (!this.on) return; const S = this.spots();
     this.pads.forEach((p, t) => { p.position.set(S.base[t][0], S.base[t][2], S.base[t][1]); p.visible = true; });
-    if (this.id === 'flaga') this.items = ['tort', 'lizak'].map((k, t) => this.home({ m: this.meshes[k], team: t, name: k, at: S.base[t] }));
+    if (this.id === 'ratunek') Ratunek.start();
+    else if (this.id === 'flaga') this.items = ['tort', 'lizak'].map((k, t) => this.home({ m: this.meshes[k], team: t, name: k, at: S.base[t] }));
     else {
       if (!cur.ovenCols) cur.ovenCols = S.oven.map(([x, z, y, r]) => colBox(x, y + 1.1, z, 2.2, 2.2, 1.8, r)); for (const c of cur.ovenCols) c.on = true; buildGrid();
       this.ovens.forEach((o, i) => { const [x, z, y, r] = S.oven[i]; o.g.position.set(x, y, z); o.g.rotation.y = r; o.g.visible = true; Object.assign(o, { x: x + Math.sin(r) * 1.7, z: z + Math.cos(r) * 1.7, y }); }); this.round = 0; this.newRound();
@@ -62,6 +64,7 @@ const Tryb = {
   lose(s) { if (!this.on) return; for (const it of this.items) if (it.by === s) { it.by = null; it.state = 'down'; it.t = 0; it.p.copy(s.p); it.p.y += .3; it.v = V3(0, 4, 0); it.r = .5; it.h = .8; it.wn = { x: 0, z: 0 }; it.ground = null; if (it.name !== 'ciasto') this.h.toast(it.team === this.h.me().team ? 'Wasz ' + it.name + ' leży na ziemi!' : it.name === 'tort' ? 'Tort upuszczony!' : 'Lizak upuszczony!'); } },
 
   step(dt, time) {
+    if (this.ratuje) return Ratunek.step(dt, time);
     if (!this.on) return; const S = this.h.soldiers, sp = this.spots(), me = this.h.me(); this.bar = null;
     for (const it of this.items) {
       if (it.state === 'held') { const s = it.by; it.p.copy(s.p); const f = s.crouch ? .75 : 1.05; it.m.position.set(s.p.x + Math.sin(s.yaw) * .62, s.p.y + f, s.p.z + Math.cos(s.yaw) * .62); it.m.rotation.set(0, s.yaw, 0); it.m.scale.setScalar(.62); continue; }
@@ -111,6 +114,7 @@ const Tryb = {
   // ---------- zadania botów ----------
   // r: jak blisko trzeba podejść, stay: stój w miejscu, carry: niesie smakołyk
   mission(s) {
+    if (this.ratuje) return Ratunek.mission(s);
     if (!this.on) return null; const sp = this.spots(), at = (p, r, o) => ({ x: p.x, y: p.y, z: p.z, r, ...o }), base = t => ({ x: sp.base[t][0], y: sp.base[t][2], z: sp.base[t][1] }), i = s.i;
     if (this.id === 'flaga') {
       const mine = this.items[s.team], his = this.items[1 - s.team]; if (his.by === s) return at(base(s.team), .8, { carry: true });

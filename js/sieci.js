@@ -121,6 +121,7 @@ const Siec = {
   draw(time) {      // kokon się kołysze i podskakuje, a gdy ktoś przechodzi obok, uprzejmie się odchyla
     const n = [0, 0]; for (const c of this.coc) { const k = Math.max(0, 1 - c.t / 1.2), w = Math.sin(c.t * 16) * .22 * k + Math.sin(time * 1.6 + c.ph) * .05 + Math.sin(c.st || 0) * .16 * c.go, hop = Math.abs(Math.cos(c.st || 0)) * .16 * c.go; c.lean = lerp(c.lean || 0, c.near, .15);
       _q.setFromEuler(_e.set(Math.sin(time * 1.1 + c.ph) * .04, c.yaw, w, 'YXZ')); _e.order = 'XYZ'; if (c.lean > .02) { const l = Math.hypot(c.nx, c.nz) || 1; _q.premultiply(new THREE.Quaternion().setFromAxisAngle(_v.set(c.nz / l, 0, -c.nx / l), c.lean * .7)); }
+      if (c.s.lezy) c.p.copy(c.s.p); if (c.s.niosacy) _q.setFromEuler(_e.set(-Math.PI / 2, c.s.yaw, Math.sin(time * 5) * .06, 'YXZ')), _e.order = 'XYZ';
       const sq = 1 + Math.sin(c.t * 18) * .16 * k; _mx.compose(_a.set(c.p.x, c.p.y + hop, c.p.z), _q, _b.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq))); this.inst[c.team].setMatrixAt(n[c.team]++, _mx); }
     this.inst.forEach((q, t) => { q.count = n[t]; q.instanceMatrix.needsUpdate = true; });
   },

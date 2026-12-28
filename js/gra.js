@@ -29,6 +29,7 @@ function pickSpawn(s) {
   best.used = time; s.lastSpawn = best; return best;
 }
 function spawn(s, first, at) {
+  Ratunek.czysc(s);
   if (at) Dron.leave(s); else Dron.stop(s); s.slide = s.want = 0; s.crouch = s.low = false;
   if (s.m) { s.m.g.visible = true; s.coc = null; Siec.unwrap(s); s.tied = false; s.shield = 0; s.smoke = SPRZET.dym.ile; s.slowT = 0; Tryb.lose(s); }
   const q = first ? cur.base[s.team][s.i] : at ? [at.x, at.z] : pickSpawn(s); if (first) s.lastSpawn = null; s.p.set(q[0] + rnd(-.6, .6), .02, q[1] + rnd(-.6, .6)); s.v.set(0, 0, 0);
@@ -112,7 +113,7 @@ function move(s, dt) {
   const w = BRONIE[s.w], wl = Math.hypot(s.wish.x, s.wish.z), n = wl > 1 ? 1 / wl : 1; slideStep(s, dt, wl);
   let sp = 8.2 * w.run * (s.star > 0 ? 1.3 : 1) * (s.crouch ? .5 : s.ads ? .6 : s.sprint ? 1.45 : 1);
   if (w.net) { sp *= .72 + .28 * s.hp / HP; if (s.slowT > 0) { s.slowT -= dt; sp *= .6; } }
-  if (s.tied) sp = 8.2 * ZWIAZANY.tempo;
+  if (s.niesie) sp = Math.min(sp, 8.2) * RATUNEK.tempo; if (s.tied) sp = 8.2 * ZWIAZANY.tempo;
   const k = Math.min(1, dt * (s.ground ? 13 : 4.5));
   if (s.slide > 0) { const q = 1 - s.slide / SLIZG.czas, v = SLIZG.szybko * w.run * (s.star > 0 ? 1.2 : 1) * (1 - .5 * q * q), e = Math.min(1, dt * 22); s.v.x += (s.sx * v - s.v.x) * e; s.v.z += (s.sz * v - s.v.z) * e; }
   else { s.v.x += (s.wish.x * n * sp - s.v.x) * k; s.v.z += (s.wish.z * n * sp - s.v.z) * k; }
@@ -203,7 +204,7 @@ function reload(s) { const w = BRONIE[s.w]; if (s.rel > 0 || s.ammo[s.w] >= w.ma
 
 function damage(e, d, by, head, at) {
   if (e.safe > 0) { ring(at, '#ffffff', 2.4, .3); Snd.plastic(at); return false; }
-  if (isPlayer(e)) d *= POZIOMY[level].dmg;
+  if (isPlayer(e)) d *= POZIOMY[level].dmg; if (Tryb.ratuje) d *= RATUNEK.sila;
   if (e.shield > 0) { e.shield -= Sprzet.wear(d, by.p.distanceTo(e.p)); e.shT = .3; ring(at, '#7fd4ff', 2.6, .3); Snd.shield(at); if (isPlayer(by)) mark(false, false); if (e.shield <= 0) { e.shield = 0; burst(tmp.set(e.p.x, e.p.y + 1, e.p.z), ['#7fd4ff', '#ffffff', '#35a7e8'], 22, 6, .2, 1, .5); Snd.pop(at); if (isPlayer(e)) toast('Tarcza pękła!'); } return false; }
   const net = BRONIE[0].net, c = net ? netGlow(by.team) : TEAMS[by.team].laser; e.hp -= d; e.hurtT = 0; e.hitT = net ? .18 : .42; e.hitColor = c;
   ring(at, c, 2.6, .34); ring(at, '#ffffff', 1.4, .22); if (!net) flash(at, c, 26); burst(at, [c, '#ffffff', '#ffe27a'], 7, 4, .13, .5, .1); net ? Snd.tangle(at, isPlayer(by)) : Snd.hit(at, isPlayer(by));
@@ -212,9 +213,9 @@ function damage(e, d, by, head, at) {
   if (isPlayer(e)) { Pad.drgaj(e.hp <= 0 ? 450 : 160, .5, e.hp <= 0 ? .9 : .45); if (!net) Snd.hurt(); hurtFrom(by); shake = net ? .12 : .35; }
   if (e.hp <= 0) {
     Tryb.lose(e); e.hp = 0; e.alive = false; e.zip = e.swing = e.flip = null; e.roll = e.unA = 0; e.slide = e.want = 0; e.crouch = e.low = false; e.outs++; by.tags++; e.fall = 0; e.climbing = false; e.hitT = .9; e.v.set(0, 0, 0);
-    Slady.wpadka(e); if (!net) Dron.start(e);
-    if (net) { e.coc = Siec.wrap(e); e.m.g.visible = false; e.tied = true; e.tiedT = 0; e.selfT = rnd(...ZWIAZANY.bot); e.jump = e.crouch = e.sprint = false; }
-    if (state !== 'menu' && !Tryb.on) score[by.team]++; net ? Snd.wrapped(e.p) : Snd.tag(e.p); burst(tmp.set(e.p.x, e.p.y + 1.2, e.p.z), RAINBOW, 26, 6.5, .2, 1.3); feed(by, e, head); if (isPlayer(by)) { Snd.scored(); toast(net ? pick(['Złapany!', 'Owinięty!', 'Hop, do sieci!']) : head ? 'Nokaut w hełm!' : pick(['Nokaut!', 'Wyłączony!', 'Dron już po niego leci!'])); }
+    Slady.wpadka(e); if (Tryb.ratuje) Ratunek.padl(e); else if (!net) Dron.start(e);
+    if (net && !Tryb.ratuje) { e.coc = Siec.wrap(e); e.m.g.visible = false; e.tied = true; e.tiedT = 0; e.selfT = rnd(...ZWIAZANY.bot); e.jump = e.crouch = e.sprint = false; }
+    if (state !== 'menu' && !Tryb.on) score[by.team]++; net ? Snd.wrapped(e.p) : Snd.tag(e.p); burst(tmp.set(e.p.x, e.p.y + 1.2, e.p.z), RAINBOW, 26, 6.5, .2, 1.3); feed(by, e, head); if (isPlayer(by)) { Snd.scored(); toast(net ? pick(['Złapany!', 'Owinięty!', 'Hop, do sieci!']) : head ? 'Nokaut w hełm!' : pick(['Nokaut!', 'Wyłączony!', Tryb.ratuje ? 'Bateria pusta!' : 'Dron już po niego leci!'])); }
     if (isPlayer(e)) { e.killer = by; e.ads = false; }
   }
   return true;
@@ -225,8 +226,8 @@ const near2 = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z) < ZWIAZANY.zasi
 function release(s, by) {
   s.tied = false; s.alive = true; s.hp = HP; s.slowT = 0; s.safe = ZWIAZANY.ochrona; s.coc = null; Siec.unwrap(s); s.m.g.visible = true; s.hitT = 0; s.rel = 0; s.ax = s.p.x; s.az = s.p.z; s.topY = s.p.y; s.jumped = true; if (s === me) s.killer = null;
   Object.assign(s.bot, { target: null, path: [], pi: 0, goal: null, perch: null, last: null, repath: 0, edge: null, lost: false, gn: -1, dive: -1 });
-  Snd.freed(s.p); burst(tmp.set(s.p.x, s.p.y + 1, s.p.z), RAINBOW, 24, 6, .2, 1.1, .4); if (by) { by.helps++; feed(by, s, false, 'uwalnia'); }
-  if (isPlayer(s)) toast(by ? by.name + ' uwalnia cię!' : 'Jesteś wolny!'); else if (by && isPlayer(by)) toast('Kolega uwolniony!');
+  Snd.freed(s.p); burst(tmp.set(s.p.x, s.p.y + 1, s.p.z), RAINBOW, 24, 6, .2, 1.1, .4); if (by) { by.helps++; feed(by, s, false, BRONIE[0].net ? 'uwalnia' : 'ładuje'); }
+  if (isPlayer(s)) toast(Tryb.ratuje ? 'Znowu w grze!' : by ? by.name + ' uwalnia cię!' : 'Jesteś wolny!'); else if (by && isPlayer(by)) toast(Tryb.ratuje ? 'Kolega uratowany!' : 'Kolega uwolniony!');
 }
 // najbliższy związany kolega w zasięgu ręki
 function tiedMate(s) { let best = null, bd = 9; for (const o of soldiers) if (o.tied && o !== s && o.team === s.team && near2(s, o)) { const d = s.p.distanceTo(o.p) + (o.tiedT < ZWIAZANY.min ? 4 : 0); if (d < bd) { bd = d; best = o; } } return best; }
@@ -461,12 +462,12 @@ function menuCamera(dt) {     // na plakacie w menu kamera krąży wokół walcz
 // ---------- krok gry ----------
 function step(dt) {
   time += dt; const playing = state === 'play';
-  if (playing) { if (Tryb.id === 'ciasto') clock = Math.max(.01, Tryb.clock); else clock -= dt; if (clock <= 0 || Math.max(...score) >= Tryb.lim && Tryb.state !== 'koniec') return finish(); }
+  if (playing) { if (Tryb.id === 'ciasto') clock = Math.max(.01, Tryb.clock); else clock -= dt; if (clock <= 0 || (Tryb.ratuje ? Tryb.state === 'gotowe' : Math.max(...score) >= Tryb.lim && Tryb.state !== 'koniec')) return finish(); }
   stepWorld(dt, time); if (playing) Tryb.step(dt, time); Siec.step(dt, time);
   Sprzet.step(dt, time, soldiers); Slady.krok(dt, soldiers);
   for (const s of soldiers) {
     s.hurtT += dt; s.safe = Math.max(0, s.safe - dt); s.star = Math.max(0, s.star - dt);
-    if (s.tied) { stepTied(s, dt); continue; }
+    if (s.lezy) continue; if (s.tied) { stepTied(s, dt); continue; }
     if (!s.alive) { const lies = s.ko.faza === 'lezy'; if (lies && s.ground && s.ground.kin && s.ground.on) carry(s); if (!lies) ; else if (depthAt(s.p.x, s.p.z) > .4) s.p.y += (-.45 - s.p.y) * Math.min(1, dt * 4); else if (s.p.y > groundY(s.p.x, s.p.z) + .05) { s.wish.x = s.wish.z = 0; s.v.y -= 28 * dt; s.oy = s.p.y; s.p.y += s.v.y * dt; s.ground = null; collide(s, touchCol); if (s.ground) s.v.y = 0; }
       if (lies && World.lava && World.lava(s.p.x, s.p.z) < 1.1) { const q = World.lavaOut(s.p.x, s.p.z); s.p.x += q[0] * dt * 9; s.p.z += q[1] * dt * 9; }
       if (Dron.step(s, dt, dropSpot)) { if (isPlayer(s)) setGun(s, startGun); spawn(s, false, s.p.clone()); if (isPlayer(s)) { hudGuns(); toast('Znowu w grze!'); } } animate(s, dt, time); continue; }
@@ -474,7 +475,7 @@ function step(dt) {
     if (s.hurtT > 5 && s.hp < HP) s.hp = Math.min(HP, s.hp + 22 * dt);
     if (isPlayer(s)) player(s, dt); else { think(s, dt); if (!cur.graph && s.ground && !s.slideCd && s.slide <= 0 && Math.random() < dt * (s.mozg ? 1 : POZIOMY[level].umie) * (s.hurtT < .5 ? (s.mozg || MOZG).slizgTraf : s.bot.target ? (s.mozg || MOZG).slizgWalka : s.sprint ? (s.mozg || MOZG).slizgBieg : 0)) s.low = slideOk(s); }
     if (BRONIE[0].net && (isPlayer(s) ? key.KeyE || Pad.wolny : true)) { const o = tiedMate(s); if (o && o.tiedT >= ZWIAZANY.min) release(o, s); }
-    move(s, dt);
+    if (s.niesie) s.low = s.sprint = false; move(s, dt);
     for (const p of powerups) if (p.off <= 0 && Math.abs(p.x - s.p.x) < 1.3 && Math.abs(p.z - s.p.z) < 1.3 && Math.abs(p.y - s.p.y) < 2) {
       if (p.type === 'tarcza') { if (s.shield >= SPRZET.tarcza.sila) continue; s.shield = SPRZET.tarcza.sila; p.off = 25; p.m.visible = false; Snd.power(s.p); burst(p.m.position, ['#7fd4ff', '#ffffff', '#ffd23f'], 18, 5, .18, .9); if (isPlayer(s)) toast('Masz tarczę!'); continue; }
       if (p.type === 'bateria') { if (s.hp >= HP) continue; s.hp = HP; } else { s.star = 10; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; }
@@ -482,6 +483,7 @@ function step(dt) {
     }
     animate(s, dt, time);
   }
+  if (Tryb.ratuje) Ratunek.ustaw(dt, time, animate);
   Dron.animate(soldiers, dt, time, Snd.ear); stepFx(dt);
 }
 // bot robi wślizg tylko tam, gdzie ma przed sobą równy, wolny kawałek
@@ -528,7 +530,7 @@ function hud(dt) {
   const gap = 7 + (s.ads ? w.ads : w.spread) * (1 + s.bloom) * 420; x.style.setProperty('--g', gap.toFixed(1) + 'px'); x.hidden = !s.alive || (s.ads && w.scope); put($('dystans'), h ? (d <= w.eff ? 'W zasięgu' : d <= w.max ? (w.net ? 'Dość daleko' : 'Słabszy laser') : 'Za daleko') : '');
   $('wspinaj').hidden = !(s.alive && s.canClimb && !s.climbing && s.ground);
   if (toastT > 0 && (toastT -= dt) <= 0) $('komunikat').classList.remove('on'); if (markT > 0 && (markT -= dt) <= 0) $('trafienie').className = '';
-  $('przerwa').hidden = s.alive; if (!s.alive) { put($('kto'), s.killer ? s.killer.name : ''); $('zwykly').hidden = s.tied; $('zwiazany').hidden = !s.tied; if (s.tied) { put($('zwCzas'), left(s) > 0 ? 'Uwolnisz się za ' + left(s) + ' s' : Pad.aktywny ? `Naciśnij ${Pad.nazwa('wolny')}, żeby się uwolnić!` : coarse ? 'Dotknij „Uwolnij”!' : 'Naciśnij Q, żeby się uwolnić!'); $('zwiazany').classList.toggle('gotowe', left(s) <= 0); } if (!s.tied) put($('przerwaW'), s.ko && s.ko.faza === 'leci' ? 'Dron cię niesie! Lądujesz za' : 'Dron już po ciebie leci! Wracasz za'); put($('wraca'), Math.max(1, Math.ceil(s.back))); }
+  $('przerwa').hidden = s.alive; if (!s.alive) { put($('kto'), s.killer ? s.killer.name : ''); $('zwykly').hidden = s.tied; $('zwiazany').hidden = !s.tied; if (s.tied) { put($('zwCzas'), left(s) > 0 ? 'Uwolnisz się za ' + left(s) + ' s' : Pad.aktywny ? `Naciśnij ${Pad.nazwa('wolny')}, żeby się uwolnić!` : coarse ? 'Dotknij „Uwolnij”!' : 'Naciśnij Q, żeby się uwolnić!'); $('zwiazany').classList.toggle('gotowe', left(s) <= 0); } if (!s.tied) put($('przerwaW'), s.ko && s.ko.faza === 'leci' ? 'Dron cię niesie! Lądujesz za' : 'Dron już po ciebie leci! Wracasz za'); $('wraca').hidden = s.lezy; if (s.lezy) put($('przerwaW'), s.laduje > 0 ? 'Zaraz wstajesz!' : s.niosacy ? 'Kolega cię niesie!' : 'Koledzy cię zabiorą. Trzymaj się!'); else put($('wraca'), Math.max(1, Math.ceil(s.back))); }
   goals(); const tab = key.Tab || Pad.wyniki; $('tabela').hidden = !tab; if (tab) table($('tabela'));
 }
 // zadanie, pasek postępu i znaczniki celów (także poza ekranem)
@@ -541,9 +543,9 @@ function goals() {
   });
 }
 function table(el) {
-  const net = BRONIE[0].net, more = Tryb.on;
-  el.innerHTML = [0, 1].map(t => `<table class="t${t}"><thead><tr><th>${TEAMS[t].name}</th><th>${net ? 'Złapani' : 'Nokauty'}</th>${more ? '<th>Punkty</th>' : ''}<th>${net ? 'Uwolnieni' : 'Loty dronem'}</th></tr></thead><tbody></tbody></table>`).join('');
-  el.querySelectorAll('tbody').forEach((b, t) => { for (const s of soldiers.filter(s => s.team === t).sort((a, c) => c.tags - a.tags)) { const r = b.insertRow(); if (s === me) r.className = 'ja'; for (const v of [s.name, s.tags, ...(more ? [s.pts] : []), net ? s.helps : s.outs]) r.insertCell().textContent = v; } });
+  const net = BRONIE[0].net, rat = Tryb.id === 'ratunek', more = Tryb.id !== 'lapanie' && !rat;
+  el.innerHTML = [0, 1].map(t => `<table class="t${t}"><thead><tr><th>${TEAMS[t].name}</th><th>${net ? 'Złapani' : 'Nokauty'}</th>${more ? '<th>Punkty</th>' : ''}<th>${rat ? 'Uratowani' : net ? 'Uwolnieni' : 'Loty dronem'}</th></tr></thead><tbody></tbody></table>`).join('');
+  el.querySelectorAll('tbody').forEach((b, t) => { for (const s of soldiers.filter(s => s.team === t).sort((a, c) => c.tags - a.tags)) { const r = b.insertRow(); if (s === me) r.className = 'ja'; for (const v of [s.name, s.tags, ...(more ? [s.pts] : []), net || rat ? s.helps : s.outs]) r.insertCell().textContent = v; } });
 }
 
 // ---------- przebieg meczu ----------
@@ -602,7 +604,7 @@ const save = () => { try { localStorage.setItem('mini-troops', JSON.stringify({ 
 function chooseMap(i, quiet) { Tryb.stop(); Siec.clear(); Sprzet.clear(); Slady.reset(); useMap(i); cur.say = t => { if (state === 'play') toast(t); }; Sprzet.place(); for (const s of soldiers) { spawn(s); s.safe = 0; } star = null; if (!quiet) save(); }
 // miniatury map to zdjęcia prawdziwych scen
 function mapThumbs() {
-  const views = { pokoj: [[34, 30, 36], [-14, 6, -12]], sklep: [[-50, 26, 41], [6, 2, -4]], wulkan: [[30, 15, 62], [0, 22, -70]], osiedle: [[-14, 21, 38], [9, 0, -10]], malpi: [[-20, 36, 58], [0, 10, 0]], jezioro: [[-17, 19, 31], [2, 0, -9]] }, keep = MAPY.indexOf(cur), W = 360, HH = 190; for (const s of soldiers) s.m.g.visible = false; renderer.setPixelRatio(1); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = 62; cam.updateProjectionMatrix();
+  const views = { pokoj: [[34, 30, 36], [-14, 6, -12]], sklep: [[-50, 26, 41], [6, 2, -4]], wulkan: [[30, 15, 62], [0, 22, -70]], osiedle: [[-14, 21, 38], [9, 0, -10]], malpi: [[-20, 36, 58], [0, 10, 0]], jezioro: [[-17, 19, 31], [2, 0, -9]], basn: [[-40, 44, 58], [4, 2, -4]] }, keep = MAPY.indexOf(cur), W = 360, HH = 190; for (const s of soldiers) s.m.g.visible = false; renderer.setPixelRatio(1); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = 62; cam.updateProjectionMatrix();
   MAPY.forEach((m, i) => { useMap(i); stepWorld(.016, 1); const [a, b] = views[m.id]; cam.position.set(...a); cam.lookAt(...b); aimSun(tmp.set(b[0], 0, b[2])); Graf.rysuj(scene, cam); document.querySelector(`#mapy canvas[data-m="${i}"]`).getContext('2d').drawImage(canvas, 0, 0, W, HH); });
   for (const s of soldiers) s.m.g.visible = true; Graf.zastosuj(); useMap(keep);
 }
@@ -637,7 +639,8 @@ function buildMenu() {
 function boot() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !Graf.q.fx, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color('#8edcf2'); cam = World.cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Graf.start(renderer);
-  Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup: () => { Siec.clear(); for (const s of soldiers) { setGun(s, s === me ? startGun : s.baseW); spawn(s, true); } hudGuns(); } });
+  Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing });
+  Ratunek.build({ soldiers, score, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, wstan: (s, by) => { s.ammo = BRONIE.map(b => b.mag); s.fall = 0; release(s, by); }, odklada: () => { const v = !!(key.KeyE || Pad.wolny), k = v && !Ratunek.bylE; Ratunek.bylE = v; return k; }, klawisz: () => Pad.aktywny ? Pad.nazwa('wolny') : 'E' }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup: () => { Siec.clear(); for (const s of soldiers) { setGun(s, s === me ? startGun : s.baseW); spawn(s, true); } hudGuns(); } });
   for (let i = 0; i < 5; i++) for (const t of [0, 1]) addSoldier(t, i); me = soldiers[0]; for (const s of soldiers) { s.p.x *= .45; s.p.z *= .45; s.safe = 0; } buildMenu(); bind(); Ustawienia.start({ pauza: () => state === 'play' && pause(), wycisz: mute, zapisz: save }); size();
   $('laduje').hidden = true; show('menu'); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Snd.init(), { once: true }); prev = performance.now(); requestAnimationFrame(frame);
   if (window.GRA_TEST) window.Gra = { renderer, chooseMap, pickSpawn, step, draw, begin, pause, resume, finish, soldiers, look, key, mouse, get me() { return me; }, get state() { return state; }, get score() { return score; }, get cam() { return cam; }, get info() { return renderer.info; }, set clock(v) { clock = v; }, set auto(v) { auto = v; }, set styl(v) { chooseStyl(v); }, shoot, aimPoint, spawn, rayWorld };

@@ -1,6 +1,6 @@
 # Mini Troops: Laser Tag
 
-Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków, 5 na 5, na sześciu bajkowych mapach. Trafiony jest tylko znokautowany, a dron odwozi go na start. Można też grać sieciami.
+Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków, 5 na 5, na siedmiu bajkowych mapach. Trafiony jest tylko znokautowany, a dron odwozi go na start. Można też grać sieciami.
 
 ## Granie i instalacja
 
@@ -34,6 +34,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
 - `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu
 - `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
+- `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka (czasy na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
 - `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”
@@ -42,6 +43,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 - `js/wulkan.js`: mapa „Wyspa wulkanu” (na górze pliku miejsca powrotu i wymiary wulkanu)
 - `js/osiedle.js`: mapa „Osiedle domków” (na górze pliku miejsca powrotu i kształt rzeki)
 - `js/jezioro.js`: mapa „Leśne jezioro” (na górze pliku miejsca powrotu, wielkość jeziora i melodie z dyskoteki)
+- `js/basn.js`: mapa „Baśniowe miasto” (na górze pliku lista uliczek: położenie, wysokość i dach)
 - `js/malpigaj.js`: mapa „Małpi gaj” (na górze pliku miejsca powrotu; platformy i połączenia w ostatniej części)
 - `js/zolnierz.js`: model żołnierzyka, broń, lasery i efekty
 - `js/fizyka.js`: kolizje, promienie, ścieżki botów

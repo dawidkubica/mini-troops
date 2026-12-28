@@ -497,6 +497,7 @@ function buildWorld() {
   buildMap(OSIEDLE, buildEstate);
   buildMap(MALPI, buildMonkey);
   buildMap(JEZIORO, buildLake);
+  buildMap(BASN, buildFairy);
 }
 
 // ---------- krok świata ----------

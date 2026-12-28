@@ -92,6 +92,7 @@ function animate(s, dt, time) {
     m.siren.emissiveIntensity = on ? 5 : .1; m.glow.visible = on; if (s.hitT <= 0) { m.lamp.emissiveIntensity = .04; m.body.emissiveIntensity = 0; }
     m.g.rotation.set(0, m.ry, 0); m.g.rotateX(s.lie); m.g.position.y += .27 * Math.max(0, L) * (1 - c);
     const pose = (o, x) => { o.rotation.x += (x - o.rotation.x) * e; }; pose(m.L.hip, .12 + c * .25 + sw); pose(m.R.hip, -.1 + c * .1 - sw); pose(m.L.knee, -.2 - c * .5); pose(m.R.knee, -.45 - c * .2); m.L.hip.rotation.y = m.R.hip.rotation.y = 0;
+    if (s.niosacy) { m.g.position.y -= .27; const w = Math.sin(time * 6 + m.ph) * .1; m.up.position.y = m.L.hip.position.y = m.R.hip.position.y = .86; pose(m.up, -.95 + w); pose(m.L.hip, 1 + w); pose(m.R.hip, .85 - w); pose(m.L.knee, -.3); pose(m.R.knee, -.45); pose(m.aim, -.9); pose(m.head, -.2); s.crouchK = s.slideK = 0; return; }
     m.up.position.y = m.L.hip.position.y = m.R.hip.position.y = .86; pose(m.up, 0); pose(m.aim, c * -.9 + sw); pose(m.head, -.25 * L); s.crouchK = s.slideK = 0; return;
   }
   m.siren.emissiveIntensity = 0; m.glow.visible = false;
