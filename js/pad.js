@@ -28,14 +28,24 @@ const Pad = (() => {
   const api = { U, AKCJE, x: 0, y: 0, sprint: false, get aktywny() { return aktywny; }, nazwa: k => nazwaP(U.mapa[k]), start, krok: dt => { krok(dt); podswietl(); }, czysc, drgaj };
   const nazwaP = n => NAZWY[rodzaj][n] || 'Przycisk ' + (n + 1);
   const rodzajPada = p => /054c|dualsense|dualshock|playstation|^wireless controller/i.test(p.id) ? 'ps' : /057e|nintendo|joy-con/i.test(p.id) ? 'nintendo' : p.mapping === 'standard' || /xbox|xinput|045e/i.test(p.id) ? 'xbox' : 'inny';
-  const pady = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected); } catch (e) { return []; } };
+  // gra osadzona na cudzej stronie może nie mieć dostępu do padów
+  let zakaz = false; const pady = () => { try { zakaz = false; return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected); } catch (e) { zakaz = true; return []; } };
+  // Sterowniki w rodzaju vJoy dodają sztuczne pady, które stoją z wciśniętym krzyżakiem albo wychyloną gałką.
+  // Dlatego liczy się dopiero to, co się na padzie zmieni, a nie to, co jest na nim od początku.
+  const znane = new Map(), znany = p => { let z = znane.get(p.index); if (!z || z.id !== p.id) znane.set(p.index, z = { id: p.id, osie: [...p.axes], zywe: new Set(), wcis: null }); return z; };
+  const ozywa = (p, i) => { const z = znany(p); if (i < p.axes.length && Math.abs(p.axes[i] - (z.osie[i] || 0)) > .12) z.zywe.add(i); return z.zywe.has(i); };
+  function uzywany(p) {
+    const z = znany(p), t = przyciski(p), stare = z.wcis || (p.mapping === 'standard' ? new Set() : t); z.nowe = [...t].filter(n => !stare.has(n)); z.wcis = t;      // przeglądarka pokazuje pada dopiero po naciśnięciu, więc to już jest naciśnięcie
+    return z.nowe.length > 0 || p.axes.some((v, i) => ozywa(p, i) && Math.abs(v - z.osie[i]) > .4 && Math.abs(v) <= 1.01);
+  }
   const przyciski = p => {
     const s = new Set(); p.buttons.forEach((b, i) => { if (b.pressed || b.value > PROG) s.add(i); });
     // nietypowe pady podają krzyżak jako jedną oś z ośmioma położeniami
-    if (p.mapping !== 'standard' && p.axes.length > 9 && Math.abs(p.axes[9]) <= 1.01) { const k = Math.round((p.axes[9] + 1) * 3.5); if (k === 7 || k < 2) s.add(12); if (k > 0 && k < 4) s.add(15); if (k > 2 && k < 6) s.add(13); if (k > 4 && k < 8) s.add(14); }
+    if (p.mapping !== 'standard' && ozywa(p, 9) && Math.abs(p.axes[9]) <= 1.01) { const k = Math.round((p.axes[9] + 1) * 3.5); if (k === 7 || k < 2) s.add(12); if (k > 0 && k < 4) s.add(15); if (k > 2 && k < 6) s.add(13); if (k > 4 && k < 8) s.add(14); }
     return s;
   };
-  const galka = (p, a, b) => { const x = p.axes[a] || 0, y = p.axes[b] || 0, l = Math.hypot(x, y); if (l < MARTWA) return [0, 0, 0]; const k = Math.min(1, (l - MARTWA) / (.95 - MARTWA)); return [x / l * k, y / l * k, k]; };
+  const os = (p, i) => p.mapping === 'standard' || ozywa(p, i) ? p.axes[i] || 0 : 0;
+  const galka = (p, a, b) => { const x = os(p, a), y = os(p, b), l = Math.hypot(x, y); if (l < MARTWA) return [0, 0, 0]; const k = Math.min(1, (l - MARTWA) / (.95 - MARTWA)); return [x / l * k, y / l * k, k]; };
 
   // ---------- kto teraz steruje: pad czy klawiatura ----------
   function ustawAktywny(v) {
@@ -53,10 +63,17 @@ const Pad = (() => {
 
   // ---------- co klatkę ----------
   function krok(dt) {
-    const L = pady(); let p = L.find(p => p.index === nr), byl = nr;
-    for (const o of L) if (o !== p && (!p || przyciski(o).size)) { if (p && wcis.size) continue; p = o; break; }
-    if (!p) { if (byl >= 0) { nr = -1; wcis.clear(); blok.clear(); lapie = null; const gral = aktywny; ustawAktywny(false); if (gral) { gra.strzal(false); gra.celuj(false); czysc(); gra.pauza(); } stan(); } return; }
-    if (p.index !== nr || p.id !== id) { nr = p.index; id = p.id; rodzaj = rodzajPada(p); wcis = new Set(); blok = przyciski(p); stan(); podpisy(); }
+    const L = pady(), bylZakaz = krok.zakaz, byl = nr; krok.zakaz = zakaz; let p = L.find(p => p.index === nr);
+    for (const i of znane.keys()) if (!L.some(p => p.index === i)) znane.delete(i);
+    if (!p) {
+      if (byl >= 0) { nr = -1; wcis.clear(); blok.clear(); lapie = null; const gral = aktywny; ustawAktywny(false); if (gral) { gra.strzal(false); gra.celuj(false); czysc(); gra.pauza(); } stan(); }
+      else if (zakaz !== bylZakaz) stan();
+    }
+    // steruje pad, którego ktoś używa; zwykły pad ma pierwszeństwo przed nietypowym
+    const zwykly = p => p.mapping === 'standard', U1 = L.filter(uzywany);
+    if (!p) p = U1.find(zwykly) || U1[0] || L.find(zwykly) || L[0]; else if (U1.length && !(U1.includes(p) && zwykly(p))) p = U1.find(zwykly) || (U1.includes(p) ? p : U1[0]);
+    if (!p) return;
+    if (p.index !== nr || p.id !== id) { nr = p.index; id = p.id; rodzaj = rodzajPada(p); wcis = new Set(); const z = znany(p); blok = new Set([...przyciski(p)].filter(n => !z.nowe.includes(n))); if (aktywny) { gra.strzal(false); gra.celuj(false); czysc(); } stan(); podpisy(); }
     const teraz = przyciski(p), std = p.mapping === 'standard' || p.axes.length < 6, lewa = galka(p, 0, 1), prawa = galka(p, 2, std ? 3 : 5);
     for (const n of blok) if (!teraz.has(n)) blok.delete(n);
     const nowe = [...teraz].filter(n => !wcis.has(n) && !blok.has(n)); wcis = teraz;
@@ -108,7 +125,8 @@ const Pad = (() => {
 
   // ---------- okno ustawień pada ----------
   function stan(t) {
-    el('padStan').textContent = nr < 0 ? 'Nie widzę pada. Podłącz go i naciśnij na nim dowolny przycisk.' : { xbox: 'Pad podłączony.', ps: 'Podłączony pad PlayStation.', nintendo: 'Podłączony pad Nintendo.', inny: 'Podłączony nietypowy pad. Ustaw przyciski po swojemu.' }[rodzaj];
+    el('padStan').textContent = zakaz ? 'Ta strona nie wpuszcza pada do gry. Otwórz grę pod adresem dawidkubica.github.io/mini-troops.' : nr < 0 ? 'Nie widzę pada. Podłącz go i naciśnij na nim dowolny przycisk.' : { xbox: 'Pad podłączony.', ps: 'Podłączony pad PlayStation.', nintendo: 'Podłączony pad Nintendo.', inny: 'Podłączony nietypowy pad. Ustaw przyciski po swojemu.' }[rodzaj] + (rodzaj === 'inny' && !aktywny ? ' Jeśli to nie Twój pad, naciśnij przycisk na swoim.' : '');
+    el('padLista').title = pady().map(p => p.id).join(', ');
     if (t !== undefined) el('padInfo').textContent = t; lista();
   }
   function lista() { for (const b of el('padLista').querySelectorAll('button')) { const k = b.dataset.a; b.textContent = lapie === k ? 'Naciśnij…' : nazwaP(U.mapa[k]); b.classList.toggle('lapie', lapie === k); b.setAttribute('aria-label', AKCJE[k][0] + ': ' + b.textContent); } }
