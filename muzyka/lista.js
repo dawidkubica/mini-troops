@@ -1,11 +1,15 @@
 // Własna muzyka. Wrzuć pliki MP3 do tego folderu i wpisz ich nazwy między apostrofy.
-// Puste miejsce oznacza, że gra używa swojej wbudowanej melodii.
+// Można podać jeden plik albo kilka w nawiasie [ ]: grają wtedy po kolei, w kółko.
+// Puste miejsce ('') oznacza, że gra używa swojej wbudowanej melodii.
+const PLUCKY = ['Plucky Adventure.mp3', 'Plucky Adventure (1).mp3'];
+const BOUNCY = ['Bouncy Block Adventure.mp3', 'Bouncy Block Adventure (1).mp3'];
 const MUZYKA_PLIKI = {
-  menu:    '',   // np. 'menu.mp3'
-  pokoj:   '',   // Pokój dziecięcy
-  sklep:   '',   // Sklep ze słodyczami
-  wulkan:  '',   // Wyspa wulkanu
-  osiedle: '',   // Osiedle domków
-  malpi:   '',   // Małpi gaj
-  jezioro: '',   // Leśne jezioro
+  menu:    PLUCKY,
+  pokoj:   BOUNCY,   // Pokój dziecięcy
+  sklep:   BOUNCY,   // Sklep ze słodyczami
+  wulkan:  BOUNCY,   // Wyspa wulkanu
+  osiedle: BOUNCY,   // Osiedle domków
+  malpi:   BOUNCY,   // Małpi gaj
+  jezioro: BOUNCY,   // Leśne jezioro
+  basn:    BOUNCY,   // Baśniowe miasto
 };

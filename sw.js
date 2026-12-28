@@ -1,7 +1,7 @@
 'use strict';
 // Trzyma całą grę na urządzeniu (działa bez internetu) i podmienia ją w całości, gdy na GitHubie jest nowa wersja.
 const WERSJA = '__WERSJA__';
-const GRA = 'minitroops-gra-' + WERSJA, SIEC = 'minitroops-siec-1';
+const GRA = 'minitroops-gra-' + WERSJA, SIEC = 'minitroops-siec-1', MUZYKA = 'minitroops-muzyka-1';
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
 // Każdy nowy plik gry trzeba dopisać tutaj (GitHub sprawdza to przed wydaniem).
 const PLIKI = [
@@ -18,16 +18,32 @@ self.addEventListener('install', e => e.waitUntil((async () => {
 })()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const n of await caches.keys()) if (n.startsWith('minitroops-') && n !== GRA && n !== SIEC) await caches.delete(n);
+  for (const n of await caches.keys()) if (n.startsWith('minitroops-') && n !== GRA && n !== SIEC && n !== MUZYKA) await caches.delete(n);
+  await sprawdzMuzyke().catch(() => {});
   await self.clients.claim();
 })()));
+
+// Muzyka zapisuje się przy pierwszym odtworzeniu i zostaje między wersjami; podmieniony plik pobierze się na nowo.
+async function sprawdzMuzyke() {
+  const c = await caches.open(MUZYKA);
+  for (const k of await c.keys()) { const r = await fetch(k.url, { method: 'HEAD', cache: 'no-store' }).catch(() => null); if (r && (!r.ok || r.headers.get('etag') !== (await c.match(k)).headers.get('etag'))) await c.delete(k); }
+}
+async function muzyka(e, u) {
+  const c = await caches.open(MUZYKA); let r = await c.match(u.pathname);
+  if (!r) { r = await fetch(u.pathname); if (r.status !== 200) return r; e.waitUntil(c.put(u.pathname, r.clone()).catch(() => {})); }
+  const z = /^bytes=(\d+)-(\d*)$/.exec(e.request.headers.get('range') || ''); if (!z) return r;
+  const b = await r.arrayBuffer(), od = +z[1], do_ = Math.min(z[2] ? +z[2] : Infinity, b.byteLength - 1);      // odtwarzacz prosi o kawałki pliku
+  if (od > do_) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + b.byteLength } });
+  return new Response(b.slice(od, do_ + 1), { status: 206, headers: { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': do_ - od + 1, 'Content-Range': `bytes ${od}-${do_}/${b.byteLength}` } });
+}
 
 self.addEventListener('message', e => { if (e.data === 'aktualizuj') self.skipWaiting(); });
 
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
-  if (u.origin === location.origin) {
+  if (u.origin === location.origin && u.pathname.endsWith('.mp3')) e.respondWith(muzyka(e, u));
+  else if (u.origin === location.origin) {
     e.respondWith(caches.open(GRA).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
   } else if (u.href === THREE_URL || /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith((async () => {

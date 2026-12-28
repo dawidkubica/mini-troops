@@ -59,6 +59,12 @@ const Muz = (() => {
     if (cz.p && u.p[i] === 'x') for (const s of [0, 2, 4]) INSTR[u.akomp](nuta(u, a + s, (a > 3 ? -1 : 0) + o), tt + s * .004, sek * 2, .34);
     if (cz.m) { const M = u[cz.m][takt % 4], z = M[i]; if (z !== '.') { let d = 1; while (i + d < 16 && M[i + d] === '.' && d < 6) d++; const st = a + +z - (a > 4 ? 7 : 0); INSTR[u.lead](nuta(u, st, 1 + o - (u.lead === 'flet' ? 1 : u.lead === 'pozytywka' ? 1 : 0)), tt, d * sek, i % 4 ? .95 : 1.2); if (cz.w && i % 4 === 0) INSTR.pozytywka(nuta(u, st + 2, o), tt + .01, d * sek, .4); } }
   }
+  let odtw = null;      // jeden odtwarzacz na wszystkie utwory, bo telefony ufają temu, który już raz zagrał
+  const zle = new Set();      // pliki, których nie udało się wczytać: zamiast nich gra wbudowana melodia
+  const puszczaj = (lista, i) => {      // utwory z listy po kolei, w kółko
+    const n = lista[i % lista.length], a = plik = odtw = odtw || new Audio(); a.src = 'muzyka/' + encodeURIComponent(n); a.loop = lista.length === 1;
+    a.onended = () => { if (plik === a) puszczaj(lista, i + 1); }; a.onerror = () => { zle.add(n); if (plik === a) { plik = null; plikId = ''; } }; api.glosnosc(); if (!document.hidden) a.play().catch(() => {});
+  };
   const poziom = () => Snd.muted ? 0 : glos * cicho;
   const api = {
     UTWORY, podlacz(ctx, cel) {
@@ -67,13 +73,13 @@ const Muz = (() => {
       szum = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = szum.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; api.glosnosc();
     },
     get glos() { return glos; }, setGlos(v) { glos = v; api.glosnosc(); },
-    glosnosc() { const v = poziom(); if (wy) wy.gain.setTargetAtTime(v * .5, c.currentTime, .08); if (plik) plik.volume = Math.min(1, v * .8); },
+    glosnosc() { const v = poziom(); if (wy) wy.gain.setTargetAtTime(v * .5, c.currentTime, .08); if (plik) plik.volume = Math.min(1, v * .56); },
     // wołane w każdej klatce: pilnuje, co ma grać, i zapowiada nuty z małym wyprzedzeniem
     krok(stan, mapa, zegar) {
       if (!c || c.state !== 'running') return; const id = stan === 'menu' ? 'menu' : mapa, ci = stan === 'pause' || stan === 'end' ? .35 : 1;
       if (ci !== cicho) { cicho = ci; api.glosnosc(); filtr.frequency.setTargetAtTime(ci < 1 ? 900 : 16000, c.currentTime, .12); }
-      const naz = PLIKI[id] || '';
-      if (naz !== plikId) { plikId = naz; if (plik) { plik.pause(); plik = null; } if (naz) { const a = plik = new Audio('muzyka/' + naz); a.loop = true; a.onerror = () => { PLIKI[id] = ''; }; api.glosnosc(); a.play().catch(() => {}); } }
+      const lista = [].concat(PLIKI[id] || []).filter(n => n && !zle.has(n)), naz = lista.join('|');
+      if (naz !== plikId) { plikId = naz; if (plik) { plik.pause(); plik = null; } if (naz) puszczaj(lista, 0); }
       if (naz) { gra = null; return; }
       if (gra !== id) { gra = id; krok = 0; kiedy = c.currentTime + .12; }
       if (poziom() <= 0) { kiedy = Math.max(kiedy, c.currentTime); return; }
@@ -84,6 +90,7 @@ const Muz = (() => {
     // do sprawdzania poza grą: cały utwór do bufora
     async probka(id, s) { const o = new OfflineAudioContext(1, 44100 * s, 44100), st = c; api.podlacz(o, o.destination); wy.gain.cancelScheduledValues(0); wy.gain.value = .5; const u = UTWORY[id], sek = 60 / u.bpm / 4; for (let i = 0, t = .05; t < s - 1; i++, t += sek) zagraj(u, i, t, sek); const b = await o.startRendering(); c = st; return b.getChannelData(0); },
   };
+  for (const z of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(z, () => { if (plik && plik.paused && !document.hidden) plik.play().catch(() => {}); });
   document.addEventListener('visibilitychange', () => { if (plik) document.hidden ? plik.pause() : plik.play().catch(() => {}); });
   return api;
 })();
