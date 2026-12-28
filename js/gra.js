@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const canvas = $('scena');
-let renderer, cam, state = 'menu', level = 'normalny', soldiers = [], me, score = [0, 0], clock = 0, time = 0, startGun = 2, ratio = 1, styl = 'laser', auto = false;
+let renderer, cam, state = 'menu', level = 'normalny', soldiers = [], me, score = [0, 0], clock = 0, time = 0, startGun = 2, styl = 'laser', auto = false;
 const key = {}, look = { yaw: 0, pitch: 0 }, mouse = { fire: false, ads: false, clicked: false }, touch = { x: 0, y: 0, on: false };
 const camP = V3(), camD = V3(), tmp = V3(), tmp2 = V3(); let camDist = 4.6, fov = 62, shake = 0, freeLook = false;
 
@@ -471,20 +471,19 @@ function slideOk(s) {
   const l = Math.hypot(s.wish.x, s.wish.z); if (l < .5) return false; const x = s.wish.x / l, z = s.wish.z / l; if (rayWorld(tmp2.set(s.p.x, s.p.y + .6, s.p.z).clone(), V3(x, 0, z), 9).col) return false;
   for (let d = 2; d <= 9; d += 1.75) { const u = s.p.x + x * d, v = s.p.z + z * d; if (Math.abs(groundY(u, v) - s.p.y) > .9 || depthAt(u, v) > .2 || (World.lava && World.lava(u, v) < 1.3)) return false; } return true;
 }
-let prev = 0, slow = 0, frames = 0;
+let prev = 0;
 function frame(t) {
   requestAnimationFrame(frame); const real = (t - prev) / 1000 || .016, dt = Math.min(.05, real); prev = t;
   if (state === 'play' || state === 'menu') { const n = Math.ceil(dt / .0168); for (let i = 0; i < n; i++) { step(dt / n); if (state === 'end') break; } }
   draw(dt);
-  // słabszy komputer: najpierw niższa rozdzielczość, potem bez cieni
-  if (real < .2 && document.visibilityState === 'visible' && frames++ > 60) { slow = lerp(slow, dt, .02); if (slow > .03 && frames > 240) { frames = 61; slow = .016; if (ratio > .8) { ratio *= .75; renderer.setPixelRatio(ratio); } else if (sun.castShadow) sun.castShadow = false; } }
+  Graf.mierz(real, state === 'play'); Muz.krok(state, cur.id, clock);
 }
 function draw(dt) {
   if (state === 'menu') menuCamera(dt); else if (state !== 'pause') camera(dt);
   cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; Snd.ear = { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: e[0], rz: e[2] };
   aimSun(tmp.copy(cam.position).addScaledVector(camD, state === 'menu' ? 8 : 16).setY(state === 'menu' ? (cur.graph ? cam.position.y - 2 : 2) : Math.max(0, me.p.y - 2)));
   for (const s of soldiers) s.m.tag.visible = state !== 'menu' && s !== me && s.team === me.team && s.alive && !(me.ads && BRONIE[me.w].scope);
-  if (state === 'play') hud(dt); renderer.render(scene, cam);
+  if (state === 'play') hud(dt); Graf.rysuj(scene, cam);
 }
 
 // ---------- ekran ----------
@@ -579,8 +578,8 @@ function chooseMap(i, quiet) { Tryb.stop(); Siec.clear(); Sprzet.clear(); Slady.
 // miniatury map to zdjęcia prawdziwych scen
 function mapThumbs() {
   const views = { pokoj: [[34, 30, 36], [-14, 6, -12]], sklep: [[-50, 26, 41], [6, 2, -4]], wulkan: [[30, 15, 62], [0, 22, -70]], osiedle: [[-14, 21, 38], [9, 0, -10]], malpi: [[-20, 36, 58], [0, 10, 0]], jezioro: [[-17, 19, 31], [2, 0, -9]] }, keep = MAPY.indexOf(cur), W = 360, HH = 190; for (const s of soldiers) s.m.g.visible = false; renderer.setPixelRatio(1); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = 62; cam.updateProjectionMatrix();
-  MAPY.forEach((m, i) => { useMap(i); stepWorld(.016, 1); const [a, b] = views[m.id]; cam.position.set(...a); cam.lookAt(...b); aimSun(tmp.set(b[0], 0, b[2])); renderer.render(scene, cam); document.querySelector(`#mapy canvas[data-m="${i}"]`).getContext('2d').drawImage(canvas, 0, 0, W, HH); });
-  for (const s of soldiers) s.m.g.visible = true; renderer.setPixelRatio(ratio); useMap(keep);
+  MAPY.forEach((m, i) => { useMap(i); stepWorld(.016, 1); const [a, b] = views[m.id]; cam.position.set(...a); cam.lookAt(...b); aimSun(tmp.set(b[0], 0, b[2])); Graf.rysuj(scene, cam); document.querySelector(`#mapy canvas[data-m="${i}"]`).getContext('2d').drawImage(canvas, 0, 0, W, HH); });
+  for (const s of soldiers) s.m.g.visible = true; Graf.zastosuj(); useMap(keep);
 }
 
 const hits = w => { const n = Math.ceil(HP / w.dmg); return n === 1 ? 'od razu' : 'po ' + n; };
@@ -611,14 +610,14 @@ function buildMenu() {
 }
 
 function boot() {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); ratio = Math.min(devicePixelRatio || 1, 1.6); renderer.setPixelRatio(ratio); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  scene.background = new THREE.Color('#8edcf2'); cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx();
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !Graf.q.fx, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene.background = new THREE.Color('#8edcf2'); cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Graf.start(renderer);
   Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup: () => { Siec.clear(); for (const s of soldiers) { setGun(s, s === me ? startGun : s.baseW); spawn(s, true); } hudGuns(); } });
-  for (let i = 0; i < 5; i++) for (const t of [0, 1]) addSoldier(t, i); me = soldiers[0]; for (const s of soldiers) { s.p.x *= .45; s.p.z *= .45; s.safe = 0; } buildMenu(); bind(); size();
-  $('laduje').hidden = true; show('menu'); prev = performance.now(); requestAnimationFrame(frame);
-  window.Gra = { renderer, chooseMap, pickSpawn, step, draw, begin, pause, resume, finish, soldiers, look, key, mouse, get me() { return me; }, get state() { return state; }, get score() { return score; }, get cam() { return cam; }, get info() { return renderer.info; }, set clock(v) { clock = v; }, set auto(v) { auto = v; }, set styl(v) { chooseStyl(v); }, shoot, aimPoint, spawn, rayWorld };
+  for (let i = 0; i < 5; i++) for (const t of [0, 1]) addSoldier(t, i); me = soldiers[0]; for (const s of soldiers) { s.p.x *= .45; s.p.z *= .45; s.safe = 0; } buildMenu(); bind(); Ustawienia.start({ pauza: () => state === 'play' && pause(), wycisz: mute, zapisz: save }); size();
+  $('laduje').hidden = true; show('menu'); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Snd.init(), { once: true }); prev = performance.now(); requestAnimationFrame(frame);
+  if (window.GRA_TEST) window.Gra = { renderer, chooseMap, pickSpawn, step, draw, begin, pause, resume, finish, soldiers, look, key, mouse, get me() { return me; }, get state() { return state; }, get score() { return score; }, get cam() { return cam; }, get info() { return renderer.info; }, set clock(v) { clock = v; }, set auto(v) { auto = v; }, set styl(v) { chooseStyl(v); }, shoot, aimPoint, spawn, rayWorld };
 }
 const fail = t => { $('laduje').hidden = false; $('laduje').textContent = t; };
 if (!window.THREE) fail('Nie udało się pobrać biblioteki 3D. Sprawdź internet i odśwież stronę.');
-else Promise.race([document.fonts ? Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('600 20px "Baloo 2"')]) : 0, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => setTimeout(() => { try { boot(); } catch (e) { console.error(e); fail('Gra nie wystartowała: ' + e.message); } }, 30));
+else Promise.race([document.fonts ? Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('40px "Titan One"', 'ęś'), document.fonts.load('600 20px "Baloo 2"')]) : 0, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => setTimeout(() => { try { boot(); } catch (e) { console.error(e); fail('Gra nie wystartowała: ' + e.message); } }, 30));
 }

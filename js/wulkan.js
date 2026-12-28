@@ -58,7 +58,7 @@ function buildVolcano(map) {
 
   // ---------- lawa ----------
   const lt = tex(256, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, w, 0); q.addColorStop(0, '#d92c0c'); q.addColorStop(.25, '#ff7a14'); q.addColorStop(.5, '#ffc22e'); q.addColorStop(.75, '#ff7a14'); q.addColorStop(1, '#d92c0c'); c.fillStyle = q; c.fillRect(0, 0, w, h); for (let i = 0; i < 44; i++) { const x = srnd(w), y = srnd(h), r = srnd(8, 30); c.fillStyle = i % 3 ? 'rgba(150,30,10,.55)' : 'rgba(255,240,150,.7)'; for (const o of [-h, 0, h]) { c.beginPath(); c.ellipse(x, y + o, r * .45, r * 1.3, srnd(-.3, .3), 0, 7); c.fill(); } } }, true);
-  const lavaM = new THREE.MeshBasicMaterial({ map: lt }), full = (x, z) => x >= TX0 && x <= TX0 + TW - 1 && z >= TZ0 && z <= TZ0 + TD - 1 ? g(x, z) : height(x, z);
+  const lavaM = Graf.swieci(new THREE.MeshBasicMaterial({ map: lt }), 1.75), full = (x, z) => x >= TX0 && x <= TX0 + TW - 1 && z >= TZ0 && z <= TZ0 + TD - 1 ? g(x, z) : height(x, z);
   for (const v of rivers) {
     const p = [], uv = [], id = [], S = 6; let n = 0;
     for (let i = 0; i < v.pts.length; i++) { const a = v.pts[Math.max(0, i - 1)], b = v.pts[Math.min(v.pts.length - 1, i + 1)], c = v.pts[i], L = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L, far = Math.abs(c.x) > 62 || c.z < -56, w = v.hw + (far ? .8 : .35); if (base(c.x, c.z) < -.3) break; for (let k = 0; k <= S; k++) { const o = (k / S * 2 - 1) * w, x = c.x + nx * o, z = c.z + nz * o; p.push(x, Math.max(far ? 0 : -.3, full(x, z)) + (far ? 1.1 : .32 - (k === 0 || k === S ? .4 : 0)), z); uv.push(k / S, i / 11); } n++; }

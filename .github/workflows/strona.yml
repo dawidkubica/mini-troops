@@ -22,8 +22,8 @@ jobs:
         run: |
           for f in js/*.js ikony/*.png; do grep -q "'$f'" sw.js || { echo "Brak $f na liście PLIKI w sw.js"; exit 1; }; done
           mkdir _gra
-          cp -r index.html gra.css sw.js manifest.webmanifest js ikony _gra/
-          sed -i "s/__WERSJA__/1.${GITHUB_RUN_NUMBER}/" _gra/sw.js _gra/js/instalacja.js
+          cp -r index.html gra.css sw.js manifest.webmanifest js ikony muzyka _gra/
+          sed -i "s/__WERSJA__/2.${GITHUB_RUN_NUMBER}/" _gra/sw.js _gra/js/instalacja.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

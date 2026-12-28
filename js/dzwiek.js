@@ -1,6 +1,6 @@
 // Wszystkie dźwięki powstają na żywo w Web Audio, bez plików.
 const Snd = {
-  ctx: null, out: null, buf: null, muted: false, last: {},
+  ctx: null, out: null, buf: null, muted: false, glos: 1, last: {},
   ear: { x: 0, y: 0, z: 0, rx: 1, rz: 0 },
 
   init() {
@@ -11,14 +11,16 @@ const Snd = {
       const c = this.ctx = new AC();
       const comp = c.createDynamicsCompressor();
       this.out = c.createGain();
-      this.out.gain.value = this.muted ? 0 : .5;
+      this.out.gain.value = this.muted ? 0 : .5 * this.glos;
       this.out.connect(comp); comp.connect(c.destination);
       this.buf = c.createBuffer(1, c.sampleRate, c.sampleRate);
       const d = this.buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      Muz.podlacz(c, comp);
     } catch (e) { this.ctx = null; }
   },
-  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : .5; },
+  setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : .5 * this.glos; Muz.glosnosc(); },
+  setGlos(v) { this.glos = v; if (this.out) this.out.gain.value = this.muted ? 0 : .5 * v; },
 
   // głośność i strona zależnie od miejsca w pokoju
   place(p) {

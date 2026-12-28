@@ -135,9 +135,9 @@ function buildFx() {
 let bi = 0, ri = 0, fi = 0;
 function beam(a, b, color, w = .045) {
   const q = beams[bi = (bi + 1) % beams.length], L = a.distanceTo(b); q.t = q.T = .13; q.w = w;
-  for (const m of [q.o, q.k]) { m.position.copy(a).add(b).multiplyScalar(.5); m.lookAt(b); m.scale.set(w, w, L); m.visible = true; } q.o.material.color.set(color);
+  for (const m of [q.o, q.k]) { m.position.copy(a).add(b).multiplyScalar(.5); m.lookAt(b); m.scale.set(w, w, L); m.visible = true; } q.o.material.color.set(color).multiplyScalar(Graf.hdr(3.2)); q.k.material.color.setScalar(Graf.hdr(2.4));
 }
-function ring(p, color, size, dur = .3) { const q = rings[ri = (ri + 1) % rings.length]; q.t = q.T = dur; q.size = size; q.s.material.color.set(color); q.s.position.copy(p); q.s.visible = true; }
+function ring(p, color, size, dur = .3) { const q = rings[ri = (ri + 1) % rings.length]; q.t = q.T = dur; q.size = size; q.s.material.color.set(color).multiplyScalar(Graf.hdr(1.7)); q.s.position.copy(p); q.s.visible = true; }
 function flash(p, color, power = 60) { const q = flashes[fi = (fi + 1) % flashes.length]; q.t = q.T = .22; q.pow = power; q.l.color.set(color); q.l.position.copy(p); }
 function burst(p, colors, n, speed, size, life = 1.1, spread = .2) {
   for (let i = 0; i < n; i++) { const k = bitN = (bitN + 1) % BITS, b = bitS[k]; b.t = life * rnd(.6, 1.2); b.p.set(p.x + rnd(-spread, spread), p.y + rnd(-spread, spread), p.z + rnd(-spread, spread)); b.v.set(rnd(-1, 1), rnd(-.4, 1.3), rnd(-1, 1)).multiplyScalar(speed); b.r.set(rnd(6), rnd(6), rnd(6)); b.w.set(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)); b.s = size * rnd(.5, 1.2); bits.setColorAt(k, _c.set(pick(colors))); } bits.instanceColor.needsUpdate = true;

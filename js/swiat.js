@@ -9,13 +9,15 @@ const RAINBOW = ['#ff5a5f', '#ff9f1c', '#ffd23f', '#5fd068', '#2ec4b6', '#3a9bff
 
 // ---------- materiały ----------
 const mats = [];
-const mat = (o, env = .5) => { const m = new THREE.MeshStandardMaterial({ roughness: .5, envMapIntensity: env, ...o }); m.userData.env = env; mats.push(m); return m; };
+const mat = (o, env = .5) => { const m = new THREE.MeshStandardMaterial({ roughness: .5, envMapIntensity: env, ...o }); m.userData.env = env; mats.push(m); return Graf.stroje(m, o); };
 const M = {
   plastic: mat({ vertexColors: true, roughness: .28 }, .8),
   matte: mat({ vertexColors: true, roughness: .85 }, .5),
   fuzzy: mat({ vertexColors: true, roughness: 1 }, .45),
   glass: mat({ color: '#bfeaff', transparent: true, opacity: .26, roughness: .04, depthWrite: false, side: THREE.DoubleSide }, 1.6),
 };
+
+for (const k of ['plastic', 'matte', 'fuzzy']) Graf.stroj(M[k], k);
 
 // ---------- sklejanie wielu kształtów w jedną siatkę ----------
 const _c = new THREE.Color(), _m3 = new THREE.Matrix3(), _v = new THREE.Vector3();
@@ -334,7 +336,7 @@ const letterMats = [];
 function letterMat(i) {
   if (letterMats[i]) return letterMats[i];
   const c = RAINBOW[i % 8], L = LET[(i * 7) % LET.length];
-  return letterMats[i] = mat({ roughness: .55, map: tex(256, 256, g => { g.fillStyle = c; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff4d6'; g.beginPath(); g.roundRect(26, 26, 204, 204, 26); g.fill(); g.fillStyle = c; g.font = '170px "Lilita One", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L, 128, 140); }) }, .5);
+  return letterMats[i] = mat({ roughness: .55, map: tex(256, 256, g => { g.fillStyle = c; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff4d6'; g.beginPath(); g.roundRect(26, 26, 204, 204, 26); g.fill(); g.fillStyle = c; g.font = '170px "Lilita One", "Titan One", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L, 128, 140); }) }, .5);
 }
 const blockGeo = (() => {      // UV liczone z położenia, żeby litery się nie rozciągały
   const g = rbox(1, 1, 1, .045), P = g.attributes.position, U = g.attributes.uv, per = P.count / 6;
@@ -449,7 +451,7 @@ function buildLight() {
 }
 const SUN = new THREE.Vector3(.38, .82, -.42).normalize(), sR = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN).normalize(), sU = new THREE.Vector3().crossVectors(SUN, sR);
 function aimSun(f) {
-  const t = 72 / 2048, a = Math.round(f.dot(sR) / t) * t, b = Math.round(f.dot(sU) / t) * t, c = f.dot(SUN);
+  const t = 72 / sun.shadow.mapSize.x, a = Math.round(f.dot(sR) / t) * t, b = Math.round(f.dot(sU) / t) * t, c = f.dot(SUN);
   sun.target.position.set(0, 0, 0).addScaledVector(sR, a).addScaledVector(sU, b).addScaledVector(SUN, c);
   sun.position.copy(sun.target.position).addScaledVector(SUN, 80);
 }
@@ -459,8 +461,8 @@ function buildEnv(renderer) {      // małe kolorowe studio, żeby plastik ładn
   const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(s, .03).texture; p.dispose();
 }
 function applyNight(k) {
-  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L, .2, k); sun.intensity = lerp(1.85 * L, .12, k); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.set('#fff0cf').lerp(_c.set('#8fa4ff'), k);
-  for (const m of mats) m.envMapIntensity = m.userData.env * lerp(1, .16, k);
+  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L * Graf.niebo, .2, k); sun.intensity = lerp(1.85 * L * Graf.slonce, .12 * Graf.slonce, k); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.set('#fff0cf').lerp(_c.set('#8fa4ff'), k);
+  for (const m of mats) m.envMapIntensity = m.userData.env * lerp(Graf.otoczenie, .16, k);
   if (World.stars) World.stars.opacity = lerp(World.starMin ?? .25, 1, k); World.sky.material.color.setScalar(lerp(1, .2, k));
 }
 const World = {};
@@ -472,7 +474,7 @@ let cur = null;
 function buildMap(info, build) {
   root = new THREE.Group(); deco = { plastic: new Merge(), matte: new Merge(), fuzzy: new Merge() }; cols = [];
   balls = []; blocks = []; dominoes = []; balloons = []; powerups = []; panes = []; drums = []; train = jack = switchKnob = lampLight = null; for (const k of KEYS) World[k] = null;
-  cur = { ...info, root }; build(cur);
+  cur = { ...info, root }; build(cur); Graf.trawa(cur);
   for (const k in deco) if (deco[k].i.length) root.add(deco[k].mesh(M[k]));
   Object.assign(cur, { cols, balls, blocks, dominoes, balloons, powerups, panes, drums, train, jack, switchKnob, lampLight, world: Object.fromEntries(KEYS.map(k => [k, World[k]])) });
   root.visible = false; scene.add(root); MAPY.push(cur);

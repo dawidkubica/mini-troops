@@ -5,7 +5,7 @@
 <title>Mini Troops: Laser Tag</title>
 <meta name="claude:search" content="Mini Troops: Laser Tag. Kolorowa gra 3D dla dzieci z widokiem trzeciej osoby, bez przemocy. Gracz dowodzi plastikowym żołnierzykiem w meczu laser tag 5 na 5 na jednej z sześciu map (pokój pełen zabawek, sklep ze słodyczami, wyspa z wulkanem, osiedle domków, małpi gaj z parkourem, leśne jezioro z molem i dyskoteką). Trafiony żołnierzyk jest znokautowany, a dron zabiera go na start. Są wślizgi, salta, sieci do łapania, kradzież tortu i pieczenie ciasta. Laser tag, toy soldiers, army men, third-person shooter, TPP.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&family=Lilita+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&family=Lilita+One&family=Titan+One&display=swap">
 <link rel="stylesheet" href="gra.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikony/ikona-192.png">
@@ -16,6 +16,7 @@
 <div id="laduje">Rozkładam zabawki…</div>
 <canvas id="scena"></canvas>
 
+<div id="fps" hidden></div>
 <div id="hud" hidden>
   <div id="luneta" hidden></div>
   <div id="wyniki"><div class="druz"><i id="b0"></i><span>Zieloni</span><b id="p0">0</b></div><div id="zegar">5:00</div><div class="druz o"><i id="b1"></i><span>Pomarańczowi</span><b id="p1">0</b></div></div>
@@ -41,7 +42,7 @@
 </div>
 
 <main id="menu" hidden>
-  <header><h1>Mini Troops: Laser Tag</h1><p>Plastikowe żołnierzyki, 5 na 5, sześć bajkowych map</p><div id="apka" hidden><button class="lite" id="aktualizuj" type="button" hidden>Jest nowa wersja! Zaktualizuj</button><button class="lite" id="instaluj" type="button" hidden>Zainstaluj grę</button></div></header>
+  <header><h1>Mini Troops: Laser Tag</h1><p>Plastikowe żołnierzyki, 5 na 5, sześć bajkowych map</p><button class="lite" id="ustMenu" type="button">Ustawienia</button><div id="apka" hidden><button class="lite" id="aktualizuj" type="button" hidden>Jest nowa wersja! Zaktualizuj</button><button class="lite" id="instaluj" type="button" hidden>Zainstaluj grę</button></div></header>
   <div id="panel">
     <div id="gora"><fieldset><legend>Wybierz mapę</legend><div id="mapy"></div></fieldset><fieldset><legend id="legendaBroni"></legend><div id="bronie"></div></fieldset></div>
     <div id="dol">
@@ -56,12 +57,34 @@
   </div>
 </main>
 
-<section id="pauza" class="okno" hidden><div><h2>Pauza</h2><label for="czulosc">Czułość myszy</label><input type="range" id="czulosc" min="1" max="12" step="0.5" value="5"><div class="rzad"><button class="big" id="wznow" type="button">Graj dalej</button><button class="lite" id="cisza" type="button">Wycisz dźwięk</button><button class="lite" id="domenu" type="button">Do menu</button></div></div></section>
+<section id="pauza" class="okno" hidden><div><h2>Pauza</h2><label for="czulosc">Czułość myszy</label><input type="range" id="czulosc" min="1" max="12" step="0.5" value="5"><div class="rzad"><button class="big" id="wznow" type="button">Graj dalej</button><button class="lite" id="ustPauza" type="button">Ustawienia</button><button class="lite" id="cisza" type="button">Wycisz dźwięk</button><button class="lite" id="domenu" type="button">Do menu</button></div></div></section>
+<section id="ustawienia" class="okno" role="dialog" aria-labelledby="ustT" hidden><div>
+  <h2 id="ustT">Ustawienia</h2>
+  <fieldset class="wybor" id="uPoziom"><legend>Jakość grafiki</legend><div><label><input type="radio" name="jakosc" value="auto">Auto</label><label><input type="radio" name="jakosc" value="niska">Niska</label><label><input type="radio" name="jakosc" value="srednia">Średnia</label><label><input type="radio" name="jakosc" value="wysoka">Wysoka</label><label><input type="radio" name="jakosc" value="ultra">Ultra</label></div></fieldset>
+  <p id="uOpis"></p>
+  <details id="uWiecej"><summary>Ustaw po swojemu</summary><div class="siatka">
+    <label for="uOstrosc">Ostrość obrazu <output id="uOstroscW"></output></label><input type="range" id="uOstrosc" min="50" max="150" step="10">
+    <label for="uCienie">Cienie</label><select id="uCienie"><option value="0">Brak</option><option value="1024">Proste</option><option value="2048">Dokładne</option><option value="4096">Bardzo dokładne</option></select>
+    <label for="uTrawa">Trawa</label><select id="uTrawa"><option value="0">Brak</option><option value="0.25">Rzadka</option><option value="0.55">Gęsta</option><option value="1">Bardzo gęsta</option></select>
+    <label for="uAo">Cienie w zakamarkach</label><select id="uAo"><option value="0">Wyłączone</option><option value="1">Włączone</option><option value="2">Najlepsze</option></select>
+    <label for="uDetal">Faktury powierzchni</label><input type="checkbox" id="uDetal">
+    <label for="uBlask">Poświata świateł</label><input type="checkbox" id="uBlask">
+    <label for="uFps">Licznik klatek (FPS)</label><input type="checkbox" id="uFps">
+  </div></details>
+  <div class="siatka">
+    <label for="uMuzyka">Muzyka <output id="uMuzykaW"></output></label><input type="range" id="uMuzyka" min="0" max="100" step="5">
+    <label for="uEfekty">Efekty dźwiękowe <output id="uEfektyW"></output></label><input type="range" id="uEfekty" min="0" max="100" step="5">
+  </div>
+  <div class="rzad"><button class="big" id="uGotowe" type="button">Gotowe</button></div>
+</div></section>
 <section id="koniec" class="okno" hidden><div><h2 id="wynik"></h2><div id="wynik2"></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="js/dane.js"></script>
+<script src="muzyka/lista.js"></script>
+<script src="js/muzyka.js"></script>
 <script src="js/dzwiek.js"></script>
+<script src="js/grafika.js"></script>
 <script src="js/fizyka.js"></script>
 <script src="js/swiat.js"></script>
 <script src="js/sklep.js"></script>
@@ -75,6 +98,7 @@
 <script src="js/sieci.js"></script>
 <script src="js/tryby.js"></script>
 <script src="js/zolnierz.js"></script>
+<script src="js/ustawienia.js"></script>
 <script src="js/gra.js"></script>
 <script src="js/instalacja.js"></script>
 </body>

@@ -8,7 +8,7 @@ const PLIKI = [
   './', 'index.html', 'gra.css', 'manifest.webmanifest',
   'js/dane.js', 'js/dzwiek.js', 'js/fizyka.js', 'js/swiat.js', 'js/sklep.js', 'js/wulkan.js', 'js/osiedle.js',
   'js/malpigaj.js', 'js/jezioro.js', 'js/dron.js', 'js/mozg.js', 'js/sprzet.js', 'js/sieci.js', 'js/tryby.js', 'js/zolnierz.js', 'js/gra.js',
-  'js/instalacja.js', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-180.png'
+  'js/instalacja.js', 'js/grafika.js', 'js/muzyka.js', 'js/ustawienia.js', 'muzyka/lista.js', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-180.png'
 ];
 
 self.addEventListener('install', e => e.waitUntil((async () => {

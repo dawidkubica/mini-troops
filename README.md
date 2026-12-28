@@ -42,6 +42,10 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 - `js/fizyka.js`: kolizje, promienie, ścieżki botów
 - `js/gra.js`: sterowanie, boty, punktacja, kamera
 - `js/dzwiek.js`: dźwięki
+- `js/grafika.js`: poziomy jakości, faktury, woda, trawa, cienie w zakamarkach i poświata
+- `js/muzyka.js`: wbudowane melodie
+- `js/ustawienia.js`: okno ustawień jakości i głośności
+- `muzyka/lista.js`: tu wpisuje się nazwy własnych plików MP3 wrzuconych do folderu `muzyka` (potrzebują internetu)
 - `js/instalacja.js`: przycisk instalacji i aktualizacji, numer wersji
 - `sw.js`: trzyma grę na urządzeniu i podmienia ją na nową wersję
 - `manifest.webmanifest`, `ikony/`: nazwa i ikona zainstalowanej aplikacji
