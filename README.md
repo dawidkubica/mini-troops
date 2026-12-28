@@ -37,6 +37,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
 - `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”
+- `js/swiatla.js`: lampy, które można rozbić, i ich światło
 - `js/sklep.js`: mapa „Sklep ze słodyczami” (na górze pliku miejsca powrotu i rozmiar jeziora)
 - `js/wulkan.js`: mapa „Wyspa wulkanu” (na górze pliku miejsca powrotu i wymiary wulkanu)
 - `js/osiedle.js`: mapa „Osiedle domków” (na górze pliku miejsca powrotu i kształt rzeki)

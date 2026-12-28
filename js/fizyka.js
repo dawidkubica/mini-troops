@@ -183,7 +183,7 @@ function rayWorld(o, d, max, seeGlass) {
   let t = max, col = null;
   for (let i = 0; i < cols.length; i++) {
     const c = cols[i];
-    if (!c.on || c.noRay || (seeGlass && (c.glass || c.balloon))) continue;
+    if (!c.on || c.noRay || (seeGlass && (c.glass || c.balloon || c.zar))) continue;
     const q = rayCol(c, o, d, t);
     if (q >= 0 && q < t) { t = q; col = c; }
   }

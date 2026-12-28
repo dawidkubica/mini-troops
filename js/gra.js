@@ -32,7 +32,7 @@ function spawn(s, first, at) {
   if (at) Dron.leave(s); else Dron.stop(s); s.slide = s.want = 0; s.crouch = s.low = false;
   if (s.m) { s.m.g.visible = true; s.coc = null; Siec.unwrap(s); s.tied = false; s.shield = 0; s.smoke = SPRZET.dym.ile; s.slowT = 0; Tryb.lose(s); }
   const q = first ? cur.base[s.team][s.i] : at ? [at.x, at.z] : pickSpawn(s); if (first) s.lastSpawn = null; s.p.set(q[0] + rnd(-.6, .6), .02, q[1] + rnd(-.6, .6)); s.v.set(0, 0, 0);
-  s.p.y = (q[2] ?? Math.max(0, groundY(s.p.x, s.p.z))) + .02; if (at) s.p.copy(at); s.oy = s.topY = s.p.y; s.ax = s.p.x; s.az = s.p.z; s.zip = s.swing = s.flip = null; s.roll = s.unA = 0; s.rcd = 0; s.yaw = Math.atan2(s.p.x, s.p.z); s.pitch = 0; s.hp = HP; s.alive = true; s.fall = 0; s.safe = MECZ.ochrona; s.star = 0; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; s.cd = 0; s.ground = null; s.wall = null; s.climbing = false; s.hitT = 0;
+  s.p.y = (q[2] ?? Math.max(0, groundY(s.p.x, s.p.z))) + .02; if (at) s.p.copy(at); s.oy = s.topY = s.p.y; s.ax = s.p.x; s.az = s.p.z; s.zip = s.swing = s.flip = null; s.chute = s.zwiniety = false; s.roll = s.unA = 0; s.rcd = 0; s.yaw = Math.atan2(s.p.x, s.p.z); s.pitch = 0; s.hp = HP; s.alive = true; s.fall = 0; s.safe = MECZ.ochrona; s.star = 0; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; s.cd = 0; s.ground = null; s.wall = null; s.climbing = false; s.hitT = 0;
   Object.assign(s.bot, { target: null, path: [], pi: 0, goal: null, perch: null, last: null, repath: 0, edge: null, lost: false, gn: -1, dive: -1, hide: null, kr: null, zm: false, plamy: null, gust: null }); if (at && !isPlayer(s)) setGun(s, s.baseW);
   if (at) s.yaw = s.m.ry; if (s === me && state !== 'menu') { if (at) s.yaw = look.yaw; else { look.yaw = s.yaw; look.pitch = 0; } }
 }
@@ -70,6 +70,7 @@ function grab(s) {
   for (const o of cur.swings) if (Math.hypot(o.ex - s.p.x, o.ey - s.p.y - 1.4, o.ez - s.p.z) < 1.7 && (!s.ground || wl > .2)) { s.swing = o; s.flip = null; s.roll = 0; s.climbing = false; Snd.grab(s.p); if (isPlayer(s)) toast('Spacja: puść linę'); return; }
 }
 function ride(s, dt) {
+  s.chute = s.zwiniety = false;
   const free = s.jump && !s.jumped; if (!s.jump) s.jumped = false; let off = false, long = false; s.wasGround = false; s.ground = s.wall = null; s.canClimb = false; s.h = 1.8; s.slide = 0; s.crouch = false;
   if (s.zip) { const q = s.zip, z = q.z; q.v = Math.min(17, q.v + 14 * dt); q.u += q.v * dt; if ((q.n -= dt) <= 0) { q.n = .13; Snd.zip(s.p); } off = q.u >= z.L || free; const u = Math.min(q.u, z.L); s.p.set(z.a.x + z.d.x * u, z.a.y + z.d.y * u - 2.3, z.a.z + z.d.z * u); s.v.copy(z.d).multiplyScalar(free ? q.v : 7); if (off) { s.zip = null; if (free) s.v.y = 9; else { s.v.y = 1; long = true; } } }
   else { const o = s.swing, k = o.om * o.L; s.p.set(o.ex, o.ey - 1.6, o.ez); s.v.set(o.ux * k * Math.cos(o.th), k * Math.sin(o.th), o.uz * k * Math.cos(o.th)); if (free) { off = true; s.swing = null; const g = Math.sign(o.th) || 1, a = Math.max(6.5, Math.abs(k)); s.v.set(o.ux * g * a, 9, o.uz * g * a); } }
@@ -90,6 +91,18 @@ function slideStep(s, dt, wl) {
     if (s.jump && !s.jumped && s.ground) s.slide = 0; if (s.slide <= 0) { s.slide = 0; s.slideCd = SLIZG.przerwa; }
   }
   if (s.slide <= 0 && s.crouch) s.crouch = !!rayWorld(tmp2.set(s.p.x, s.p.y + .6, s.p.z), Dron.UP, 1.25).col;   // pod niskim blatem zostaje schylony
+}
+// spadochron: sam otwiera się przy spadaniu z wysoka, a gracz może go też otworzyć (i zwinąć) skokiem w powietrzu
+const SPADOCHRON = { opada: 4.6, sam: 7, reczny: 1.4 };
+const podNogami = s => Math.min(rayWorld(tmp.set(s.p.x, s.p.y + .5, s.p.z), DOL, 60, true).t - .5, s.p.y - (depthAt(s.p.x, s.p.z) > .1 ? World.level ?? -.12 : groundY(s.p.x, s.p.z)));
+const DOL = V3(0, -1, 0);
+function spadochron(s, on) { if (!!s.chute === on) return; s.chute = on; if (on) { s.flip = null; s.unA = 0; Snd.spadochron(s.p); if (isPlayer(s)) toast('Spadochron!'); } else Snd.whoosh(s.p); }
+function spadaj(s, dt) {
+  if (s.ground || s.climbing || s.swim || s.tied) { if (s.chute) spadochron(s, false); return; }
+  if (isPlayer(s) && s.jump && !s.jumped && !s.canClimb && (s.chute || podNogami(s) > SPADOCHRON.reczny)) { s.jumped = true; s.zwiniety = !!s.chute; spadochron(s, !s.chute); }
+  // w małpim gaju na dole jest trampolina, więc tam nic nie otwiera się samo
+  else if (!s.chute && !s.zwiniety && !cur.graph && s.v.y < -7 && podNogami(s) > SPADOCHRON.sam) spadochron(s, true);
+  if (s.chute && s.v.y < -SPADOCHRON.opada) { s.v.y += 28 * dt; s.v.y += (-SPADOCHRON.opada - s.v.y) * Math.min(1, dt * 7); }
 }
 function move(s, dt) {
   s.rcd = Math.max(0, (s.rcd || 0) - dt); if (cur.zips && !s.tied) { if (!s.zip && !s.swing) grab(s); if (s.zip || s.swing) return ride(s, dt); }
@@ -116,13 +129,14 @@ function move(s, dt) {
   if (s.climbing) { s.v.y = 8.5; s.grabT = (s.grabT || 0) - dt; if (s.grabT <= 0) { s.grabT = .24; Snd.grab(s.p); } }
   else if (s.jump && s.ground && !s.jumped) { s.v.y = 11; s.jumped = true; Snd.jump(s.p); trick(s, 11); }
   if (!s.jump) s.jumped = false;
-  s.v.y -= 28 * dt; if (s.v.y < -45) s.v.y = -45;
+  s.v.y -= 28 * dt; if (s.v.y < -45) s.v.y = -45; spadaj(s, dt);
   const vy = s.v.y; s.wasGround = !!s.ground; s.ground = null; s.wall = null; s.h = s.crouch ? 1.25 : 1.8;
   s.oy = s.p.y; s.p.x += s.v.x * dt; s.p.y += s.v.y * dt; s.p.z += s.v.z * dt;
   collide(s, touchCol); collide(s, touchCol);
   const g = s.ground;
   if (g) {
     if (!s.wasGround && vy < -9) { Snd.land(s.p); if (vy < -16) burst(s.p, ['#ffffff', '#e8dcc0'], 7, 3, .12, .5); }
+    if (g.net || g.bounce) { if (s.chute) spadochron(s, false); s.zwiniety = false; }
     // wielka trampolina: odbija wyżej niż wysokość, z której się spadło
     if (g.net) { const H = vy * vy / 56; s.v.y = Math.sqrt(56 * Math.min(35, H * 1.15 + 4)); s.ground = null; s.jumped = true; Snd.boing(s.p); ripple(s.p.x, s.p.z); burst(s.p, RAINBOW, 12, 5, .2, .9, .3); s.roll = 0; trick(s, s.v.y); }
     else if (g.bounce) { s.v.y = g.bounce; s.ground = null; g.sq = 1; s.jumped = true; Snd.boing(s.p); s.roll = 0; trick(s, g.bounce); }
@@ -132,6 +146,7 @@ function move(s, dt) {
     const v = Math.hypot(s.v.x, s.v.z); if (v > 2) { s.stepT -= dt * v; if (s.stepT <= 0) { s.stepT = 3.1; Snd.step(s.p); } }
   }
   if (s.ground || s.climbing || s.swim) { s.ax = s.p.x; s.az = s.p.z; s.topY = s.p.y; if (s.swim) s.flip = null; } else s.topY = Math.max(s.topY, s.p.y);
+  if (s.ground || s.climbing || s.swim) { s.zwiniety = false; if (s.chute) spadochron(s, false); } else if (s.chute) { s.ax = s.p.x; s.az = s.p.z; s.topY = s.p.y; }
   if (!s.tied) for (const o of soldiers) if (o !== s && o.alive) { const dx = s.p.x - o.p.x, dz = s.p.z - o.p.z, d = Math.hypot(dx, dz); if (d < .95 && d > .01 && Math.abs(s.p.y - o.p.y) < 1.7) { const q = (.95 - d) * .5 / d; s.p.x += dx * q; s.p.z += dz * q; } }
   // lawa parzy i wyrzuca w górę, ale sama nikogo nie eliminuje
   if (World.lava && s.v.y <= .5 && World.lava(s.p.x, s.p.z) < .92 && s.p.y < groundY(s.p.x, s.p.z) + .5) { hot(s, 14); const q = World.lavaOut(s.p.x, s.p.z); s.v.x = q[0] * 9; s.v.z = q[1] * 9; }
@@ -235,6 +250,7 @@ function hitThing(c, d, at, s, w) {
   else if (c.choco) { burst(at, ['#6b3518', '#8a4a24', '#b06a3a'], 9, 4.5, .2, .8, .1); Snd.blub(at); }
   else if (c.gum) { if (time - (World.gt || -9) > .35) { World.gt = time; const g = cur.gumAt; cur.spill(g[0], g[1], g[2], 3, 7); Snd.pop(at); Snd.kasa(at); } }
   else if (c.kasa) { if (cur.kasa <= 0) { cur.kasa = 2; Snd.kasa(at); burst(at, ['#ffd23f', '#ffe98a'], 14, 6, .24, 1.2, .3); } }
+  else if (c.zar) Swiatla.zbij(c.zar, at, isPlayer(s));
   else if (c.glass) {
     c.hp -= w.pel > 1 ? .5 : w.scope || w.many ? 2 : 1;
     if (c.hp > 0) { Snd.crack(at); burst(at, ['#ffffff', '#d5f4ff'], 5, 2, .12, .5); }
@@ -618,7 +634,7 @@ function buildMenu() {
 
 function boot() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !Graf.q.fx, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  scene.background = new THREE.Color('#8edcf2'); cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Graf.start(renderer);
+  scene.background = new THREE.Color('#8edcf2'); cam = World.cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Graf.start(renderer);
   Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup: () => { Siec.clear(); for (const s of soldiers) { setGun(s, s === me ? startGun : s.baseW); spawn(s, true); } hudGuns(); } });
   for (let i = 0; i < 5; i++) for (const t of [0, 1]) addSoldier(t, i); me = soldiers[0]; for (const s of soldiers) { s.p.x *= .45; s.p.z *= .45; s.safe = 0; } buildMenu(); bind(); Ustawienia.start({ pauza: () => state === 'play' && pause(), wycisz: mute, zapisz: save }); size();
   $('laduje').hidden = true; show('menu'); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => Snd.init(), { once: true }); prev = performance.now(); requestAnimationFrame(frame);

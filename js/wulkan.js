@@ -187,7 +187,8 @@ function buildVolcano(map) {
   });
   map.onReset = () => { next = rnd(18, 26); map.boom = 0; for (const q of bombs) { q.t = -1; q.m.visible = q.r.visible = false; } };
 
-  lampLight = new THREE.PointLight('#ff6a1f', 0, 90, 1.1); lampLight.position.set(0, 14, -34); root.add(lampLight); const lamp = lampLight; upd.push((dt, t) => { lamp.intensity = night * (230 + Math.sin(t * 5) * 30); });
+  let blask = 1; upd.push((dt, t) => { blask = 1 + Math.sin(t * 5) * .13; }); Swiatla.dodaj({ x: 0, y: 14, z: -34, kolor: '#ff6a1f', noc: 230, zas: 90, blisko: 200, stale: true, moc: () => blask });      // łuna z krateru
+  { const [x, y, z] = map.obs; Swiatla.wisi(x, y + 4.8, z, y + 6, .34, '#ffd23f', { noc: 12, dzien: 4, zas: 16, ciemno: .9, zasC: 13, blisko: 45 }); }
 
   // premie i punkty widokowe
   const pw = (type, x, z, y) => powerups.push(makePower(type, x, y ?? Math.max(0, g(x, z)), z)), O = map.obs;

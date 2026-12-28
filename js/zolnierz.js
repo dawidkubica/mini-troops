@@ -59,10 +59,15 @@ function makeSoldier(team, name) {
   // uprząż z rolką do zjazdu na linie
   const hook = mk(g, q => { q.add(limb([0, 1.5, .2], [0, 2.3, 0], .05), '#ffd23f'); q.add(G.cyl, '#39405a', xf(0, 2.36, 0, 0, 0, Math.PI / 2, .16, .14, .16)); }, M.plastic); hook.visible = false;
 
+  // spadochron: osiem klinów w barwach drużyny i linki do ramion
+  const chute = mk(g, q => {
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; q.add(new THREE.SphereGeometry(1.75, 5, 7, a, Math.PI / 4, 0, 1.25), i % 2 ? '#ffffff' : c, xf(0, 2.35, 0, 0, 0, 0, 1, .8, 1)); q.add(limb([Math.cos(a) * 1.65, 2.8, Math.sin(a) * 1.65], [Math.cos(a) * .22, 1.45, Math.sin(a) * .1], .014), '#fff6d8'); }
+  }, makeSoldier.czasza = makeSoldier.czasza || mat({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }, .5)); chute.visible = false;
+
   const bubble = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: .3, depthWrite: false })); bubble.position.y = .95; bubble.scale.set(1, 1.2, 1); bubble.visible = false; g.add(bubble);
   const wraps = Siec.wraps(g, 1 - team);
   scene.add(g);
-  return { g, wraps, bubble, hook, up, head, aim, arms, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
+  return { g, wraps, bubble, hook, chute, up, head, aim, arms, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
 }
 
 function setGun(s, i) {
@@ -72,7 +77,9 @@ function setGun(s, i) {
 
 const angleOf = a => Math.atan2(Math.sin(a), Math.cos(a));
 function animate(s, dt, time) {
-  const m = s.m; m.g.position.copy(s.p); m.hook.visible = !!s.zip && s.alive; m.tag.material.opacity = s.flip || s.roll > 0 ? 0 : 1;
+  const m = s.m; m.g.position.copy(s.p); m.hook.visible = !!s.zip && s.alive;
+  const ck = m.ck = clamp((m.ck || 0) + (s.chute && s.alive ? 4.5 : -7) * dt, 0, 1); m.chute.visible = ck > 0 && s.alive; if (ck) { const w = ck * (2 - ck) * (1 + Math.sin(ck * Math.PI) * .12); m.chute.scale.set(w, .4 + .6 * ck, w); m.chute.rotation.set(Math.sin(time * 1.7 + s.i) * .07, 0, Math.sin(time * 2.1 + s.i * 2) * .07); }
+  m.tag.material.opacity = s.flip || s.roll > 0 ? 0 : 1;
   m.flash.visible = s.flashT > 0; if (s.flashT > 0) { s.flashT -= dt; m.flash.scale.setScalar(.1 + Math.random() * .12); }
   // błysk po trafieniu: czujniki i całe ciało
   if (s.hitT > 0) { s.hitT -= dt; const on = Math.cos((s.hitT - .42) * 19) > -.2; m.lamp.emissive.set(on ? s.hitColor : '#ffffff'); m.lamp.emissiveIntensity = on ? 4 : .5; m.body.emissive.set(s.hitColor); m.body.emissiveIntensity = on ? .75 : .1; }
@@ -95,6 +102,7 @@ function animate(s, dt, time) {
   if (s.climbing) { m.ph += dt * 13; a = .9 + Math.sin(m.ph) * .55; b = .9 - Math.sin(m.ph) * .55; ka = kb = -1.2; m.arms.position.y = Math.sin(m.ph) * .08; }
   else if (s.swim) { m.ph += dt * (5 + sp); a = Math.sin(m.ph) * .6 - .3; b = -Math.sin(m.ph) * .6 - .3; ka = -.5 - Math.sin(m.ph) * .4; kb = -.5 + Math.sin(m.ph) * .4; m.arms.position.y = Math.sin(m.ph * .5) * .03; }
   else if (s.zip || s.swing) { a = .5 + Math.sin(time * 4 + m.ph) * .25; b = .3 - Math.sin(time * 4 + m.ph) * .25; ka = kb = -.7; }
+  else if (s.chute) { a = .3 + Math.sin(time * 2.2 + m.ph) * .16; b = .05 - Math.sin(time * 2.2 + m.ph) * .16; ka = -.5; kb = -.35; }
   else if (!s.ground) { a = .7; b = -.2; ka = -1.1; kb = -.7; }
   else if (sp > .6) { m.ph += dt * (5 + sp * 1.1) * dir; a = Math.sin(m.ph) * .85; b = -a; ka = -Math.max(0, Math.cos(m.ph)) * 1.1; kb = -Math.max(0, -Math.cos(m.ph)) * 1.1; }
   // salto w powietrzu i przewrót po lądowaniu: obrót całej postaci wokół środka ciała

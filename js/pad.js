@@ -5,7 +5,7 @@ const Pad = (() => {
   const el = id => document.getElementById(id), KLUCZ = 'mini-troops-pad';
   // akcje: nazwa w ustawieniach i przycisk na start
   const AKCJE = {
-    strzal: ['Strzał', 7], celuj: ['Celowanie', 6], skok: ['Skok i wspinanie', 0], wslizg: ['Wślizg i nurkowanie', 1], laduj: ['Ładowanie', 2], wolny: ['Uwolnij siebie lub kolegę', 3],
+    strzal: ['Strzał', 7], celuj: ['Celowanie', 6], skok: ['Skok, wspinanie, spadochron', 0], wslizg: ['Wślizg i nurkowanie', 1], laduj: ['Ładowanie', 2], wolny: ['Uwolnij siebie lub kolegę', 3],
     dym: ['Zasłona dymna', 4], bronP: ['Następna broń', 5], bronM: ['Poprzednia broń', 14], bieg: ['Bieg', 10], wyniki: ['Tabela wyników', 8], pauza: ['Pauza', 9],
   };
   const XBOX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Lewa gałka', 'Prawa gałka', 'Krzyżak ↑', 'Krzyżak ↓', 'Krzyżak ←', 'Krzyżak →', 'Xbox', 'Share'];

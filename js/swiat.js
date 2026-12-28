@@ -315,7 +315,7 @@ function buildToys() {
 
 // ---------- rzeczy, które reagują ----------
 let balls = [], blocks = [], dominoes = [], balloons = [], powerups = [], panes = [], drums = [];
-let train, jack, lampOn = false, lampLight, night = 0, nightOn = false, gridDirty = 0, switchKnob;
+let train, jack, lampOn = true, night = 0, nightOn = false, gridDirty = 0, switchKnob;
 
 function glassPane(x, y, z, w, h, d) {
   const g = new THREE.Group(), long = Math.max(w, d);
@@ -396,9 +396,11 @@ function buildInteractive() {
 
   // lampka na biurku
   deco.plastic.add(G.cyl, '#ff5a5f', xf(41, 28, -36, 0, 0, 0, 2.4, 1, 2.4)); deco.plastic.add(limb([41, 28, -36], [40, 38, -37], .35), '#ff5a5f'); deco.plastic.add(limb([40, 38, -37], [41, 42, -31], .35), '#ff5a5f');
-  const shade = new THREE.ConeGeometry(3.2, 4.4, 24, 1, true); deco.plastic.add(shade, '#ff5a5f', xf(41.2, 41, -29.5, -.5)); World.bulb = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: '#fff3b0' })); World.bulb.position.set(41.2, 39.6, -28.8); World.bulb.scale.setScalar(1.3); root.add(World.bulb);
-  colCyl(41, 27.5, -36, 2.4, 1, { lamp: true }); colSph(41.2, 41, -29.5, 3, { lamp: true, climb: false });
-  lampLight = new THREE.PointLight('#ffd98a', 0, 60, 1.2); lampLight.position.set(41.2, 37, -28); root.add(lampLight);
+  const shade = new THREE.ConeGeometry(3.2, 4.4, 24, 1, true); deco.plastic.add(shade, '#ff5a5f', xf(41.2, 41, -29.5, -.5)); 
+  colCyl(41, 27.5, -36, 2.4, 1, { lamp: true });      // podstawka włącza i wyłącza, klosz się tłucze
+  Swiatla.dodaj({ x: 41.2, y: 39.6, z: -28.8, nizej: 2, skala: 1.3, srodek: true, noc: 200, dzien: 45, zas: 60, ciemno: .35, zasC: 34, blisko: 200, wlacz: () => lampOn, kol: () => colSph(41.2, 41, -29.5, 3, { climb: false }) });
+  // lampy pod sufitem
+  for (const [x, z, c] of [[-26, 2, '#35c4ff'], [24, 8, '#ff6fb5']]) Swiatla.wisi(x, 47, z, 62, 2, c, { noc: 70, dzien: 30, zas: 95, ciemno: .9, zasC: 78, blisko: 200, r: 4.2 });
 
   // włącznik światła na ścianie
   deco.plastic.add(rbox(6, 8, .6, .28), '#ffffff', xf(8, 26, 44.7)); switchKnob = new THREE.Mesh(rbox(2.6, 4, 1, .3), mat({ color: '#ffd23f', roughness: .3, emissive: '#ffb300', emissiveIntensity: .25 })); switchKnob.position.set(8, 26, 44.2); switchKnob.rotation.x = .2; root.add(switchKnob);
@@ -469,23 +471,23 @@ const World = {};
 
 // ---------- mapy ----------
 // Każda mapa ma własną grupę 3D, kolizje, zabawki, punkty widokowe i miejsca powrotu.
-const MAPY = [], KEYS = ['sky', 'stars', 'bulb', 'lake', 'terrain', 'lava', 'liquid', 'level', 'starMin'];
+const MAPY = [], KEYS = ['sky', 'stars', 'lake', 'terrain', 'lava', 'liquid', 'level', 'starMin'];
 let cur = null;
 function buildMap(info, build) {
   root = new THREE.Group(); deco = { plastic: new Merge(), matte: new Merge(), fuzzy: new Merge() }; cols = [];
-  balls = []; blocks = []; dominoes = []; balloons = []; powerups = []; panes = []; drums = []; train = jack = switchKnob = lampLight = null; for (const k of KEYS) World[k] = null;
+  balls = []; blocks = []; dominoes = []; balloons = []; powerups = []; panes = []; drums = []; train = jack = switchKnob = null; for (const k of KEYS) World[k] = null;
   cur = { ...info, root }; build(cur); Graf.trawa(cur);
   for (const k in deco) if (deco[k].i.length) root.add(deco[k].mesh(M[k]));
-  Object.assign(cur, { cols, balls, blocks, dominoes, balloons, powerups, panes, drums, train, jack, switchKnob, lampLight, world: Object.fromEntries(KEYS.map(k => [k, World[k]])) });
+  Object.assign(cur, { cols, balls, blocks, dominoes, balloons, powerups, panes, drums, train, jack, switchKnob, world: Object.fromEntries(KEYS.map(k => [k, World[k]])) });
   root.visible = false; scene.add(root); MAPY.push(cur);
 }
 function useMap(i) {
   if (cur) cur.root.visible = false;
-  cur = MAPY[i]; root = cur.root; root.visible = true; ({ cols, balls, blocks, dominoes, balloons, powerups, panes, drums, train, jack, switchKnob, lampLight } = cur); Object.assign(World, cur.world);
+  cur = MAPY[i]; root = cur.root; root.visible = true; ({ cols, balls, blocks, dominoes, balloons, powerups, panes, drums, train, jack, switchKnob } = cur); Object.assign(World, cur.world);
   nightOn = false; night = 0; gridDirty = 0; resetWorld(); applyNight(0);
 }
 function buildWorld() {
-  buildLight();
+  buildLight(); Swiatla.start();
   buildMap({ id: 'pokoj', name: 'Pokój dziecięcy', opis: 'Zabawki i wielki miś', perches: PERCHES,
     base: [[[-54, -19], [-49, -22.5], [-40, -17.5], [-30, -25.5], [-31, -31]], [[44, 34], [38, 29], [45, 20], [36, 22], [40, 40]]],
     spawns: [[-52, -18], [-31, -24], [-45, 12], [-50, 34], [-24, 41], [-3, -38], [9, 31], [23, 36], [40, 36], [44, 16], [50, -12], [33, -36], [12, -29], [56, 4]] },
@@ -532,8 +534,8 @@ function stepWorld(dt, time) {
   if (jack) { if (jack.t > 0) jack.t -= dt; const goal = jack.t > 1 ? 1 : 0; jack.k += (goal - jack.k) * Math.min(1, dt * 9); jack.clown.visible = jack.k > .03; jack.clown.scale.y = .25 + jack.k * (.9 + Math.sin(time * 16) * .1 * Math.max(0, jack.t - 1) / 3); jack.clown.position.y = 1 + jack.k * 2.6; jack.clown.rotation.z = Math.sin(time * 9) * .14 * jack.k; jack.lid.rotation.x = -jack.k * 2; }
   for (const p of powerups) { if (p.off > 0) { p.off -= dt; if (p.off <= 0) p.m.visible = true; } p.m.rotation.y = time * 2; p.m.position.y = p.y + 1.1 + Math.sin(time * 3 + p.x) * .15; }
   const n = nightOn ? 1 : 0; if (night !== n) { night = clamp(night + Math.sign(n - night) * dt * 2.5, 0, 1); applyNight(night); }
-  if (World.bulb) lampLight.intensity = lampOn ? lerp(60, 260, night) : 0; if (World.bulb) World.bulb.material.color.set(lampOn ? '#fff3b0' : '#8f8675');
   if (cur.upd) cur.upd(dt, time);
+  Swiatla.krok(dt);
   if (gridDirty > 0) { gridDirty -= dt; if (gridDirty <= 0) buildGrid(); }
 }
 function tipDomino(d) { if (d.t >= 0 || d.back > 0) return; d.t = 0; d.col.on = false; Snd.plastic(d.p.position); }
@@ -543,5 +545,5 @@ function resetWorld() {
   for (const b of blocks) { const [x, y, z, yaw] = b.home; Object.assign(b, { x, y, z, vx: 0, vy: 0, vz: 0, rest: true }); b.mesh.position.set(x, y, z); b.mesh.rotation.set(0, yaw, 0); Object.assign(b.col, { x, y, z, ghost: false }); setYaw(b.col, yaw); }
   for (const b of balls) { const [x, y, z] = b.home; Object.assign(b, { x, y, z, vx: 0, vy: 0, vz: 0, still: 0 }); if (b.pool) { b.off = true; b.col.on = false; b.mesh.visible = false; } }
   for (const p of powerups) { p.off = 0; p.m.visible = true; }
-  nightOn = false; lampOn = false; if (train) train.on = true; if (cur.onReset) cur.onReset(); buildGrid();
+  nightOn = false; lampOn = true; Swiatla.reset(); if (train) train.on = true; if (cur.onReset) cur.onReset(); buildGrid();
 }

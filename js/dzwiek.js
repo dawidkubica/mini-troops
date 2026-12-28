@@ -73,6 +73,11 @@ const Snd = {
   tag(p) { [1320, 990, 740, 495].forEach((f, i) => this.tone(f, f * .96, .13, 'square', .16, p, i * .08)); },
   scored() { [784, 988, 1318].forEach((f, i) => this.tone(f, f, .16, 'triangle', .35, null, i * .07)); },
   glass(p) { this.noise(5200, .6, .4, .7, p); for (let i = 0; i < 9; i++) { const f = 2200 + Math.random() * 4200; this.tone(f, f * .97, .25, 'sine', .14, p, Math.random() * .35); } },
+  // lampa: trzask żarówki, tłuczone szkło i odłamki dzwoniące o podłogę
+  lampa(p) {
+    this.noise(3200, .5, .07, .9, p); this.tone(1900, 240, .06, 'square', .18, p); this.noise(6200, .7, .32, .7, p, .015); this.noise(8800, 1.4, .5, .3, p, .05);
+    for (let i = 0; i < 16; i++) { const a = i < 8 ? Math.random() * .16 : .28 + Math.random() * .75, f = 2600 + Math.random() * 5200, v = i < 8 ? .15 : .1 * (1.3 - a); this.tone(f, f * .985, .07 + Math.random() * .2, 'sine', v, p, a); this.tone(f * 1.51, f * 1.49, .06, 'sine', v * .5, p, a); }
+  },
   crack(p) { this.noise(6000, 3, .07, .4, p); this.tone(3800, 3300, .08, 'sine', .15, p); },
   plastic(p) { this.tone(700 + Math.random() * 500, 300, .04, 'triangle', .14, p); },
   wood(p) { this.tone(330 + Math.random() * 120, 180, .08, 'triangle', .35, p); },
@@ -100,6 +105,7 @@ const Snd = {
   roll(p) { this.noise(420, .8, .22, .35, p); this.tone(210, 110, .16, 'triangle', .25, p, .08); },
   drone(p) { this.tone(196, 204, .17, 'sawtooth', .05, p); this.tone(392, 410, .17, 'triangle', .07, p); },
   slide(p) { this.noise(900, .7, .5, .3, p); this.noise(340, .9, .4, .25, p, .06); },
+  spadochron(p) { this.noise(420, .7, .16, .7, p); this.noise(1500, .8, .3, .35, p, .07); [.2, .32, .45].forEach(a => this.noise(800, 1.1, .09, .16, p, a)); },
   whoosh(p) { this.noise(900, 1.4, .24, .16, p); },
   gong(p) { [196, 293, 415, 554].forEach((f, i) => this.tone(f, f * .99, 1.6 - i * .25, 'sine', .4 / (i + 1), p)); },
   kasa(p) { [1568, 2093].forEach((f, i) => this.tone(f, f, .4, 'triangle', .35, p, .08 + i * .09)); this.noise(3000, 1, .08, .4, p); },
