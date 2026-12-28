@@ -1,12 +1,18 @@
 // Tryb „Do ostatniego”: kto padnie, czeka na kolegę. Kolega bierze go na ramię i niesie do ładowarki (lasery) albo rozplątywarki (sieci) przy swojej bazie.
+// Przez minutę po padnięciu działa zasilanie awaryjne: można się powoli czołgać na rękach (w sieci: kicać), najlepiej do swojej stacji.
+// Stacja stoi w strefie ochronnej: przeciwnik do niej nie wejdzie, a lasery i sieci nie przelatują przez jej kopułę w żadną stronę.
 // Przegrywa drużyna, w której nikt już nie stoi.
 
-const RATUNEK = { sila: .45, zasieg: 1.8, chwila: 1, tempo: .78, stacja: 3, praca: 3, odloz: 2.5 };   // sila: o ile słabsze są trafienia, żeby mecz nie kończył się za szybko; potem: jak blisko podejść, po ilu sekundach można podnieść, prędkość z kolegą, zasięg stacji, ile trwa ładowanie, przerwa po odłożeniu
+const RATUNEK = { sila: .6, zasieg: 1.8, chwila: 1, tempo: .78, stacja: 3, praca: 3, odloz: 2.5, awaria: 60, czolg: 1 };   // sila: o ile słabsze są trafienia, żeby mecz nie kończył się za szybko; potem: jak blisko podejść, po ilu sekundach można podnieść, prędkość z kolegą, zasięg stacji, ile trwa ładowanie, przerwa po odłożeniu, ile sekund działa zasilanie awaryjne, prędkość czołgania w metrach na sekundę
 
 const Ratunek = {
   on: false, h: null, stacje: [],
   build(h) {
     this.h = h; const L = Math.PI / 2;
+    this.kopuly = [0, 1].map(t => {
+      const g = new THREE.Group(), kol = TEAMS[t].light, linie = new Merge(); for (let i = 0; i < 8; i++) linie.add(new THREE.TorusGeometry(1, .006, 4, 40, Math.PI), kol, xf(0, 0, 0, 0, i * Math.PI / 8, 0)); for (const a of [.35, .8]) linie.add(new THREE.TorusGeometry(Math.cos(a), .006, 4, 48), kol, xf(0, Math.sin(a), 0, L)); linie.add(new THREE.TorusGeometry(1, .02, 6, 64), kol, xf(0, .02, 0, L));
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20, 0, 6.2832, 0, 1.62), new THREE.MeshBasicMaterial({ color: kol, transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide })), k = linie.mesh(new THREE.MeshBasicMaterial({ color: kol, transparent: true, opacity: .55, depthWrite: false }), false); k.receiveShadow = false; g.add(m, k); g.visible = false; scene.add(g); return { g, m };
+    });
     // [drużyna][0 ładowarka, 1 rozplątywarka]
     this.stacje = [0, 1].map(t => [0, 1].map(siec => {
       const c = TEAMS[t], g = new THREE.Group(), q = new Merge(), W = '#fffaf0', ruch = [];
@@ -29,10 +35,27 @@ const Ratunek = {
   start() {
     this.on = true; const B = Tryb.spots().base; if (!cur.osiag) this.zasiegBotow();
     this.stacje.forEach((P, t) => P.forEach((q, k) => { q.g.visible = k === +this.siec; q.g.position.set(B[t][0], B[t][2] + .05, B[t][1]); q.g.rotation.y = Math.atan2(B[1 - t][0] - B[t][0], B[1 - t][1] - B[t][1]); }));
-    for (const s of this.h.soldiers) this.czysc(s); this.licz();
+    if (!cur.strefy) this.licStrefy(); this.kopuly.forEach((q, t) => { q.g.visible = true; q.g.position.set(B[t][0], B[t][2], B[t][1]); q.g.scale.setScalar(cur.strefy[t]); });
+    for (const s of this.h.soldiers) { this.czysc(s); s.bot.plamy = null; } this.licz();
   },
-  stop() { this.on = false; for (const P of this.stacje) for (const q of P) q.g.visible = false; if (this.h) for (const s of this.h.soldiers) this.czysc(s); },
-  czysc(s) { if (s.niesie) this.pusc(s); if (s.niosacy) this.pusc(s.niosacy); s.lezy = false; s.laduje = 0; s.lie = 0; s.odlozCd = 0; },
+  // jak duża może być strefa, żeby nie zagrodzić przeciwnikowi drogi do reszty mapy
+  licStrefy() {
+    const B = Tryb.spots().base; if (cur.graph) { cur.strefy = [4.6, 4.6]; return; }
+    cur.strefy = [0, 1].map(t => { const [x, z] = B[t], o = B[1 - t], s = freeCell(o[0], o[1]); for (let r = 6; r > 3.6; r -= .4) {
+      const F = new Uint8Array(NX * NZ), Q = [s], wsr = k => Math.hypot(cellX(k % NX) - x, cellZ((k / NX) | 0) - z) < r + .8; F[s] = 1; for (let q = 0; q < Q.length; q++) for (const e of [1, -1, NX, -NX]) { const k = Q[q] + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - Q[q] % NX) > 1 || F[k] || grid[k] || wsr(k)) continue; F[k] = 1; Q.push(k); }
+      let zgub = 0; for (let k = 0; k < NX * NZ; k++) if (cur.osiag[k] && !F[k] && !wsr(k)) zgub++; if (zgub <= 6) return r; } return 3.6; });
+  },
+  // czy punkt leży w strefie przeciwnika drużyny t
+  obca(t, x, z, zapas = 0) { const b = Tryb.spots().base[1 - t]; return !!cur.strefy && Math.hypot(x - b[0], z - b[1]) < cur.strefy[1 - t] + zapas; },
+  omin(t, x, z) { if (!this.obca(t, x, z, 1.4)) return [x, z]; const b = Tryb.spots().base[1 - t], o = Tryb.spots().base[t], r = cur.strefy[1 - t] + 2.2; let u = x - b[0], v = z - b[1]; if (Math.hypot(u, v) < .5) { u = o[0] - b[0]; v = o[1] - b[1]; } const l = Math.hypot(u, v); return [b[0] + u / l * r, b[1] + v / l * r]; },
+  // odległość, po której strzał trafia w kopułę (z zewnątrz albo od środka)
+  bariera(o, d, max) {
+    if (!this.on || !cur.strefy) return Infinity; let best = Infinity; const B = Tryb.spots().base;
+    for (const t of [0, 1]) { const x = o.x - B[t][0], y = o.y - B[t][2], z = o.z - B[t][1], b = x * d.x + y * d.y + z * d.z, c = x * x + y * y + z * z - cur.strefy[t] ** 2, q = b * b - c; if (q <= 0) continue; const k = c > 0 ? -b - Math.sqrt(q) : -b + Math.sqrt(q); if (k > 0 && k < max && k < best) best = k; } return best;
+  },
+  pac(p) { const k = this.kopuly[+(Math.hypot(p.x - Tryb.spots().base[1][0], p.z - Tryb.spots().base[1][1]) < cur.strefy[1] + .5)]; k.blysk = 1; ring(p, '#ffffff', 1.6, .3); Snd.plastic(p); },
+  stop() { this.on = false; for (const k of this.kopuly) k.g.visible = false; for (const P of this.stacje) for (const q of P) q.g.visible = false; if (this.h) for (const s of this.h.soldiers) this.czysc(s); },
+  czysc(s) { if (s.niesie) this.pusc(s); if (s.niosacy) this.pusc(s.niosacy); s.lezy = s.czolga = s.wStrefie = false; s.awaria = 0; s.laduje = 0; s.lie = 0; s.odlozCd = 0; },
 
   // kratki, do których boty umieją dojść
   zasiegBotow() {
@@ -48,7 +71,7 @@ const Ratunek = {
   },
 
   padl(e) {
-    if (e.niesie) this.pusc(e); e.lezy = true; e.lezyT = 0; e.lie = 0; e.fall = 0; e.laduje = 0; e.ko = null; e.niosacy = null; e.hop = this.miejsce(e.p); if (e.hop) { e.hop0 = V3().copy(e.p); }
+    if (e.niesie) this.pusc(e); e.lezy = true; e.lezyT = 0; e.awaria = RATUNEK.awaria; e.czolga = false; e.bot.path = []; e.bot.repath = 0; e.lie = 0; e.fall = 0; e.laduje = 0; e.ko = null; e.niosacy = null; e.hop = this.miejsce(e.p); if (e.hop) { e.hop0 = V3().copy(e.p); }
     if (this.siec) { e.coc = Siec.wrap(e); e.m.g.visible = false; } this.licz();
   },
   podnies(s, o) {
@@ -64,10 +87,12 @@ const Ratunek = {
   step(dt, time) {
     const S = this.h.soldiers, B = Tryb.spots().base, me = this.h.me();
     for (const P of this.stacje) P.forEach((q, k) => { if (!q.g.visible) return; if (k) { q.ruch[0].rotation.y = time * 3; q.ruch[1].rotation.y = -time * 3; q.ruch[2].rotation.z = time * 1.5; } else q.ruch[0].scale.setScalar(1 + Math.sin(time * 5) * .1); });
+    this.kopuly.forEach(k => { k.blysk = Math.max(0, (k.blysk || 0) - dt * 4); k.m.material.opacity = .1 + Math.sin(time * 2) * .02 + k.blysk * .22; });
     for (const s of S) {
-      s.odlozCd = Math.max(0, (s.odlozCd || 0) - dt);
+      this.pilnuj(s, B); s.odlozCd = Math.max(0, (s.odlozCd || 0) - dt);
       if (s.lezy) {
-        s.lezyT += dt; if (s.hop && !s.niosacy) { const k = Math.min(1, s.lezyT / .9); s.p.lerpVectors(s.hop0, s.hop, k * k * (3 - 2 * k)); s.p.y += Math.sin(k * Math.PI) * 1.6; if (k >= 1) s.hop = null; }
+        s.lezyT += dt; if (!s.niosacy && !(s.laduje > 0)) { s.awaria = Math.max(0, s.awaria - dt); this.czolgaj(s, dt, B[s.team]); } else s.czolga = false;
+        if (s.hop && !s.niosacy) { const k = Math.min(1, s.lezyT / .9); s.p.lerpVectors(s.hop0, s.hop, k * k * (3 - 2 * k)); s.p.y += Math.sin(k * Math.PI) * 1.6; if (k >= 1) s.hop = null; }
         if (s.laduje > 0) { s.laduje -= dt; if ((s.iskra = (s.iskra || 0) - dt) <= 0) { s.iskra = .25; burst(V3(s.p.x, s.p.y + 1, s.p.z), this.siec ? RAINBOW : ['#41d95d', '#ffd23f', '#ffffff'], 6, 3, .13, .6, .2); this.siec ? Snd.tangle(s.p) : Snd.tone(300 + (RATUNEK.praca - s.laduje) * 260, 420 + (RATUNEK.praca - s.laduje) * 260, .16, 'triangle', .25, s.p); } if (s.laduje <= 0) { const by = s.ratownik; s.lezy = false; s.lie = 0; s.ratownik = null; this.h.wstan(s, by); } }
         continue;
       }
@@ -82,6 +107,24 @@ const Ratunek = {
     if (me.niesie && this.h.odklada()) { this.pusc(me); this.h.toast('Kolega odłożony'); }
     this.licz(); if (Math.min(...this.h.score) <= 0) Tryb.state = 'gotowe'; this.napisy(me, B[me.team]);
   },
+  // przeciwnika wypycha ze strefy, a swoich w niej chroni
+  pilnuj(s, B) {
+    const t = 1 - s.team, r = cur.strefy[t]; s.wStrefie = false; if (s.niosacy) return;
+    const x = s.p.x - B[t][0], z = s.p.z - B[t][1], d = Math.hypot(x, z) || .01; if (d < r + .4 && s.p.y > B[t][2] - 3 && s.p.y < B[t][2] + r + .3) { const ja = B[s.team], w0 = Math.hypot(ja[0] - B[t][0], ja[1] - B[t][1]), u = d > .1 ? x / d : (ja[0] - B[t][0]) / w0, v = d > .1 ? z / d : (ja[1] - B[t][1]) / w0; if (s.zip || s.swing) s.zip = s.swing = null; s.p.x += u * (r + .42 - d); s.p.z += v * (r + .42 - d); const w = s.v.x * u + s.v.z * v; if (w < 0) { s.v.x -= u * w; s.v.z -= v * w; } if (this.h.gracz(s) && !(this.uwaga > this.h.czas())) { this.uwaga = this.h.czas() + 4; this.h.toast('To strefa przeciwnika'); } }
+    if (s.alive && Math.hypot(s.p.x - B[s.team][0], s.p.y - B[s.team][2], s.p.z - B[s.team][1]) < cur.strefy[s.team]) { s.wStrefie = true; s.safe = Math.max(s.safe, .25); }
+  },
+  // czy pod punktem jest zwykłe podłoże (nie woda, lawa ani trampolina)
+  pewny(p) { const c = rayWorld(V3(p.x, p.y + .7, p.z), V3(0, -1, 0), 1.9); return !!c.col && !c.col.net && !c.col.bounce && depthAt(p.x, p.z) <= .4 && !(World.lava && World.lava(p.x, p.z) < 1.2); },
+  czolgaj(s, dt, b) {
+    s.czolga = false; if (s.hop || s.lezyT < 1.2) return;
+    if (Math.hypot(s.p.x - b[0], s.p.z - b[1]) < 2.4 && Math.abs(s.p.y - b[2]) < 2.5) { s.p.set(b[0], b[2] + .3, b[1]); s.lie = 0; s.fall = 0; s.laduje = RATUNEK.praca; s.ratownik = null; Snd.power(s.p); if (this.h.gracz(s)) this.h.toast('Udało się! ' + (this.siec ? 'Rozplątujemy!' : 'Ładujemy!')); return; }
+    if (s.awaria <= 0) return; const ja = this.h.gracz(s), y0 = s.yaw; s.wish.x = s.wish.z = 0;
+    if (ja) { this.h.gracz2(s, dt); s.yaw = y0; } else { if (cur.graph || this.h.soldiers.some(o => o.alive && o.team === s.team && !o.niesie && o.p.distanceTo(s.p) < 5)) return; this.h.idz(s, dt); }      // gdy kolega stoi obok, bot czeka na podniesienie
+    s.jump = s.low = s.sprint = s.ads = s.crouch = false; let l = Math.hypot(s.wish.x, s.wish.z);
+    if (l > .1) { const u = s.wish.x / l, v = s.wish.z / l, o = V3(s.p.x + u * .9, s.p.y, s.p.z + v * .9); if (!this.pewny(o)) { s.wish.x = s.wish.z = 0; l = 0; } else this.h.skrec(s, Math.atan2(-u, -v), dt); }
+    if (l > .1) { s.czolgF = (s.czolgF || 0) + dt * .85; s.szarp = .45 + 1.1 * Math.abs(Math.sin(s.czolgF * 6.283)) ** 1.5; if ((s.czolgD = (s.czolgD || 0) - dt) <= 0) { s.czolgD = .59; Snd.grab(s.p); } }
+    s.m.ry = s.yaw; s.fall = Math.max(s.fall, .98); s.czolga = !this.siec; const px = s.p.x, py = s.p.y, pz = s.p.z, stal = this.pewny(s.p); this.h.rusz(s, dt); if (stal && !this.pewny(s.p)) { s.p.set(px, py, pz); s.v.set(0, 0, 0); }      // z krawędzi nie spadnie
+  },
   // po ruchu wszystkich: niesiony leży przewieszony przez lewe ramię
   ustaw(dt, time, animuj) {
     for (const s of this.h.soldiers) {
@@ -95,7 +138,7 @@ const Ratunek = {
   napisy(me, b) {
     const S = this.h.soldiers, K = Tryb.marks, st = this.siec ? 'Rozplątywarka' : 'Ładowarka', kto = this.siec ? 'zaplątani' : 'bez baterii'; K.length = 0; Tryb.bar = null;
     if (me.niesie) { Tryb.text = 'Transportuj do ' + this.stacjaN + '! ' + me.niesie.name + ' na ramieniu (' + this.h.klawisz() + ' odkłada)'; K.push({ x: b[0], y: b[2] + 5.4, z: b[1], t: st, c: 'cel' }); }
-    else if (me.lezy) { const r = this.kto(me); Tryb.text = me.laduje > 0 ? this.siec ? 'Zaraz będziesz wolny!' : 'Bateria się ładuje!' : me.niosacy ? me.niosacy.name + ' niesie cię do ' + this.stacjaN : r ? r.name + ' biegnie po ciebie: ' + Math.round(r.p.distanceTo(me.p)) + ' m' : 'Czekaj na kolegów'; if (me.laduje > 0) Tryb.bar = [this.siec ? 'Rozplątywanie' : 'Ładowanie', 1 - me.laduje / RATUNEK.praca]; else if (r && !me.niosacy) K.push({ x: r.p.x, y: r.p.y + 2.6, z: r.p.z, t: 'Ratownik', c: 'cel' }); }
+    else if (me.lezy) { const r = this.kto(me); Tryb.text = me.laduje > 0 ? this.siec ? 'Zaraz będziesz wolny!' : 'Bateria się ładuje!' : me.niosacy ? me.niosacy.name + ' niesie cię do ' + this.stacjaN : r ? r.name + ' biegnie po ciebie: ' + Math.round(r.p.distanceTo(me.p)) + ' m' : 'Czekaj na kolegów'; if (me.laduje > 0) Tryb.bar = [this.siec ? 'Rozplątywanie' : 'Ładowanie', 1 - me.laduje / RATUNEK.praca]; else if (!me.niosacy) { if (r) K.push({ x: r.p.x, y: r.p.y + 2.6, z: r.p.z, t: 'Ratownik', c: 'cel' }); if (me.awaria > 0) { Tryb.bar = [this.siec ? 'Resztka sił' : 'Zasilanie awaryjne', me.awaria / RATUNEK.awaria]; K.push({ x: b[0], y: b[2] + 5.4, z: b[1], t: st, c: 'cel' }); } } }
     else { const n = S.filter(o => o.team === me.team && o.lezy && !o.niosacy && !(o.laduje > 0)).length; Tryb.text = n ? 'Podejdź do kolegi i zabierz go do ' + this.stacjaN : 'Zostańcie ostatnią drużyną na nogach!'; }
     if (!me.niesie) for (const o of S) if (o !== me && o.team === me.team && o.lezy && !(o.laduje > 0)) K.push({ x: o.p.x, y: o.p.y + 2.4, z: o.p.z, t: o.niosacy ? 'Niesiony' : 'Zabierz', c: o.niosacy ? 'cel' : 'pomoc' });
   },
@@ -109,7 +152,7 @@ const Ratunek = {
     if (best) return { x: best.p.x, y: best.p.y, z: best.p.z, r: .8, help: true };
     if (me.niesie && me.team === s.team && s.i % 2) return { x: me.p.x, y: me.p.y, z: me.p.z, r: 6 };      // osłania gracza, który kogoś niesie
     // gdy przeciwników zostało najwyżej dwóch, część drużyny ich szuka, żeby mecz się nie dłużył
-    if (this.stoi(1 - s.team) <= 2 && (s.i % 2 || this.stoi(s.team) < 3)) { let q = null, qd = 1e9; for (const o of this.h.soldiers) if (o.alive && o.team !== s.team) { const d = s.p.distanceTo(o.p); if (d < qd) { qd = d; q = o; } } if (q && qd > 14) return { x: q.p.x, y: q.p.y, z: q.p.z, r: 14 }; }
+    if (this.stoi(1 - s.team) <= 2 && (s.i % 2 || this.stoi(s.team) < 3)) { let q = null, qd = 1e9; for (const o of this.h.soldiers) if (o.alive && o.team !== s.team && !this.obca(s.team, o.p.x, o.p.z, 1)) { const d = s.p.distanceTo(o.p); if (d < qd) { qd = d; q = o; } } if (q && qd > 14) return { x: q.p.x, y: q.p.y, z: q.p.z, r: 14 }; }
     return null;
   },
 };

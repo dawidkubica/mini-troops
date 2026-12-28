@@ -232,10 +232,10 @@ function freeCell(x, z) {
     }
   return best;
 }
-function lineFree(ax, az, bx, bz) {
+function lineFree(ax, az, bx, bz, kara) {      // kara od 50 w górę oznacza strefę przeciwnika: tam skrótów nie ma
   const dry = wet[toJ(az) * NX + toI(ax)] === 1 && wet[toJ(bz) * NX + toI(bx)] === 1;
   const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / .8);
-  for (let k = 1; k < n; k++) { const q = toJ(lerp(az, bz, k / n)) * NX + toI(lerp(ax, bx, k / n)); if (grid[q] || (dry && wet[q] > 1)) return false; }
+  for (let k = 1; k < n; k++) { const q = toJ(lerp(az, bz, k / n)) * NX + toI(lerp(ax, bx, k / n)); if (grid[q] || (dry && wet[q] > 1) || (kara && kara[q] >= 50)) return false; }
   return true;
 }
 const gS = new Float32Array(NX * NZ), from = new Int32Array(NX * NZ);
@@ -269,6 +269,6 @@ function findPath(ax, az, bx, bz, kara) {
   const raw = []; for (let k = best; k >= 0; k = from[k]) raw.push({ x: cellX(k % NX), z: cellZ((k / NX) | 0) });
   raw.reverse();
   const out = [raw[0]]; let i = 0;
-  while (i < raw.length - 1) { let k = Math.min(raw.length - 1, i + (kara ? 6 : 14)); while (k > i + 1 && !lineFree(raw[i].x, raw[i].z, raw[k].x, raw[k].z)) k--; out.push(raw[k]); i = k; }
+  while (i < raw.length - 1) { let k = Math.min(raw.length - 1, i + (kara ? 6 : 14)); while (k > i + 1 && !lineFree(raw[i].x, raw[i].z, raw[k].x, raw[k].z, kara)) k--; out.push(raw[k]); i = k; }
   return out;
 }

@@ -34,7 +34,7 @@ Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inacz
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
 - `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu
 - `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
-- `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka (czasy na górze pliku)
+- `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka w strefach ochronnych, czołganie na zasilaniu awaryjnym (czasy na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
 - `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”

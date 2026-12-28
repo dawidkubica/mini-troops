@@ -1,21 +1,23 @@
 // Siódma mapa: baśniowe miasteczko z korytarzami.
 // Układ jak na klasycznej mapie z pustynnym miastem: na zachodzie jeden start, na wschodzie drugi,
-// na północy tunele i plac zamkowy, środkiem ulica z bramą, obok kładka z płotem, na południu długa uliczka z podwójnymi wrotami.
+// na północy tunele i plac zamkowy, na południu długa uliczka z podwójnymi wrotami. Środek nie jest prosty: dwa bloki domów trzeba obejść,
+// więc z jednego startu nigdy nie widać drugiego. Obok środka biegnie kładka z płotem.
 
 const BASN = { id: 'basn', name: 'Baśniowe miasto', opis: 'Bramy, tunele i kładka', light: .86,
   base: [[[-54, 1], [-51, 5], [-57, 5], [-50, -5], [-56, -5]], [[54, 0], [50, -5], [57, -5], [49, 5], [56, 5]]],
-  spawns: [[-55, 0], [54, 0], [-51, -35], [-50, 30], [-56, -20], [-21, -34], [20, -40], [42, -34], [36, 40], [55, 36], [-6, 33], [-28, -1], [28, 0], [56, -9]] };
+  spawns: [[-55, 5], [55, -6], [-51, -35], [-50, 30], [-56, -20], [-17, -33], [20, -40], [42, -34], [36, 40], [55, 36], [-6, 33], [-28, 9], [30, 0], [56, -9]] };
 
 // [x od, x do, z od, z do, wysokość | [oś, wysokość na początku, na końcu], dach]
 const BASN_POLA = [
   [-60, -44, -29, 13, 4], [-60, -42, -41, -29, 4],                                             // start zachodni
-  [-42, -30, -37, -29, 4, 1], [-30, -12, -41, -27, 4, 1], [-12, 8, -41, -35, 4, 1], [8, 14, -41, -35, ['x', 4, 2]],      // górny tunel
-  [-20, -12, -27, -13, ['z', 4, 0], 1], [-20, -12, -13, -7, 0, 1],                             // dolny tunel
+  [-42, -30, -35, -29, 4, 1], [-30, -12, -41, -27, 4, 1], [-12, 8, -41, -35, 4, 1], [8, 14, -41, -35, ['x', 4, 2]],      // górny tunel
+  [-20, -12, -27, -15, ['z', 4, 0], 1],                                                        // dolny tunel
   [14, 46, -45, -21, 2],                                                                       // plac zamkowy
-  [-44, -34, -5, 5, ['x', 4, 0]], [-34, 40, -7, 5, 0],                                         // środek
-  [-22, -16, 5, 13, 0], [-16, -4, 5, 13, ['x', 0, 4]], [-4, 24, 5, 13, 4], [16, 24, 13, 23, 4],      // kładka
+  [-44, -34, -5, 5, ['x', 4, 0]], [-34, -24, -7, 13, 0], [-34, -6, -15, -7, 0],                // zejście i obejście pierwszego bloku od północy
+  [-16, 12, -7, 5, 0], [6, 22, -15, -7, 0], [16, 40, -7, 5, 0],                                // rynek, przejście z bramą i ulica za drugim blokiem
+  [-24, -16, 5, 13, 0], [-16, -4, 5, 13, ['x', 0, 4]], [-4, 24, 5, 13, 4], [16, 24, 13, 23, 4],      // kładka
   [18, 50, 23, 45, 4], [50, 60, 29, 45, 4],                                                    // ogród różany
-  [-60, -42, 13, 23, ['z', 4, 2]], [-60, -38, 23, 41, 2], [-38, -24, 31, 39, 2, 1], [-24, 8, 27, 39, 2], [-24, -14, 39, 45, ['z', 2, 0]], [8, 18, 27, 39, ['x', 2, 4]],      // długa uliczka
+  [-60, -42, 13, 23, ['z', 4, 2]], [-60, -38, 23, 41, 2], [-38, -24, 31, 39, 2, 1], [-24, -4, 31, 39, 2], [-10, 8, 23, 31, 2], [-24, -14, 39, 45, ['z', 2, 0]], [8, 18, 23, 31, ['x', 2, 4]],      // długa uliczka
   [40, 60, -13, 13, 0], [52, 60, 13, 29, ['z', 0, 4]],                                         // start wschodni
   [24, 32, -21, -7, ['z', 2, 0]], [40, 46, -21, -13, ['z', 2, 0]],                             // wejścia na plac
 ];
@@ -31,7 +33,7 @@ function buildFairy(map) {
 
   // ---------- podłoga: bruk i kępy trawy przy murach ----------
   { const p = [], c = [], id = [], k = new THREE.Color(), dachem = (x, z) => { const n = wolne[Math.floor(z + 45) * X + Math.floor(x + 60)]; return n >= 0 && BASN_POLA[n][5]; };
-    for (let z = -45; z < 45; z++) for (let x = -60; x < 60; x++) { if (!ma(x, z)) continue; const b = p.length / 3, e = .01, brzeg = !ma(x + 2, z) || !ma(x - 2, z) || !ma(x, z + 2) || !ma(x, z - 2), q = Math.sin(x * .37 + z * .21) + Math.sin(z * .43 - x * .17) + (brzeg ? .9 : 0), tr = !dachem(x, z) && q > .95 && !(Math.abs(x) < 40 && Math.abs(z) < 5);
+    for (let z = -45; z < 45; z++) for (let x = -60; x < 60; x++) { if (!ma(x, z)) continue; const b = p.length / 3, e = .01, brzeg = !ma(x + 2, z) || !ma(x - 2, z) || !ma(x, z + 2) || !ma(x, z - 2), q = Math.sin(x * .37 + z * .21) + Math.sin(z * .43 - x * .17) + (brzeg ? .9 : 0), tr = !dachem(x, z) && q > .95 && !(Math.abs(x) < 40 && z > -13 && z < 3);
       for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) p.push(x + i, g(x + (i ? 1 - e : e), z + (j ? 1 - e : e)), z + j);
       if (tr) k.set(pickS(['#7ad35a', '#6bc94e', '#84da64'])); else k.set(dachem(x, z) ? pickS(['#c9b3d6', '#bfa8ce', '#d2bedd']) : pickS(['#f0dcc0', '#e8d0ae', '#f5e4cb', '#ecd2b8'])); for (let i = 0; i < 4; i++) c.push(k.r, k.g, k.b); id.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
     const G1 = new THREE.BufferGeometry(); G1.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G1.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); G1.setIndex(id); G1.computeVertexNormals(); const m = new THREE.Mesh(G1, M.matte); m.receiveShadow = true; root.add(m); }
@@ -77,8 +79,8 @@ function buildFairy(map) {
       P().add(G.box, '#b9783f', xf(a, y1, b, 0, yaw, 0, L, 4.3, .2)); for (const h of [-1.3, 1]) P().add(G.box, '#59627a', xf(a, y1 + h, b, 0, yaw, 0, L, .28, .28));
     }
   };
-  brama('x', 12, -7, 5, -3, 1, 'BRAMA ŚRODKOWA', '#d8568f'); brama('x', -38, 31, 39, 33, 39, 'DŁUGA', '#3f7fd0'); brama('x', -26, 31, 39, 31, 37, '', '#3f7fd0'); brama('z', -21, 24, 32, 26, 30, 'ZAMEK', '#7a55c0'); brama('z', -19, 40, 46, 40, 44, '', '#e0803a', 0);
-  brama('x', -44, -5, 5, -5, 5, 'ŚRODEK', '#2f9f8f', 0); brama('x', -44, -37, -29, -37, -29, 'TUNELE', '#7a55c0', 0); brama('z', 21, 16, 24, 16, 24, 'OGRÓD', '#d8568f', 0); brama('x', 6, -41, -35, -41, -35, '', '#2f9f8f', 0); brama('z', 15, 52, 60, 52, 60, 'OGRÓD', '#d8568f', 0);
+  brama('x', 13, -15, -7, -13, -9, 'BRAMA ŚRODKOWA', '#d8568f'); brama('x', -38, 31, 39, 33, 39, 'DŁUGA', '#3f7fd0'); brama('x', -26, 31, 39, 31, 37, '', '#3f7fd0'); brama('z', -21, 24, 32, 26, 30, 'ZAMEK', '#7a55c0'); brama('z', -19, 40, 46, 40, 44, '', '#e0803a', 0);
+  brama('x', -44, -5, 5, -5, 5, 'ŚRODEK', '#2f9f8f', 0); brama('x', -44, -35, -29, -35, -29, 'TUNELE', '#7a55c0', 0); brama('z', 21, 16, 24, 16, 24, 'OGRÓD', '#d8568f', 0); brama('x', 6, -41, -35, -41, -35, '', '#2f9f8f', 0); brama('z', 15, 52, 60, 52, 60, 'OGRÓD', '#d8568f', 0);
 
   // ---------- kładka z płotkiem ----------
   const plotek = (x0, z0, x1, z1, y0, y1, h, c) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / .5), a = -Math.atan2(z1 - z0, x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), y = lerp(y0, y1, t); P().add(rbox(.26, h, .14, .05), c, xf(x, y + h / 2, z, 0, a)); P().add(G.sphL, c, xf(x, y + h, z, 0, 0, 0, .15)); } for (const k of [.3, .75]) P().add(limb([x0, y0 + h * k, z0], [x1, y1 + h * k, z1], .07), c); };
@@ -87,15 +89,16 @@ function buildFairy(map) {
   // ---------- osłony: skrzynie, dynie, płoty, beczki ----------
   const drewno = mat({ roughness: .8, map: tex(128, 128, c => { c.fillStyle = '#d9a05a'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#a8703a'; c.lineWidth = 12; c.strokeRect(6, 6, 116, 116); c.beginPath(); c.moveTo(12, 116); c.lineTo(116, 12); c.stroke(); }) });
   const skrzynia = (x, z, s, y = g(x, z), yaw = 0) => { const m = new THREE.Mesh(blockGeo, drewno); m.scale.setScalar(s); m.position.set(x, y + s / 2, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; root.add(m); colBox(x, y + s / 2, z, s, s, s, yaw); };
-  for (const [x, z, s, dy, yaw] of [[3, 3.4, 2.4, 0, 0], [5.4, 3.6, 1.6, 0, .2], [24, -34, 2.6, 0, 0], [26.6, -34, 2.6, 0, 0], [25.3, -34, 2.2, 2.6, .3], [36, -27, 2.6, 0, .2], [15.3, -26, 2.4, 0, 0], [15.3, -23.5, 2.4, 0, 0], [31, 35, 2.6, 0, 0], [31, 32.4, 2.6, 0, 0], [31, 33.7, 2.2, 2.6, .4], [40, 27, 2.6, 0, .3], [22, 42, 2.4, 0, 0], [-31, 3.4, 2.2, 0, .1], [-27, -5.4, 2.2, 0, 0], [33, 3.2, 2.4, 0, 0], [46, -9, 2.4, 0, .2], [46, 9, 2.4, 0, -.2], [-47, -9, 2.2, 0, 0], [-46, 32, 2.4, 0, .2], [-14, 29, 2.4, 0, 0], [2, 37, 2.4, 0, .1], [-22, -30, 2.2, 0, 0], [-27, -38, 2.2, 0, .2]]) skrzynia(x, z, s, g(x, z) + dy, yaw);
+  for (const [x, z, s, dy, yaw] of [[-3, 3.6, 2.4, 0, 0], [-.6, 3.9, 1.6, 0, .2], [-10, -5.4, 2.2, 0, .1], [-31, -13.4, 2.2, 0, 0], [20.4, 3.4, 2.2, 0, 0], [24, -34, 2.6, 0, 0], [26.6, -34, 2.6, 0, 0], [25.3, -34, 2.2, 2.6, .3], [36, -27, 2.6, 0, .2], [15.3, -26, 2.4, 0, 0], [15.3, -23.5, 2.4, 0, 0], [31, 35, 2.6, 0, 0], [31, 32.4, 2.6, 0, 0], [31, 33.7, 2.2, 2.6, .4], [40, 27, 2.6, 0, .3], [22, 42, 2.4, 0, 0], [-32.6, 11.4, 2.2, 0, .1], [33, 3.2, 2.4, 0, 0], [46, -9, 2.4, 0, .2], [46, 9, 2.4, 0, -.2], [-47, -9, 2.2, 0, 0], [-46, 32, 2.4, 0, .2], [-16, 32.4, 2.4, 0, 0], [5.6, 29.6, 2.2, 0, .1], [-14, -28.4, 2.2, 0, 0], [-27, -38, 2.2, 0, .2]]) skrzynia(x, z, s, g(x, z) + dy, yaw);
+  span(-24.5, 3.5, -37, -20.5, 8.9, -31, '#ffd9b0', { geo: new THREE.BoxGeometry(4, 5.4, 6), ...mur }); F().add(G.box, '#8f7aa8', xf(-22.5, 4.4, -34, 0, 0, 0, 4.3, 1, 6.3));      // filar w tunelu zasłania długą prostą
   const beczka = (x, z, c) => { const y = g(x, z); P().add(new THREE.LatheGeometry([[0, 0], [.7, 0], [.9, .9], [.7, 1.8], [0, 1.8]].map(a => new THREE.Vector2(...a)), 16), c, xf(x, y, z)); for (const h of [.35, 1.45]) P().add(G.cyl, '#59627a', xf(x, y + h, z, 0, 0, 0, .84, .14, .84)); colCyl(x, y, z, .85, 1.8); };
-  for (const [x, z, c] of [[-41, 25, '#b9783f'], [-58, 39, '#c9524a'], [44.6, -43.4, '#3f7fd0'], [15.4, -43.6, '#b9783f'], [58.6, 11.6, '#2f9f8f'], [-13.2, -11, '#b9783f'], [48.6, 43.4, '#7a55c0'], [22.6, 14.4, '#b9783f'], [30.8, -10, '#c9524a']]) beczka(x, z, c);
+  for (const [x, z, c] of [[-41, 25, '#b9783f'], [-58, 39, '#c9524a'], [44.6, -43.4, '#3f7fd0'], [15.4, -43.6, '#b9783f'], [58.6, 11.6, '#2f9f8f'], [-7.2, -13.8, '#b9783f'], [48.6, 43.4, '#7a55c0'], [22.6, 14.4, '#b9783f'], [30.8, -10, '#c9524a']]) beczka(x, z, c);
   const plot = (x0, z0, x1, z1, c = W) => { const y = g((x0 + x1) / 2, (z0 + z1) / 2); plotek(x0, z0, x1, z1, y, y, 1.7, c); colBox((x0 + x1) / 2, y + .85, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) + .2, 1.7, .3, -Math.atan2(z1 - z0, x1 - x0)); };
-  plot(-56, -13, -50, -13); plot(-55, 25, -49, 25, '#ffb3d1'); plot(36, 38, 42, 38, '#ffb3d1'); plot(28, -40, 28, -44); plot(39, -33, 39, -38, '#bfe0ff'); plot(-6, 31, -6, 35.6, '#ffe08a'); plot(50, -3, 50, 3, '#bfe0ff'); plot(54, 33, 54, 38);
+  plot(-56, -13, -50, -13); plot(-55, 25, -49, 25, '#ffb3d1'); plot(36, 38, 42, 38, '#ffb3d1'); plot(28, -40, 28, -44); plot(39, -33, 39, -38, '#bfe0ff'); plot(-11, 35, -11, 38.8, '#ffe08a'); plot(50, -3, 50, 3, '#bfe0ff'); plot(54, 33, 54, 38);
   const dynia = (x, z, r) => { const y = g(x, z); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P().add(G.sph, i % 2 ? '#ff9a3c' : '#ff8a24', xf(x + Math.cos(a) * r * .42, y + r * .78, z + Math.sin(a) * r * .42, 0, 0, 0, r * .6, r * .8, r * .6)); } P().add(limb([x, y + r * 1.4, z], [x + .3 * r, y + r * 1.95, z], .2 * r, .12 * r), '#5fa845'); colCyl(x, y, z, r * .98, r * 1.45); };
-  dynia(-39.7, 39.3, 1.6); dynia(44, 40.5, 1.8); dynia(58, 31.5, 1.4); dynia(-58, -39, 1.5); dynia(-20, -2, 1.3);
+  dynia(-39.7, 39.3, 1.6); dynia(44, 40.5, 1.8); dynia(58, 31.5, 1.4); dynia(-58, -39, 1.5); dynia(4, -5, 1.3);
   // karoca z dyni na długiej uliczce
-  { const x = -1, z = 29.4, y = g(x, z), r = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P().add(G.sph, i % 2 ? '#ffb04a' : '#ff9a3c', xf(x + Math.cos(a) * r * .45, y + 2.7, z + Math.sin(a) * r * .4, 0, 0, 0, r * .62, r * .85, r * .58)); } P().add(rbox(1.3, 1.5, 3.5, .2), '#fff3c4', xf(x, y + 2.7, z)); for (const a of [-1.7, 1.7]) for (const b of [-1.5, 1.5]) { P().add(new THREE.TorusGeometry(.8, .13, 8, 20), '#ffd23f', xf(x + a, y + .9, z + b)); for (let i = 0; i < 4; i++) P().add(limb([x + a + Math.cos(i * .785) * .75, y + .9 + Math.sin(i * .785) * .75, z + b], [x + a - Math.cos(i * .785) * .75, y + .9 - Math.sin(i * .785) * .75, z + b], .05), '#ffd23f'); } P().add(G.sph, '#ffd23f', xf(x, y + 4.6, z, 0, 0, 0, .3)); colBox(x, y + 2.2, z, 4.6, 4.4, 3.2); }
+  { const x = -2, z = 25, y = g(x, z), r = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P().add(G.sph, i % 2 ? '#ffb04a' : '#ff9a3c', xf(x + Math.cos(a) * r * .45, y + 2.7, z + Math.sin(a) * r * .4, 0, 0, 0, r * .62, r * .85, r * .58)); } P().add(rbox(1.3, 1.5, 3.5, .2), '#fff3c4', xf(x, y + 2.7, z)); for (const a of [-1.7, 1.7]) for (const b of [-1.5, 1.5]) { P().add(new THREE.TorusGeometry(.8, .13, 8, 20), '#ffd23f', xf(x + a, y + .9, z + b)); for (let i = 0; i < 4; i++) P().add(limb([x + a + Math.cos(i * .785) * .75, y + .9 + Math.sin(i * .785) * .75, z + b], [x + a - Math.cos(i * .785) * .75, y + .9 - Math.sin(i * .785) * .75, z + b], .05), '#ffd23f'); } P().add(G.sph, '#ffd23f', xf(x, y + 4.6, z, 0, 0, 0, .3)); colBox(x, y + 2.2, z, 4.6, 4.4, 3.2); }
   // podest na placu zamkowym i tron
   span(31, 2, -45, 45, 2.55, -39, '#c79be8', { m: 'plastic', r: .15 }); P().add(rbox(2.4, 1.2, 1.8, .2), '#ffd23f', xf(38, 3.1, -43.4)); P().add(rbox(2.4, 3.6, .5, .2), '#ffd23f', xf(38, 4.2, -44.4)); P().add(rbox(1.7, .3, 1.4, .1), '#d8568f', xf(38, 3.8, -43.3)); for (const s of [-1, 0, 1]) P().add(G.sph, s ? '#5fd0f0' : '#ff5a8f', xf(38 + s * .9, 6.1, -44.4, 0, 0, 0, .28)); colBox(38, 3.8, -43.8, 2.4, 2.6, 2);
   // studnia i fontanna na startach
@@ -107,12 +110,12 @@ function buildFairy(map) {
   grzyb(-19, 42.6, 1.5, '#ff5a5f'); grzyb(-57.5, -26, 1.5, '#8f6bff'); grzyb(20.5, 25, 1.4, '#ff6fb5'); grzyb(43.4, -31, 1.5, '#ff9f1c'); grzyb(-19.6, 10.6, 1.4, '#3a9bff');
   // chorągiewki nad uliczkami
   const sznur = (a, b) => { const A = V3(...a), B = V3(...b), n = Math.round(A.distanceTo(B) / 1.1); let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = A.clone().lerp(B, t); q.y -= Math.sin(t * Math.PI) * 1.2; const e = [q.x, q.y, q.z]; P().add(limb(p, e, .035), W); if (i < n) P().add(new THREE.ConeGeometry(.34, .8, 3), RAINBOW[i % 8], xf(q.x, q.y - .42, q.z, Math.PI, Math.atan2(b[0] - a[0], b[2] - a[2]), 0, 1, 1, .2)); p = e; } };
-  for (const [a, b] of [[[-26, 8.5, -7], [-22, 8.5, 5]], [[-4, 9, -7], [0, 9.3, 13]], [[26, 8.5, -7], [30, 8.5, 5]], [[-18, 9, 27], [-14, 9, 39]], [[2, 9, 39], [6, 9, 27]], [[-60, 10, -8], [-44, 10, -12]], [[40, 8.5, -13], [60, 8.5, -6]], [[14, 9.5, -28], [30, 9.5, -45]], [[20, 10, 23], [34, 10.4, 45]]]) sznur(a, b);
+  for (const [a, b] of [[[-34, 8.5, -2], [-24, 8.5, 3]], [[-22, 8.5, -15], [-19, 8.5, -7]], [[-4, 9, -7], [0, 9.3, 13]], [[26, 8.5, -7], [30, 8.5, 5]], [[-18, 9, 31], [-14, 9, 39]], [[1, 9, 31], [5, 9, 23]], [[-60, 10, -8], [-44, 10, -12]], [[40, 8.5, -13], [60, 8.5, -6]], [[14, 9.5, -28], [30, 9.5, -45]], [[20, 10, 23], [34, 10.4, 45]]]) sznur(a, b);
 
   // ---------- latarnie ----------
   const latarnia = (x, z, dx, dz) => { const y = g(x + dx, z + dz) + 4.3; P().add(limb([x, y + .5, z], [x + dx * .9, y + .75, z + dz * .9], .08), '#59627a'); P().add(G.cone, '#59627a', xf(x + dx * .9, y + .55, z + dz * .9, 0, 0, 0, .5, .45, .5)); Swiatla.dodaj({ x: x + dx * .9, y, z: z + dz * .9, skala: .34, r: .75, noc: 24, zas: 34 }); };
-  for (const [x, z, a, b] of [[-60, -20, 1, 0], [-44, 9, -1, 0], [-60, 18, 1, 0], [-38, 28, -1, 0], [-26, -7, 0, 1], [-6, -7, 0, 1], [22, -7, 0, 1], [8, 13, 0, -1], [18, 45, 0, -1], [50, 24, -1, 0], [34, 45, 0, -1], [60, 0, -1, 0], [60, 24, -1, 0], [14, -31, 1, 0], [46, -40, -1, 0], [-10, 27, 0, 1], [10, 39, 0, -1]]) latarnia(x, z, a, b);
-  for (const [x, z, c] of [[-36, -33, '#8f6bff'], [-25, -34, '#d8568f'], [-16, -34, '#3f7fd0'], [-7, -38, '#2f9f8f'], [3, -38, '#e0803a'], [-16, -20, '#8f6bff'], [-16, -10, '#d8568f'], [-31, 35, '#3f7fd0']]) { const y = g(x, z); Swiatla.wisi(x, y + 3.5, z, y + 4.7 + (z === -20 ? .4 : 0), .24, c, { noc: 9, dzien: 5, zas: 20, ciemno: .75, zasC: 9, blisko: 60, r: .6 }); }
+  for (const [x, z, a, b] of [[-60, -20, 1, 0], [-44, 9, -1, 0], [-60, 18, 1, 0], [-38, 28, -1, 0], [-28, -15, 0, 1], [-24, 1, -1, 0], [0, -7, 0, 1], [9, -15, 0, 1], [30, 5, 0, -1], [8, 13, 0, -1], [18, 45, 0, -1], [50, 24, -1, 0], [34, 45, 0, -1], [60, 0, -1, 0], [60, 24, -1, 0], [14, -31, 1, 0], [46, -40, -1, 0], [-16, 31, 0, 1], [4, 31, 0, -1]]) latarnia(x, z, a, b);
+  for (const [x, z, c] of [[-36, -33, '#8f6bff'], [-27, -31, '#d8568f'], [-16, -34, '#3f7fd0'], [-7, -38, '#2f9f8f'], [3, -38, '#e0803a'], [-16, -20, '#8f6bff'], [-31, 35, '#3f7fd0']]) { const y = g(x, z); Swiatla.wisi(x, y + 3.5, z, y + 4.7 + (z === -20 ? .4 : 0), .24, c, { noc: 9, dzien: 5, zas: 20, ciemno: .75, zasC: 9, blisko: 60, r: .6 }); }
   // wajcha dnia i nocy
   { const x = 37, z = -6.4, y = 0; solid(x, y, z, 1.8, 2.6, 1, '#8f6bff', { m: 'plastic', lightSwitch: true }); P().add(rbox(1.3, 1.5, .1, .04), W, xf(x, 1.5, z + .52)); P().add(G.cyl, '#ffd23f', xf(x - .3, 1.8, z + .58, N, 0, 0, .26, .06, .26)); P().add(G.sphL, '#3d4a9a', xf(x + .3, 1.8, z + .58, 0, 0, 0, .24, .24, .06)); switchKnob = new THREE.Mesh(rbox(.2, .8, .2, .06), mat({ color: '#ff5a5f', roughness: .3 })); switchKnob.position.set(x, 1.3, z + .7); root.add(switchKnob); }
 
@@ -132,13 +135,13 @@ function buildFairy(map) {
   RAINBOW.slice(0, 7).forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(112 - i * 3, 1.6, 8, 60, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .42, depthWrite: false })); m.position.set(30, -8, -175); root.add(m); });
 
   // ---------- piłki, skrzynki do przewracania, premie ----------
-  const pas = ['#ff5a5f', '#ffffff', '#3a9bff', '#ffffff', '#ffd23f', '#ffffff']; for (const [x, z, r] of [[-30, -2, 1], [30, 38, 1.1], [44, 3, 1], [-50, -24, 1.1], [30, -30, 1], [-10, 36, .9]]) ball(x, g(x, z) + r, z, r, pas);
+  const pas = ['#ff5a5f', '#ffffff', '#3a9bff', '#ffffff', '#ffd23f', '#ffffff']; for (const [x, z, r] of [[-28, 6, 1], [30, 38, 1.1], [44, 3, 1], [-50, -24, 1.1], [30, -30, 1], [-10, 36, .9]]) ball(x, g(x, z) + r, z, r, pas);
   for (const [x, z] of [[-38, -31.4], [8, 9.4], [57, 41], [-52, 36]]) { block(x, g(x, z), z, 1.6, .2, x & 7).mesh.material = drewno; }
   const pw = (type, x, z, y = g(x, z)) => powerups.push(makePower(type, x, y, z));
-  pw('bateria', -51, -38); pw('bateria', -57, 33); pw('bateria', -2, -1); pw('bateria', 28, -14); pw('bateria', 56, 21); pw('bateria', 20, 18); pw('bateria', 5, 33); pw('bateria', -21, -37);
-  pw('gwiazda', -17, 43.2); pw('gwiazda', 34, -42, 2.55); pw('gwiazda', 11, 8.6); pw('gwiazda', -16, -17); pw('gwiazda', 48, 25, g(48, 25) + 11.4);
-  map.spots = { base: [[-53, 0, 4], [53, 0, 0]], oven: [[20, -30, 2, -.3], [-1, 34, 2, 3.11]] };
-  map.perches = [{ a: [21, -34], t: [24, 4.6, -34] }, { a: [35, -24], t: [36, 4.6, -27] }, { a: [3, 0], t: [3, 2.4, 3.4] }, { a: [33, 30], t: [31, 6.6, 32.4] }, { a: [-13, 32], t: [-14, 4.4, 29] }, { a: [45, -6], t: [46, 2.4, -9] }, { a: [-45, 36], t: [-46, 4.4, 32] }];
-  map.lubiane = [[-28, 0], [0, -4], [20, -1], [9, 9], [20, 18], [-24, -34], [-2, -38], [-16, -10], [20, -31], [32, -30], [43, -40], [28, -12], [43, -17], [-31, 35], [-12, 33], [12, 33], [27, 30], [40, 34], [55, 24], [-50, 30], [-51, -34], [-19, 41]];
+  pw('bateria', -51, -38); pw('bateria', -57, 33); pw('bateria', -2, -1); pw('bateria', 28, -14); pw('bateria', 56, 21); pw('bateria', 20, 18); pw('bateria', 5, 26); pw('bateria', -21, -37);
+  pw('gwiazda', -17, 43.2); pw('gwiazda', 34, -42, 2.55); pw('gwiazda', 11, 8.6); pw('gwiazda', -16, -18); pw('gwiazda', 48, 25, g(48, 25) + 11.4);
+  map.spots = { base: [[-54, 0, 4], [54, 0, 0]], oven: [[20, -30, 2, -.3], [-7, 35, 2, 3.11]] };
+  map.perches = [{ a: [21, -34], t: [24, 4.6, -34] }, { a: [35, -24], t: [36, 4.6, -27] }, { a: [-3, 0], t: [-3, 2.4, 3.6] }, { a: [33, 30], t: [31, 6.6, 32.4] }, { a: [-17, 36], t: [-16, 4.4, 32.4] }, { a: [45, -6], t: [46, 2.4, -9] }, { a: [-45, 36], t: [-46, 4.4, 32] }];
+  map.lubiane = [[-28, 0], [0, -3], [20, -1], [-22, -11], [10, -11], [-29, 9], [9, 9], [20, 18], [-27, -33], [-2, -38], [20, -31], [32, -30], [43, -40], [28, -12], [43, -17], [-31, 35], [-12, 33], [2, 29], [12, 27], [27, 30], [40, 34], [55, 24], [-50, 30], [-51, -34], [-19, 41]];
   map.upd = (dt, t) => { for (const f of upd) f(dt, t); };
 }

@@ -50,7 +50,7 @@ const Slady = {
   },
   kary(s) {
     const b = s.bot, P = b.plamy, K = b.kara, W = this.wpadki[s.team];
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const u = i / NX * 5.99, v = j / NZ * 4.99, a = u | 0, c = v | 0, f = u - a, g = v - c, q = c * 7 + a; let k = lerp(lerp(P[q], P[q + 1], f), lerp(P[q + 7], P[q + 8], f), g); const x = cellX(i), z = cellZ(j); for (const w of W) { const d = (w.x - x) ** 2 + (w.z - z) ** 2; if (d < 64) k += (1 - d / 64) * 2; } K[j * NX + i] = k; }
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const u = i / NX * 5.99, v = j / NZ * 4.99, a = u | 0, c = v | 0, f = u - a, g = v - c, q = c * 7 + a; let k = lerp(lerp(P[q], P[q + 1], f), lerp(P[q + 7], P[q + 8], f), g); const x = cellX(i), z = cellZ(j); for (const w of W) { const d = (w.x - x) ** 2 + (w.z - z) ** 2; if (d < 64) k += (1 - d / 64) * 2; } K[j * NX + i] = k + (Tryb.ratuje && Ratunek.obca(s.team, x, z, 1.3) ? 80 : 0); }
   },
   droga(s, x, z) { const b = s.bot; if (!b.plamy) this.gusta(s); return findPath(s.p.x, s.p.z, x, z, b.kara); },
   // cel w okolicy przeciwnika, ale z tej strony, z której dawno nikt nie szedł

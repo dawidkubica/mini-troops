@@ -107,7 +107,7 @@ const Siec = {
         if (best) { _v.set(best.p.x - q.p.x, best.p.y + 1 - q.p.y, best.p.z - q.p.z).normalize().multiplyScalar(w.speed); q.v.lerp(_v, Math.min(1, dt * w.homing)); }
       }
       q.v.y -= w.grav * dt; prev.copy(q.p); const from = prev.clone(), sp = q.v.length(), len = sp * dt, dir = q.v.clone().multiplyScalar(1 / (sp || 1)), r = w.r + (w.grow ? Math.min(w.grow, q.d / w.max * w.grow * 1.6) : 0);
-      const c = rayWorld(from, dir, len), to = from.clone().addScaledVector(dir, c.t), h = this.touch(q, from, to, r); q.d += c.t; let stop = false;
+      const c = rayWorld(from, dir, len), bar = Ratunek.bariera(from, dir, c.t); if (bar < c.t) { c.t = bar; c.col = null; Ratunek.pac(from.clone().addScaledVector(dir, bar)); } const to = from.clone().addScaledVector(dir, c.t), h = this.touch(q, from, to, r); q.d += c.t; let stop = bar <= c.t;
       if (h) {
         const at = from.clone().lerp(to, h.k); q.hit.push(h.e); const got = H.damage(h.e, w.dmg, q.s, false, at); if (got && h.e.alive && w.slow) h.e.slowT = Math.max(h.e.slowT || 0, w.slow);
         if (w.many) q.p.copy(at); else { q.on = false; m.visible = false; continue; }

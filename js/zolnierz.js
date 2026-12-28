@@ -44,6 +44,8 @@ function makeSoldier(team, name) {
   const arms = mk(aim, q => {
     for (const [a, b, h] of [[[.35, 0, 0], [.43, -.27, -.12], [.15, -.2, -.36]], [[-.35, 0, 0], [-.35, -.26, -.28], [-.02, -.17, -.62]]]) { q.add(limb(a, b, .125, .1), c); q.add(G.sphL, c, xf(...b, 0, 0, 0, .105)); q.add(limb(b, h, .1, .085), c); q.add(G.sphL, l, xf(...h, 0, 0, 0, .105)); }
   });
+  // osobne ręce do czołgania
+  const czolg = [-1, 1].map(s => { const r = new THREE.Group(); r.position.set(s * .36, .52, 0); up.add(r); mk(r, q => { q.add(limb([0, 0, 0], [s * .06, .3, -.06], .125, .1), c); q.add(G.sphL, c, xf(s * .06, .3, -.06, 0, 0, 0, .105)); q.add(limb([s * .06, .3, -.06], [s * .02, .6, -.12], .1, .085), c); q.add(G.sphL, l, xf(s * .02, .62, -.12, 0, 0, 0, .11)); }); r.visible = false; return r; });
   const guns = {}; for (const w of [...LASERY, ...SIECI]) { const m = gunModel(w.id, t); m.mesh.position.set(.1, -.08, -.42); m.mesh.visible = false; aim.add(m.mesh); guns[w.id] = m; }
   const muzzle = new THREE.Object3D(); aim.add(muzzle);
   const flash = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: t.laser, transparent: true, opacity: .85 })); flash.visible = false; muzzle.add(flash);
@@ -67,7 +69,7 @@ function makeSoldier(team, name) {
   const bubble = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: .3, depthWrite: false })); bubble.position.y = .95; bubble.scale.set(1, 1.2, 1); bubble.visible = false; g.add(bubble);
   const wraps = Siec.wraps(g, 1 - team);
   scene.add(g);
-  return { g, wraps, bubble, hook, chute, up, head, aim, arms, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
+  return { g, wraps, bubble, hook, chute, up, head, aim, arms, czolg, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
 }
 
 function setGun(s, i) {
@@ -77,7 +79,7 @@ function setGun(s, i) {
 
 const angleOf = a => Math.atan2(Math.sin(a), Math.cos(a));
 function animate(s, dt, time) {
-  const m = s.m; m.g.position.copy(s.p); m.hook.visible = !!s.zip && s.alive;
+  const m = s.m; m.g.position.copy(s.p); { const cz = !!s.czolga && !s.alive; if (m.czolg[0].visible !== cz) { m.czolg[0].visible = m.czolg[1].visible = cz; m.arms.visible = !cz; m.guns[BRONIE[s.w].id].visible = !cz; } } m.hook.visible = !!s.zip && s.alive;
   const ck = m.ck = clamp((m.ck || 0) + (s.chute && s.alive ? 4.5 : -7) * dt, 0, 1); m.chute.visible = ck > 0 && s.alive; if (ck) { const w = ck * (2 - ck) * (1 + Math.sin(ck * Math.PI) * .12); m.chute.scale.set(w, .4 + .6 * ck, w); m.chute.rotation.set(Math.sin(time * 1.7 + s.i) * .07, 0, Math.sin(time * 2.1 + s.i * 2) * .07); }
   m.tag.material.opacity = s.flip || s.roll > 0 ? 0 : 1;
   m.flash.visible = s.flashT > 0; if (s.flashT > 0) { s.flashT -= dt; m.flash.scale.setScalar(.1 + Math.random() * .12); }
@@ -91,9 +93,14 @@ function animate(s, dt, time) {
     s.fall = Math.min(1, s.fall + dt * 1.9); const on = (time * 2.2 + m.ph) % 1 < .5, c = s.carried || 0, L = -s.lie / (Math.PI / 2), sw = Math.sin(time * 5 + m.ph) * .16 * c, e = Math.min(1, dt * 9);
     m.siren.emissiveIntensity = on ? 5 : .1; m.glow.visible = on; if (s.hitT <= 0) { m.lamp.emissiveIntensity = .04; m.body.emissiveIntensity = 0; }
     m.g.rotation.set(0, m.ry, 0); m.g.rotateX(s.lie); m.g.position.y += .27 * Math.max(0, L) * (1 - c);
+    s.czS = s.niosacy || !s.lezy ? 0 : s.czolga ? Math.min(1, (s.czS || 0) + dt * 3) : s.czS || 0; if (s.czS) { m.g.position.x += Math.sin(m.ry) * .95 * s.czS; m.g.position.z += Math.cos(m.ry) * .95 * s.czS; }      // przy czołganiu punkt postaci jest pod głową, więc głowa nie wchodzi w ściany
     const pose = (o, x) => { o.rotation.x += (x - o.rotation.x) * e; }; pose(m.L.hip, .12 + c * .25 + sw); pose(m.R.hip, -.1 + c * .1 - sw); pose(m.L.knee, -.2 - c * .5); pose(m.R.knee, -.45 - c * .2); m.L.hip.rotation.y = m.R.hip.rotation.y = 0;
     if (s.niosacy) { m.g.position.y -= .27; const w = Math.sin(time * 6 + m.ph) * .1; m.up.position.y = m.L.hip.position.y = m.R.hip.position.y = .86; pose(m.up, -.95 + w); pose(m.L.hip, 1 + w); pose(m.R.hip, .85 - w); pose(m.L.knee, -.3); pose(m.R.knee, -.45); pose(m.aim, -.9); pose(m.head, -.2); s.crouchK = s.slideK = 0; return; }
-    m.up.position.y = m.L.hip.position.y = m.R.hip.position.y = .86; pose(m.up, 0); pose(m.aim, c * -.9 + sw); pose(m.head, -.25 * L); s.crouchK = s.slideK = 0; return;
+    if (s.czolga) {      // zasilanie awaryjne: ciągnie się na samych rękach, nogi suną bezwładnie
+      const f = s.czolgF || 0, R = k => { const u = ((f + k) % 1 + 1) % 1; return u < .55 ? lerp(-.15, -1.75, u / .55) : lerp(-1.75, -.15, (u - .55) / .45); }; m.czolg[0].rotation.x = R(0); m.czolg[1].rotation.x = R(.5); m.czolg[0].position.z = .1 * Math.max(0, Math.sin(f * 6.283 + 3.6)); m.czolg[1].position.z = .1 * Math.max(0, Math.sin(f * 6.283 + .5));
+      const w = Math.sin(f * 6.283); m.g.rotateZ(w * .07); m.up.rotation.y = w * .12; m.up.position.y = m.L.hip.position.y = m.R.hip.position.y = .86; pose(m.up, .12); pose(m.head, .55); pose(m.L.hip, w * .06); pose(m.R.hip, -w * .06); pose(m.L.knee, -.08); pose(m.R.knee, -.12); s.crouchK = s.slideK = 0; return;
+    }
+    m.up.rotation.y = 0; m.up.position.y = m.L.hip.position.y = m.R.hip.position.y = .86; pose(m.up, 0); pose(m.aim, c * -.9 + sw); pose(m.head, -.25 * L); s.crouchK = s.slideK = 0; return;
   }
   m.siren.emissiveIntensity = 0; m.glow.visible = false;
   m.ry = s.yaw; m.g.rotation.set(0, s.yaw, 0);
