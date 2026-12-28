@@ -23,10 +23,10 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
-// Muzyka zapisuje się przy pierwszym odtworzeniu i zostaje między wersjami; podmieniony plik pobierze się na nowo.
+// Muzyka zapisuje się przy pierwszym odtworzeniu i zostaje między wersjami; podmieniony plik (o innym rozmiarze) pobierze się na nowo.
 async function sprawdzMuzyke() {
   const c = await caches.open(MUZYKA);
-  for (const k of await c.keys()) { const r = await fetch(k.url, { method: 'HEAD', cache: 'no-store' }).catch(() => null); if (r && (!r.ok || r.headers.get('etag') !== (await c.match(k)).headers.get('etag'))) await c.delete(k); }
+  for (const k of await c.keys()) { const r = await fetch(k.url, { method: 'HEAD', cache: 'no-store' }).catch(() => null); if (r && (!r.ok || +r.headers.get('content-length') !== (await (await c.match(k)).blob()).size)) await c.delete(k); }
 }
 async function muzyka(e, u) {
   const c = await caches.open(MUZYKA); let r = await c.match(u.pathname);
