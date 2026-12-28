@@ -32,7 +32,7 @@ function spawn(s, first, at) {
   if (at) Dron.leave(s); else Dron.stop(s); s.slide = s.want = 0; s.crouch = s.low = false;
   if (s.m) { s.m.g.visible = true; s.coc = null; Siec.unwrap(s); s.tied = false; s.shield = 0; s.smoke = SPRZET.dym.ile; s.slowT = 0; Tryb.lose(s); }
   const q = first ? cur.base[s.team][s.i] : at ? [at.x, at.z] : pickSpawn(s); if (first) s.lastSpawn = null; s.p.set(q[0] + rnd(-.6, .6), .02, q[1] + rnd(-.6, .6)); s.v.set(0, 0, 0);
-  s.p.y = (q[2] ?? Math.max(0, groundY(s.p.x, s.p.z))) + .02; if (at) s.p.copy(at); s.oy = s.topY = s.p.y; s.ax = s.p.x; s.az = s.p.z; s.zip = s.swing = s.flip = null; s.chute = s.zwiniety = false; s.roll = s.unA = 0; s.rcd = 0; s.yaw = Math.atan2(s.p.x, s.p.z); s.pitch = 0; s.hp = HP; s.alive = true; s.fall = 0; s.safe = MECZ.ochrona; s.star = 0; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; s.cd = 0; s.ground = null; s.wall = null; s.climbing = false; s.hitT = 0;
+  s.p.y = (q[2] ?? Math.max(0, groundY(s.p.x, s.p.z))) + .02; if (at) s.p.copy(at); s.oy = s.topY = s.p.y; s.ax = s.p.x; s.az = s.p.z; s.zip = s.swing = s.flip = null; s.chute = false; s.roll = s.unA = 0; s.rcd = 0; s.yaw = Math.atan2(s.p.x, s.p.z); s.pitch = 0; s.hp = HP; s.alive = true; s.fall = 0; s.safe = MECZ.ochrona; s.star = 0; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; s.cd = 0; s.ground = null; s.wall = null; s.climbing = false; s.hitT = 0;
   Object.assign(s.bot, { target: null, path: [], pi: 0, goal: null, perch: null, last: null, repath: 0, edge: null, lost: false, gn: -1, dive: -1, hide: null, kr: null, zm: false, plamy: null, gust: null }); if (at && !isPlayer(s)) setGun(s, s.baseW);
   if (at) s.yaw = s.m.ry; if (s === me && state !== 'menu') { if (at) s.yaw = look.yaw; else { look.yaw = s.yaw; look.pitch = 0; } }
 }
@@ -70,7 +70,7 @@ function grab(s) {
   for (const o of cur.swings) if (Math.hypot(o.ex - s.p.x, o.ey - s.p.y - 1.4, o.ez - s.p.z) < 1.7 && (!s.ground || wl > .2)) { s.swing = o; s.flip = null; s.roll = 0; s.climbing = false; Snd.grab(s.p); if (isPlayer(s)) toast('Spacja: puść linę'); return; }
 }
 function ride(s, dt) {
-  s.chute = s.zwiniety = false;
+  s.chute = false;
   const free = s.jump && !s.jumped; if (!s.jump) s.jumped = false; let off = false, long = false; s.wasGround = false; s.ground = s.wall = null; s.canClimb = false; s.h = 1.8; s.slide = 0; s.crouch = false;
   if (s.zip) { const q = s.zip, z = q.z; q.v = Math.min(17, q.v + 14 * dt); q.u += q.v * dt; if ((q.n -= dt) <= 0) { q.n = .13; Snd.zip(s.p); } off = q.u >= z.L || free; const u = Math.min(q.u, z.L); s.p.set(z.a.x + z.d.x * u, z.a.y + z.d.y * u - 2.3, z.a.z + z.d.z * u); s.v.copy(z.d).multiplyScalar(free ? q.v : 7); if (off) { s.zip = null; if (free) s.v.y = 9; else { s.v.y = 1; long = true; } } }
   else { const o = s.swing, k = o.om * o.L; s.p.set(o.ex, o.ey - 1.6, o.ez); s.v.set(o.ux * k * Math.cos(o.th), k * Math.sin(o.th), o.uz * k * Math.cos(o.th)); if (free) { off = true; s.swing = null; const g = Math.sign(o.th) || 1, a = Math.max(6.5, Math.abs(k)); s.v.set(o.ux * g * a, 9, o.uz * g * a); } }
@@ -92,16 +92,18 @@ function slideStep(s, dt, wl) {
   }
   if (s.slide <= 0 && s.crouch) s.crouch = !!rayWorld(tmp2.set(s.p.x, s.p.y + .6, s.p.z), Dron.UP, 1.25).col;   // pod niskim blatem zostaje schylony
 }
-// spadochron: sam otwiera się przy spadaniu z wysoka, a gracz może go też otworzyć (i zwinąć) skokiem w powietrzu
-const SPADOCHRON = { opada: 4.6, sam: 7, reczny: 1.4 };
+// spadochron: otwiera go i zwija szybkie podwójne naciśnięcie skoku, ale tylko wysoko nad ziemią
+// opada: prędkość opadania   wysoko: ile metrów musi być pod nogami   szybko: najdłuższa przerwa między naciśnięciami w sekundach
+const SPADOCHRON = { opada: 4.6, wysoko: 6, szybko: .35 };
 const podNogami = s => Math.min(rayWorld(tmp.set(s.p.x, s.p.y + .5, s.p.z), DOL, 60, true).t - .5, s.p.y - (depthAt(s.p.x, s.p.z) > .1 ? World.level ?? -.12 : groundY(s.p.x, s.p.z)));
 const DOL = V3(0, -1, 0);
 function spadochron(s, on) { if (!!s.chute === on) return; s.chute = on; if (on) { s.flip = null; s.unA = 0; Snd.spadochron(s.p); if (isPlayer(s)) toast('Spadochron!'); } else Snd.whoosh(s.p); }
 function spadaj(s, dt) {
+  const klik = s.jump && !s.jumpP; s.jumpP = s.jump; s.klikT = (s.klikT ?? 9) + dt; const dwa = klik && s.klikT <= SPADOCHRON.szybko; if (klik) s.klikT = dwa ? 9 : 0;
   if (s.ground || s.climbing || s.swim || s.tied) { if (s.chute) spadochron(s, false); return; }
-  if (isPlayer(s) && s.jump && !s.jumped && !s.canClimb && (s.chute || podNogami(s) > SPADOCHRON.reczny)) { s.jumped = true; s.zwiniety = !!s.chute; spadochron(s, !s.chute); }
-  // w małpim gaju na dole jest trampolina, więc tam nic nie otwiera się samo
-  else if (!s.chute && !s.zwiniety && !cur.graph && s.v.y < -7 && podNogami(s) > SPADOCHRON.sam) spadochron(s, true);
+  if (isPlayer(s)) { if (dwa && !s.canClimb && (s.chute || podNogami(s) >= SPADOCHRON.wysoko)) { s.jumped = true; spadochron(s, !s.chute); } }
+  // boty otwierają go tylko przy długim spadaniu; w małpim gaju wcale, bo na dole jest trampolina
+  else if (!s.chute && !cur.graph && s.v.y < -7 && podNogami(s) >= SPADOCHRON.wysoko) spadochron(s, true);
   if (s.chute && s.v.y < -SPADOCHRON.opada) { s.v.y += 28 * dt; s.v.y += (-SPADOCHRON.opada - s.v.y) * Math.min(1, dt * 7); }
 }
 function move(s, dt) {
@@ -136,7 +138,7 @@ function move(s, dt) {
   const g = s.ground;
   if (g) {
     if (!s.wasGround && vy < -9) { Snd.land(s.p); if (vy < -16) burst(s.p, ['#ffffff', '#e8dcc0'], 7, 3, .12, .5); }
-    if (g.net || g.bounce) { if (s.chute) spadochron(s, false); s.zwiniety = false; }
+    if ((g.net || g.bounce) && s.chute) spadochron(s, false);
     // wielka trampolina: odbija wyżej niż wysokość, z której się spadło
     if (g.net) { const H = vy * vy / 56; s.v.y = Math.sqrt(56 * Math.min(35, H * 1.15 + 4)); s.ground = null; s.jumped = true; Snd.boing(s.p); ripple(s.p.x, s.p.z); burst(s.p, RAINBOW, 12, 5, .2, .9, .3); s.roll = 0; trick(s, s.v.y); }
     else if (g.bounce) { s.v.y = g.bounce; s.ground = null; g.sq = 1; s.jumped = true; Snd.boing(s.p); s.roll = 0; trick(s, g.bounce); }
@@ -146,7 +148,7 @@ function move(s, dt) {
     const v = Math.hypot(s.v.x, s.v.z); if (v > 2) { s.stepT -= dt * v; if (s.stepT <= 0) { s.stepT = 3.1; Snd.step(s.p); } }
   }
   if (s.ground || s.climbing || s.swim) { s.ax = s.p.x; s.az = s.p.z; s.topY = s.p.y; if (s.swim) s.flip = null; } else s.topY = Math.max(s.topY, s.p.y);
-  if (s.ground || s.climbing || s.swim) { s.zwiniety = false; if (s.chute) spadochron(s, false); } else if (s.chute) { s.ax = s.p.x; s.az = s.p.z; s.topY = s.p.y; }
+  if (s.ground || s.climbing || s.swim) { if (s.chute) spadochron(s, false); } else if (s.chute) { s.ax = s.p.x; s.az = s.p.z; s.topY = s.p.y; }
   if (!s.tied) for (const o of soldiers) if (o !== s && o.alive) { const dx = s.p.x - o.p.x, dz = s.p.z - o.p.z, d = Math.hypot(dx, dz); if (d < .95 && d > .01 && Math.abs(s.p.y - o.p.y) < 1.7) { const q = (.95 - d) * .5 / d; s.p.x += dx * q; s.p.z += dz * q; } }
   // lawa parzy i wyrzuca w górę, ale sama nikogo nie eliminuje
   if (World.lava && s.v.y <= .5 && World.lava(s.p.x, s.p.z) < .92 && s.p.y < groundY(s.p.x, s.p.z) + .5) { hot(s, 14); const q = World.lavaOut(s.p.x, s.p.z); s.v.x = q[0] * 9; s.v.z = q[1] * 9; }
