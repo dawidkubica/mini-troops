@@ -47,7 +47,7 @@ function dropSpot(s) { const q = pickSpawn(s), x = q[0] + rnd(-.6, .6), z = q[1]
 const isPlayer = s => s === me && state !== 'menu' && !auto;
 
 const LIQ = () => World.liquid || ['#d98a26', '#f0b04c', '#ffd58a'];
-function splash(p, n) { burst(tmp.set(p.x, .1, p.z), LIQ(), n, 5, .22, .8, .6); ripple(p.x, p.z); }
+function splash(p, n) { Czastki.krople(tmp.set(p.x, .1, p.z), LIQ(), n); burst(tmp.set(p.x, .1, p.z), LIQ(), n, 5, .22, .8, .6); ripple(p.x, p.z); }
 function touchCol(s, c, nx, nz) {
   if (c.ball) { const b = c.ball, k = Math.hypot(s.v.x, s.v.z) + 1.5; b.vx -= nx * k * .55 / b.m * 1.6; b.vz -= nz * k * .55 / b.m * 1.6; b.still = 0; if (!b.kt || time - b.kt > .5) { b.kt = time; Snd.land(b); } if (b.r < 2.6) { s.p.x += nx * .03; s.p.z += nz * .03; return true; } }
   if (c.domino) { tipDomino(c.domino); return true; }
@@ -93,7 +93,8 @@ function slideStep(s, dt, wl) {
   }
   if (s.slide > 0) {
     const mokro = Akcje.pod(s); s.slide -= dt * (mokro === 'woda' ? .42 : mokro === 'sok' ? 2.2 : s.ground ? 1 : 2.5); s.crouch = true; if (wl > .2) { const q = Math.min(1, dt * (mokro === 'woda' ? .7 : 2.2)), x = s.sx + s.wish.x / wl * q, z = s.sz + s.wish.z / wl * q, l = Math.hypot(x, z); if (l > .3) { s.sx = x / l; s.sz = z / l; } }
-    if (s.ground && Math.random() < dt * 22) burst(tmp.set(s.p.x, s.p.y + .1, s.p.z), ['#ffffff', '#e8dcc0'], 1, 2, .11, .4, .2);
+    if (s.ground && Math.random() < dt * 30) Czastki.kurz(tmp.set(s.p.x, s.p.y + .12, s.p.z), 2);
+    if (s.ground && Math.random() < dt * 9) burst(tmp.set(s.p.x, s.p.y + .1, s.p.z), ['#ffffff', '#e8dcc0'], 1, 2, .11, .4, .2);
     if (s.jump && !s.jumped && s.ground) s.slide = 0; if (s.slide <= 0) { s.slide = 0; s.slideCd = SLIZG.przerwa; }
   }
   if (s.slide <= 0 && s.crouch) s.crouch = !!rayWorld(tmp2.set(s.p.x, s.p.y + .6, s.p.z), Dron.UP, 1.25).col;   // pod niskim blatem zostaje schylony
@@ -144,7 +145,7 @@ function move(s, dt) {
   collide(s, touchCol); collide(s, touchCol);
   const g = s.ground;
   if (g) {
-    if (!s.wasGround && vy < -9) { Snd.land(s.p); if (vy < -16) burst(s.p, ['#ffffff', '#e8dcc0'], 7, 3, .12, .5); }
+    if (!s.wasGround && vy < -9) { Snd.land(s.p); Czastki.kurz(tmp.set(s.p.x, s.p.y + .1, s.p.z), vy < -16 ? 12 : 5); if (vy < -16) burst(s.p, ['#ffffff', '#e8dcc0'], 7, 3, .12, .5); }
     s.zBalonu = !!g.bounce; if ((g.net || g.bounce) && s.chute) spadochron(s, false);
     // wielka trampolina: odbija wyżej niż wysokość, z której się spadło
     if (g.net) { const G2 = Akcje.g * 2, H = vy * vy / G2; s.v.y = Math.sqrt(G2 * Math.min(35, H * 1.15 + 4)); s.ground = null; s.jumped = true; Snd.boing(s.p); ripple(s.p.x, s.p.z); burst(s.p, RAINBOW, 12, 5, .2, .9, .3); s.roll = 0; trick(s, s.v.y); }
@@ -214,7 +215,7 @@ function damage(e, d, by, head, at) {
   if (isPlayer(e)) d *= POZIOMY[level].dmg; if (Tryb.ratuje) d *= RATUNEK.sila;
   if (e.shield > 0) { e.shield -= Sprzet.wear(d, by.p.distanceTo(e.p)); e.shT = .3; ring(at, '#7fd4ff', 2.6, .3); Snd.shield(at); if (isPlayer(by)) mark(false, false); if (e.shield <= 0) { e.shield = 0; burst(tmp.set(e.p.x, e.p.y + 1, e.p.z), ['#7fd4ff', '#ffffff', '#35a7e8'], 22, 6, .2, 1, .5); Snd.pop(at); if (isPlayer(e)) toast('Tarcza pękła!'); } return false; }
   const net = BRONIE[0].net, c = net ? netGlow(by.team) : TEAMS[by.team].laser; e.hp -= d; e.hurtT = 0; e.hitT = net ? .18 : .42; e.hitColor = c;
-  ring(at, c, 2.6, .34); ring(at, '#ffffff', 1.4, .22); if (!net) flash(at, c, 26); burst(at, [c, '#ffffff', '#ffe27a'], 7, 4, .13, .5, .1); net ? Snd.tangle(at, isPlayer(by)) : Snd.hit(at, isPlayer(by));
+  ring(at, c, 2.6, .34); ring(at, '#ffffff', 1.4, .22); if (!net) flash(at, c, 26); Czastki.iskry(at, c, net ? 5 : 14); burst(at, [c, '#ffffff', '#ffe27a'], 7, 4, .13, .5, .1); net ? Snd.tangle(at, isPlayer(by)) : Snd.hit(at, isPlayer(by));
   const b = e.bot; if (!b.target && by.alive) { b.last = { x: by.p.x, z: by.p.z }; b.heard = by; b.scan = 0; }
   if (isPlayer(by)) mark(head, e.hp <= 0);
   if (isPlayer(e)) { Pad.drgaj(e.hp <= 0 ? 450 : 160, .5, e.hp <= 0 ? .9 : .45); if (!net) Snd.hurt(); hurtFrom(by); shake = net ? .12 : .35; }
@@ -278,7 +279,7 @@ function hitThing(c, d, at, s, w) {
   else if (c.fn) { c.fn(at, isPlayer(s)); burst(at, [col, '#ffffff'], 5, 3, .12, .5, .1); }
   else if (c.note !== undefined) Snd.note(c.note, at);
   else if (c.bounce) { c.sq = .7; Snd.boing(at); }
-  else { if (Math.random() < .6) Snd.plastic(at); burst(at, [col, '#ffffff'], 3, 2.5, .09, .35, .04); }
+  else { Czastki.iskry(at, col, 5); if (Math.random() < .6) Snd.plastic(at); burst(at, [col, '#ffffff'], 3, 2.5, .09, .35, .04); }
 }
 function popJack() {
   if (!jack || jack.t > 0) return; jack.t = 4; const p = V3(jack.x, 5, jack.z); Snd.jack(p); burst(p, RAINBOW, 40, 9, .24, 1.6, .5);
@@ -452,7 +453,7 @@ function camera(dt) {
   camP.copy(pivot).addScaledVector(camD, -camDist); if ((World.lake || World.terrain) && camP.y < .35 && depthAt(camP.x, camP.z) > 0) camP.y = .35;
   if (dt) {
     const z = s.ads && s.alive ? BRONIE[s.w].zoom : s.slide > 0 ? 72 : s.sprint && s.v.x * s.v.x + s.v.z * s.v.z > 60 ? 68 : 62; fov = lerp(fov, z, Math.min(1, dt * 14)); shake = Math.max(0, shake - dt * 2.5);
-    cam.position.copy(camP); cam.rotation.set(look.pitch + Math.sin(time * 70) * shake * .012, look.yaw + Math.sin(time * 57) * shake * .012, 0, 'YXZ'); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    cam.position.copy(camP); cam.rotation.set(look.pitch + Math.sin(time * 70) * shake * .012 + (Graf.U.ruch ? Math.sin(time * 23) * Graf.ped * .0011 : 0), look.yaw + Math.sin(time * 57) * shake * .012, 0, 'YXZ'); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     s.m.g.visible = camDist > .9 && !s.coc; $('luneta').hidden = !scope;
   }
 }
@@ -509,9 +510,10 @@ function frame(t) {
 function draw(dt) {
   if (state === 'menu') menuCamera(dt); else if (state !== 'pause') camera(dt);
   cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; Snd.ear = { x: cam.position.x, y: cam.position.y, z: cam.position.z, rx: e[0], rz: e[2] };
+  Niebo.postep = state === 'menu' ? 0 : 1 - clock / TRYBY[Tryb.id].czas; Niebo.krok(Niebo.postep); Graf.ped = state === 'play' && me.alive ? me.slide > 0 ? 1 : me.sprint ? clamp((Math.hypot(me.v.x, me.v.z) - 8.5) / 4, 0, .8) : 0 : 0;
   aimSun(tmp.copy(cam.position).addScaledVector(camD, state === 'menu' ? 8 : 16).setY(state === 'menu' ? (cur.graph ? cam.position.y - 2 : 2) : Math.max(0, me.p.y - 2)));
   for (const s of soldiers) s.m.tag.visible = state !== 'menu' && s !== me && s.team === me.team && s.alive && !(me.ads && BRONIE[me.w].scope);
-  Akcje.obraz(dt); if (state === 'play') { hud(dt); Akcje.hud(); } Graf.rysuj(scene, cam);
+  Akcje.obraz(dt); if (state === 'play') { hud(dt); Akcje.hud(); } Graf.rysuj(scene, cam, dt || 1 / 60);
 }
 
 // ---------- ekran ----------
@@ -648,8 +650,9 @@ function buildMenu() {
 
 function boot() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !Graf.q.fx, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  scene.background = new THREE.Color('#8edcf2'); cam = World.cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Graf.start(renderer);
+  scene.background = new THREE.Color('#8edcf2'); cam = World.cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Czastki.start(); Graf.start(renderer);
   Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing, gracz: isPlayer, dotyk: () => coarse || Pad.aktywny, poziom: () => level });
+  for (const s of soldiers) Graf.ruchomy(s.m.g);
   Akcje.build({ soldiers, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, dajRkm });
   Ratunek.build({ soldiers, score, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, gracz2: (s, dt) => player(s, dt), idz: (s, dt) => { const p = Tryb.spots().base[s.team]; follow(s, p[0], p[1], dt, false); }, skrec: (s, y, dt) => turn(s, y, 0, dt, 2.5), rusz: (s, dt) => move(s, dt), wstan: (s, by) => { s.ammo = BRONIE.map(b => b.mag); s.fall = 0; release(s, by); }, czas: () => time, odklada: () => { const v = !!(key.KeyE || Pad.wolny), k = v && !Ratunek.bylE; Ratunek.bylE = v; return k; }, klawisz: () => Pad.aktywny ? Pad.nazwa('wolny') : 'E' }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup: () => { Siec.clear(); for (const s of soldiers) { setGun(s, s === me ? startGun : s.baseW); spawn(s, true); } hudGuns(); } });
   for (let i = 0; i < 5; i++) for (const t of [0, 1]) addSoldier(t, i); me = soldiers[0]; for (const s of soldiers) { s.p.x *= .45; s.p.z *= .45; s.safe = 0; } buildMenu(); bind(); Ustawienia.start({ pauza: () => state === 'play' && pause(), wycisz: mute, zapisz: save }); size();

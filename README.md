@@ -32,8 +32,16 @@ Jednorazowo trzeba włączyć stronę: Settings → Pages → Source: **GitHub A
 
 Nowy plik w `js/` lub `ikony/` trzeba dopisać do listy `PLIKI` w `sw.js`, inaczej wydanie zatrzyma się z komunikatem.
 
+## Kolejność rysowania
+
+Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami → cienie w zakamarkach → poświata → złożenie (rozmycie ruchu, mgła, poświata, ACES, smugi pędu) → napisy. Wszystkie kroki korzystają z jednego obrazu HDR i jednej głębi. Poziom jakości wybiera `Graf.setQualityPreset('low' | 'medium' | 'high' | 'ultra')`; lista tego, co włącza każdy poziom, jest na górze `js/grafika.js`.
+
 ## Pliki
 
+- `js/procgeo.js`: kształty z przepisu (głazy, teren, sklejanie siatek, trzy poziomy szczegółów)
+- `js/pbr.js`: faktury PBR liczone przy starcie; `Pbr.podmien()` pozwala wstawić gotowe pliki
+- `js/niebo.js`: niebo z rozpraszaniem światła i wędrówka słońca w trakcie meczu
+- `js/czastki.js`: iskry, kurz i krople liczone na karcie graficznej
 - `js/akcje.js`: losowe akcje w trakcie meczu (czasy, częstość i siła na górze pliku)
 - `js/sieci.js`: wyrzutnie, lot sieci i kokony złapanych żołnierzyków
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)

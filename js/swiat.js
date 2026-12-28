@@ -453,19 +453,19 @@ function buildLight() {
 }
 const SUN = new THREE.Vector3(.38, .82, -.42).normalize(), sR = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN).normalize(), sU = new THREE.Vector3().crossVectors(SUN, sR);
 function aimSun(f) {
-  const t = 72 / sun.shadow.mapSize.x, a = Math.round(f.dot(sR) / t) * t, b = Math.round(f.dot(sU) / t) * t, c = f.dot(SUN);
+  const t = 2 * sun.shadow.camera.right / sun.shadow.mapSize.x, a = Math.round(f.dot(sR) / t) * t, b = Math.round(f.dot(sU) / t) * t, c = f.dot(SUN);
   sun.target.position.set(0, 0, 0).addScaledVector(sR, a).addScaledVector(sU, b).addScaledVector(SUN, c);
   sun.position.copy(sun.target.position).addScaledVector(SUN, 80);
 }
 function buildEnv(renderer) {      // małe kolorowe studio, żeby plastik ładnie błyszczał
   const s = new THREE.Scene(), add = (c, i, x, y, z, w, h, d) => { const m = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); m.scale.set(w, h, d); s.add(m); };
   s.background = new THREE.Color('#8fb9cc'); add('#ffffff', 5, 3, 9, -5, 7, .2, 5); add('#fff2d8', 3, -8, 5, 3, .2, 5, 6); add('#d8a878', .8, 0, -5, 0, 20, .2, 20); add('#ffffff', 2, 6, 3, 8, 5, 4, .2);
-  const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(s, .03).texture; p.dispose();
+  Niebo.start(renderer, s); scene.environment = (Niebo.env.studio = Niebo.P.fromScene(s, .03)).texture;
 }
 const _c2 = new THREE.Color();
 function applyNight(k) {
   const jasno = 1 - Akcje.ciemno;
-  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L * Graf.niebo, .2, k); sun.intensity = lerp(1.85 * L * Graf.slonce, .12 * Graf.slonce, k); hemi.intensity *= lerp(.06, 1, jasno); if (World.smuga) World.smuga.opacity = .32 * lerp(.1, 1, jasno); sun.intensity *= jasno * (1 - Akcje.chmury * .6); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.set('#fff0cf').lerp(_c.set('#8fa4ff'), k);
+  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L * Graf.niebo, .2, k); sun.intensity = lerp(1.85 * L * Graf.slonce, .12 * Graf.slonce, k); hemi.intensity *= lerp(.06, 1, jasno); if (World.smuga) World.smuga.opacity = .32 * lerp(.1, 1, jasno); sun.intensity *= jasno * (1 - Akcje.chmury * .6); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.copy(Niebo.barwa).lerp(_c.set('#8fa4ff'), k);
   for (const m of mats) m.envMapIntensity = m.userData.env * lerp(Graf.otoczenie, .16, k) * jasno;
   if (World.stars) World.stars.opacity = lerp(World.starMin ?? .25, 1, k); World.sky.material.color.setScalar(lerp(1, .2, k) * jasno); if (Akcje.chmury) World.sky.material.color.multiply(_c.setRGB(1, 1, 1).lerp(_c2.set('#8c9bb0'), Akcje.chmury)); if (scene.background) scene.background.set('#8edcf2').multiplyScalar(jasno);
 }
@@ -478,7 +478,7 @@ let cur = null;
 function buildMap(info, build) {
   root = new THREE.Group(); deco = { plastic: new Merge(), matte: new Merge(), fuzzy: new Merge() }; cols = [];
   balls = []; blocks = []; dominoes = []; balloons = []; powerups = []; panes = []; drums = []; train = jack = switchKnob = null; for (const k of KEYS) World[k] = null;
-  cur = { ...info, root }; build(cur); Graf.trawa(cur);
+  cur = { ...info, root }; build(cur); Graf.trawa(cur); Niebo.przygotuj(cur); root.traverse(m => { if (m.isMesh && m.material.transparent && m.material.map && m.material.roughness <= .12) Graf.tafla(m); });
   for (const k in deco) if (deco[k].i.length) root.add(deco[k].mesh(M[k]));
   Object.assign(cur, { cols, balls, blocks, dominoes, balloons, powerups, panes, drums, train, jack, switchKnob, world: Object.fromEntries(KEYS.map(k => [k, World[k]])) });
   root.visible = false; scene.add(root); MAPY.push(cur);
