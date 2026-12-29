@@ -5,6 +5,7 @@ let cols = [];
 // jezioro: elipsa z misą głębokości d; < 1 oznacza wnętrze
 const lakeE = (x, z) => { const L = World.lake; return L ? ((x - L.x) / L.a) ** 2 + ((z - L.z) / L.b) ** 2 : 9; };
 // wysokość podłoża i głębokość płynu (karmel albo morze) w danym miejscu
+let przybor = 0, pogK = null;      // o ile woda stoi wyżej niż zwykle (ulewa) i ile razy wolniej idzie się przez każdą kratkę (zaspy, głęboka woda)
 let zamarzniete = false;      // śnieżyca: woda na mapach z terenem zmienia się w lód
 const naLodzie = (x, z) => zamarzniete && !!World.terrain && World.terrain.at(x, z) < (World.level ?? 0) - .02;
 // rzeczy pływające po wodzie: ich czas staje, gdy woda zamarza, i rusza dalej z tego samego miejsca
@@ -256,7 +257,7 @@ function freeCell(x, z) {
 function lineFree(ax, az, bx, bz, kara) {      // kara od 50 w górę oznacza strefę przeciwnika: tam skrótów nie ma
   const dry = wet[toJ(az) * NX + toI(ax)] === 1 && wet[toJ(bz) * NX + toI(bx)] === 1;
   if (cur.navY && przejscie(ax, az, bx, bz) !== 1) return false; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / .8);
-  for (let k = 1; k < n; k++) { const q = toJ(lerp(az, bz, k / n)) * NX + toI(lerp(ax, bx, k / n)); if (grid[q] || (dry && wet[q] > 1) || (kara && kara[q] >= 50)) return false; }
+  for (let k = 1; k < n; k++) { const q = toJ(lerp(az, bz, k / n)) * NX + toI(lerp(ax, bx, k / n)); if (grid[q] || (pogK && pogK[q] > 1.25 * Math.max(pogK[toJ(az) * NX + toI(ax)], pogK[toJ(bz) * NX + toI(bx)])) || (dry && wet[q] > 1) || (kara && kara[q] >= 50)) return false; }
   return true;
 }
 const gS = new Float32Array(NX * NZ), from = new Int32Array(NX * NZ);
@@ -283,7 +284,7 @@ function findPath(ax, az, bx, bz, kara) {
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue;
       const q = b * NX + a; if (grid[q]) continue;
       if (di && dj && (grid[j * NX + a] || grid[b * NX + i])) continue; const trud = cur.navY && !wolnyKrok(k, q); if (trud && !maKrok(krokT, k, q)) continue;
-      const g = gS[k] + (di && dj ? 1.414 : 1) * wet[q] * (kara ? kara[q] : 1) + (trud ? 5 : 0);
+      const g = gS[k] + (di && dj ? 1.414 : 1) * wet[q] * (pogK ? pogK[q] : 1) * (kara ? kara[q] : 1) + (trud ? 5 : 0);
       if (g < gS[q] - 1e-4) { gS[q] = g; from[q] = k; push([g + Math.hypot(a - ei, b - ej), q]); }
     }
   }

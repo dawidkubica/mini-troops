@@ -90,7 +90,7 @@ function buildLake(map) {
   const horn = m => { let last = -9; return (a, mine) => { if (map.now - last > .5 || map.now < last) { last = map.now; m(a, mine); } }; };
   const floatOn = (q, L, w, top, path, o = {}) => {
     const m = q.mesh(M.plastic); root.add(m); const extra = o.fn ? { fn: o.fn } : {}, c = colBox(0, top - .45, 0, L, .9, w, 0, { kin: true, nav: false, ...extra }), mast = o.mast ? colCyl(0, top, 0, .14, o.mast[1], { nav: false, climb: false }) : null;
-    const go = (dt, t) => { c.px = c.x; c.pz = c.z; c.pa = c.yaw; const [x, z, yaw] = path(t), y = Math.sin(t * 1.3 + x) * .05; c.x = x; c.z = z; c.y = top - .45 + y; setYaw(c, yaw); m.position.set(x, y, z); m.rotation.set(Math.sin(t * 1.1 + z) * (o.rock || .025), yaw, Math.sin(t * .8 + x) * .02, 'YXZ'); if (mast) [mast.x, mast.z] = at(x, z, o.mast[0], 0, yaw); if (o.each) o.each(dt, t, x, z, yaw); }; go(0, 0); go(0, 0); c.lodz = true; wod.push(go); return m;
+    const go = (dt, t) => { c.px = c.x; c.pz = c.z; c.pa = c.yaw; const [x, z, yaw] = path(t), y = Math.sin(t * 1.3 + x) * .05 + przybor; c.x = x; c.z = z; c.y = top - .45 + y; setYaw(c, yaw); m.position.set(x, y, z); m.rotation.set(Math.sin(t * 1.1 + z) * (o.rock || .025), yaw, Math.sin(t * .8 + x) * .02, 'YXZ'); if (mast) [mast.x, mast.z] = at(x, z, o.mast[0], 0, yaw); if (o.each) o.each(dt, t, x, z, yaw); }; go(0, 0); go(0, 0); c.lodz = true; wod.push(go); return m;
   };
   const oval = (cx, cz, A, B, w, ph) => t => { const a = ph + t * w; return [cx + Math.cos(a) * A, cz + Math.sin(a) * B, Math.atan2(-B * Math.cos(a) * w, -A * Math.sin(a) * w)]; };
   const drift = (cx, cz, yaw) => t => [cx + Math.sin(t * .21 + cx) * .8, cz + Math.cos(t * .17 + cz) * .7, yaw + Math.sin(t * .13 + cx) * .3];

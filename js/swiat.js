@@ -478,7 +478,7 @@ let cur = null;
 function buildMap(info, build) {
   root = new THREE.Group(); deco = { plastic: new Merge(), matte: new Merge(), fuzzy: new Merge() }; cols = [];
   balls = []; blocks = []; dominoes = []; balloons = []; powerups = []; panes = []; drums = []; train = jack = switchKnob = null; for (const k of KEYS) World[k] = null;
-  cur = { ...info, root }; build(cur); Graf.trawa(cur); Niebo.przygotuj(cur); root.traverse(m => { if (m.isMesh && m.material.transparent && m.material.map && m.material.roughness <= .12) Graf.tafla(m); });
+  cur = { ...info, root }; build(cur); Graf.trawa(cur); Niebo.przygotuj(cur); root.traverse(m => { if (m.isMesh && m.material.transparent && m.material.map && m.material.roughness <= .12) { Graf.tafla(m); if (World.level != null && !cur.graph) (cur.lustra = cur.lustra || []).push(m); } });
   for (const k in deco) if (deco[k].i.length) root.add(deco[k].mesh(M[k]));
   Object.assign(cur, { cols, balls, blocks, dominoes, balloons, powerups, panes, drums, train, jack, switchKnob, world: Object.fromEntries(KEYS.map(k => [k, World[k]])) });
   root.visible = false; scene.add(root); MAPY.push(cur);

@@ -33,7 +33,7 @@ function spawn(s, first, at) {
   Lina.czysc(s);
   Ratunek.czysc(s);
   if (at) Dron.leave(s); else Dron.stop(s); s.slide = s.want = 0; s.crouch = s.low = false;
-  if (s.m) { s.m.g.visible = true; s.coc = null; Siec.unwrap(s); s.tied = false; s.shield = 0; s.smoke = SPRZET.dym.ile; s.slowT = 0; Tryb.lose(s); }
+  if (s.m) { s.m.g.visible = true; s.coc = null; Siec.unwrap(s); s.tied = false; s.shield = 0; if (!Sprzet.naMecz) s.smoke = SPRZET.dym.ile; s.slowT = 0; Tryb.lose(s); }
   const q = first ? cur.base[s.team][s.i] : at ? [at.x, at.z] : pickSpawn(s); if (first) s.lastSpawn = null; s.p.set(q[0] + rnd(-.6, .6), .02, q[1] + rnd(-.6, .6)); s.v.set(0, 0, 0);
   s.p.y = (q[2] ?? Math.max(0, groundY(s.p.x, s.p.z))) + .02; if (at) s.p.copy(at); s.oy = s.topY = s.p.y; s.ax = s.p.x; s.az = s.p.z; s.zip = s.swing = s.flip = null; s.chute = false; s.roll = s.unA = 0; s.rcd = 0; s.yaw = Math.atan2(s.p.x, s.p.z); s.pitch = 0; s.hp = HP; s.alive = true; s.fall = 0; s.safe = MECZ.ochrona; s.star = 0; s.ammo = BRONIE.map(b => b.mag); s.rel = 0; s.cd = 0; s.ground = null; s.wall = null; s.climbing = false; s.hitT = 0;
   Object.assign(s.bot, { target: null, path: [], pi: 0, goal: null, perch: null, last: null, repath: 0, edge: null, lost: false, gn: -1, dive: -1, hide: null, kr: null, zm: false, plamy: null, gust: null }); if (at && !isPlayer(s)) setGun(s, s.baseW);
@@ -122,9 +122,9 @@ function move(s, dt) {
   let sp = 8.2 * w.run * (s.star > 0 ? 1.3 : 1) * (s.crouch ? .5 : s.ads ? .6 : s.sprint ? 1.45 : 1);
   if (w.net) { sp *= .72 + .28 * s.hp / HP; if (s.slowT > 0) { s.slowT -= dt; sp *= .6; } }
   if (s.niesie) sp = Math.min(sp, 8.2) * RATUNEK.tempo; if (s.tied) sp = 8.2 * ZWIAZANY.tempo; if (s.lezy) sp = RATUNEK.czolg * (s.szarp || 1);
-  const lod = s.naLodzie = zamarzniete && !!s.ground && !!s.ground.floor && naLodzie(s.p.x, s.p.z), pod = Akcje.pod(s); if (pod === 'sok') sp *= AKCJE.sok.tempo;
+  const lod = s.naLodzie = zamarzniete && !!s.ground && !!s.ground.floor && naLodzie(s.p.x, s.p.z), pod = Akcje.pod(s); if (pod === 'sok') sp *= AKCJE.sok.tempo; const brnie = s.brnie = Pogoda.tempo(s); sp *= brnie;
   const k = Math.min(1, dt * (lod && !s.lezy ? (wl > .1 ? 2.2 : .3) : pod === 'woda' ? (wl > .1 ? 5 : 1.6) : s.ground ? 13 : 4.5));
-  if (s.slide > 0) { const q = 1 - s.slide / SLIZG.czas, v = SLIZG.szybko * w.run * (s.star > 0 ? 1.2 : 1) * (1 - .5 * q * q), e = Math.min(1, dt * 22); s.v.x += (s.sx * v - s.v.x) * e; s.v.z += (s.sz * v - s.v.z) * e; }
+  if (s.slide > 0) { const q = 1 - s.slide / SLIZG.czas, v = SLIZG.szybko * w.run * Math.min(1, brnie * 1.15) * (s.star > 0 ? 1.2 : 1) * (1 - .5 * q * q), e = Math.min(1, dt * 22); s.v.x += (s.sx * v - s.v.x) * e; s.v.z += (s.sz * v - s.v.z) * e; }
   else { s.v.x += (s.wish.x * n * sp - s.v.x) * k; s.v.z += (s.wish.z * n * sp - s.v.z) * k; }
   // na lodzie nie da się stanąć: bez sterowania dalej się ślizga
   if (lod && wl <= .1 && !s.tied && !s.lezy) { const v = Math.hypot(s.v.x, s.v.z), q = 2.6; if (v < q) { const x = v > .2 ? s.v.x / v : -Math.sin(s.yaw), z = v > .2 ? s.v.z / v : -Math.cos(s.yaw); s.v.x = x * q; s.v.z = z * q; } }
@@ -132,12 +132,12 @@ function move(s, dt) {
   s.canClimb = s.wallT > 0 && s.lastWall.climb && s.lastWall.on && wl > .2 && (s.wish.x * s.lwx + s.wish.z * s.lwz) / wl < -.35;
   s.climbing = !!(!s.tied && !s.lezy && s.canClimb && (s.jump || s.lastWall.ladder)); if (s.climbing) { s.flip = null; s.slide = 0; }
   // jezioro: pływanie, a pod C nurkowanie (najwyżej 4 sekundy)
-  const wd = depthAt(s.p.x, s.p.z), deep = wd > 1.05; s.swim = deep && !s.climbing && s.p.y < -.7;
+  const wd = depthAt(s.p.x, s.p.z), fala = wd > .1 ? przybor : 0, deep = wd > .1 && wd + fala > 1.05 + fala * .3; s.swim = deep && !s.climbing && s.p.y < -.7 + fala;
   if (wd > .1 && s.p.y < -.15) { if (!s.wet && s.v.y < -6) { splash(s.p, 26); Snd.splash(s.p); } s.wet = 2.5; } else if (s.wet > 0) { s.wet -= dt; if (Math.random() < dt * 9) burst(tmp.set(s.p.x, s.p.y + .7, s.p.z), LIQ(), 1, .6, .13, .6, .3); }
   if (s.swim) {
     const f = Math.max(0, 1 - dt * 3.2); s.v.x *= f; s.v.z *= f; s.puff = Math.max(0, (s.puff || 0) - dt); if (!s.crouch && !s.puff) s.tired = false; s.dive = s.crouch && !s.tired ? (s.dive || 0) + dt : 0; if (s.dive > 4) { s.dive = 0; s.tired = true; s.puff = 1.5; }   // po 4 s wypływa; kolejny nurek dopiero po puszczeniu C
     if (s.jump && !s.jumped && !s.dive) { s.v.y = 10.5; s.jumped = true; splash(s.p, 8); Snd.splash(s.p); }
-    else if (s.v.y < 3) { const goal = s.dive > 0 ? -2.1 : -1 + Math.sin(time * 2.4 + s.i) * .07; s.v.y += ((goal - s.p.y) * 6 - s.v.y) * Math.min(1, dt * 7) + Akcje.g * dt; }
+    else if (s.v.y < 3) { const goal = s.dive > 0 ? Math.max(-2.1, -wd) : -1 + fala + Math.sin(time * 2.4 + s.i) * .07; s.v.y += ((goal - s.p.y) * 6 - s.v.y) * Math.min(1, dt * 7) + Akcje.g * dt; }
     s.stroke = (s.stroke || 0) - dt * (1 + Math.hypot(s.v.x, s.v.z)); if (s.stroke <= 0) { s.stroke = 2.6; ripple(s.p.x, s.p.z); if (wl > .2) Snd.blub(s.p); }
   }
   if (s.climbing) { s.v.y = 8.5; s.grabT = (s.grabT || 0) - dt; if (s.grabT <= 0) { s.grabT = .24; Snd.grab(s.p); } }
@@ -433,7 +433,7 @@ function follow(s, x, z, dt, face) {
   let q = b.path[b.pi]; if (!q) { b.goal = null; b.last = null; return; }
   if (Math.hypot(q.x - s.p.x, q.z - s.p.z) < 1.1 && !(cur.navY && s.p.y < cur.navY(q.x, q.z) - 1)) { b.pi++; q = b.path[b.pi]; if (!q) { b.path = []; b.goal = null; b.last = null; return; } }
   let dx = q.x - s.p.x, dz = q.z - s.p.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-  b.stuck += dt; if (b.stuck > .7) { if (Math.hypot(s.p.x - b.lx, s.p.z - b.lz) < 1) { b.side = .45; b.sd = pick([-1, 1]); b.repath = 0; b.fails = (b.fails || 0) + 1; if (b.fails > 4) { b.goal = b.last = null; b.fails = 0; } } else b.fails = 0; b.stuck = 0; b.lx = s.p.x; b.lz = s.p.z; }
+  b.stuck += dt; if (b.stuck > .7) { if (Math.hypot(s.p.x - b.lx, s.p.z - b.lz) < (s.brnie ?? 1)) { b.side = .45; b.sd = pick([-1, 1]); b.repath = 0; b.fails = (b.fails || 0) + 1; if (b.fails > 4) { b.goal = b.last = null; b.fails = 0; } } else b.fails = 0; b.stuck = 0; b.lx = s.p.x; b.lz = s.p.z; }
   if (b.side > 0) { b.side -= dt; s.jump = true; const a = dx; dx = dx * .4 - dz * b.sd; dz = dz * .4 + a * b.sd; }
   if (cur.navY && (s.swim || s.wallT > 0) && s.p.y < cur.navY(q.x, q.z) - .7) s.jump = true;      // z wody na ręcznik albo podest
   s.wish.x = dx; s.wish.z = dz; if (face) { turn(s, Math.atan2(-dx, -dz), 0, dt, 6); s.sprint = !s.bot.last && d > 6; }
@@ -475,7 +475,7 @@ function camera(dt) {
   const side = ads ? .62 : .78; if (!(s.carried > 0)) { const q = rayWorld(pivot, right, side + .3); pivot.addScaledVector(right, Math.min(side, q.t - .3)); }
   const want = scope ? 0 : ads ? 2.3 : s.alive || s.tied ? 4.7 : 7; tmp.copy(camD).negate(); const c = rayWorld(pivot, tmp, want + .35), lim = s.carried > 0 ? 6.5 : Math.max(.05, Math.min(want, c.t - .35));
   if (dt) camDist = lim < camDist ? lim : lerp(camDist, lim, Math.min(1, dt * 9)); if (scope) camDist = 0;
-  camP.copy(pivot).addScaledVector(camD, -camDist); if ((World.lake || World.terrain) && camP.y < .35 && depthAt(camP.x, camP.z) > 0) camP.y = .35;
+  camP.copy(pivot).addScaledVector(camD, -camDist); if ((World.lake || World.terrain) && camP.y < .35 + przybor && depthAt(camP.x, camP.z) > 0) camP.y = .35 + przybor; { const g = Pogoda.woda > .02 && Pogoda.lustro(camP.x, camP.z); if (g && camP.y < g + .3 && camP.y > g - 1) camP.y = g + .3; }
   if (dt) {
     const z = ads && s.alive ? BRONIE[s.w].zoom : s.lina && s.lina.ciag ? 76 : s.slide > 0 ? 72 : s.sprint && s.v.x * s.v.x + s.v.z * s.v.z > 60 ? 68 : 62; fov = lerp(fov, z, Math.min(1, dt * 14)); shake = Math.max(0, shake - dt * 2.5);
     cam.position.copy(camP); cam.rotation.set(look.pitch + Math.sin(time * 70) * shake * .012 + (Graf.U.ruch ? Math.sin(time * 23) * Graf.ped * .0011 : 0), look.yaw + Math.sin(time * 57) * shake * .012, 0, 'YXZ'); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
@@ -618,7 +618,7 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 function lock() { if (coarse || Pad.aktywny) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { freeLook = true; }); } catch (e) { freeLook = true; } }
 
 function lina() { if (state !== 'play' || auto || Tryb.stoi(me)) return; camera(0); if (Lina.strzel(me, camP, camD, toast)) Pad.drgaj(90, .4, .25); }
-function smoke() { if ((me.alive || me.tied) && !Sprzet.puff(me) && me.smoke < 1) { Snd.empty(); toast('Dym się jeszcze ładuje'); } }
+function smoke() { if ((me.alive || me.tied) && !Sprzet.puff(me) && me.smoke < 1) { Snd.empty(); toast(Sprzet.naMecz ? 'Nie masz już dymów w tym meczu' : 'Dym się jeszcze ładuje'); } }
 function fire(on) { if (on && Tryb.taktyka && !me.alive) return nastepny(); mouse.fire = on; if (on) { mouse.clicked = true; if (me.ammo[me.w] <= 0) Snd.empty(); } }
 
 function bind() {
@@ -699,7 +699,7 @@ function boot() {
   scene.background = new THREE.Color('#8edcf2'); cam = World.cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Czastki.start(); Graf.start(renderer);
   Sprzet.build(); Lina.build({ touchCol, trick, spadochron }); Sprzet.place(); Siec.build({ soldiers, damage, hitThing, gracz: isPlayer, dotyk: () => coarse || Pad.aktywny, poziom: () => level });
   for (const s of soldiers) Graf.ruchomy(s.m.g);
-  Akcje.build({ soldiers, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, dajRkm });
+  Akcje.build({ soldiers, me: () => me, oglada: ogladany, wGrze: () => state !== 'menu', kamera: () => camDist, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, dajRkm });
   Ciasto.build({ soldiers, score, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, trzyma: () => !!(key.KeyE || Pad.wolny), klawisz: g => Pad.aktywny ? Pad.nazwa('wolny') : coarse ? '„' + g + '”' : 'E', widze: (s, e) => { tmp.subVectors(e.p, s.p); const l = tmp.length(); return l < Akcje.widok && (tmp.x * -Math.sin(look.yaw) + tmp.z * -Math.cos(look.yaw)) / (l || 1) > .6 && canSee(eye(s, V3()), V3(e.p.x, e.p.y + 1.3, e.p.z)); }, regroup });
   Ratunek.build({ soldiers, score, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, gracz2: (s, dt) => player(s, dt), idz: (s, dt) => { const p = Tryb.spots().base[s.team]; follow(s, p[0], p[1], dt, false); }, skrec: (s, y, dt) => turn(s, y, 0, dt, 2.5), rusz: (s, dt) => move(s, dt), wstan: (s, by) => { s.ammo = BRONIE.map(b => b.mag); s.fall = 0; release(s, by); }, czas: () => time, odklada: () => { const v = !!(key.KeyE || Pad.wolny), k = v && !Ratunek.bylE; Ratunek.bylE = v; return k; }, klawisz: () => Pad.aktywny ? Pad.nazwa('wolny') : 'E', klawiszD: () => Pad.aktywny ? Pad.nazwa('dron') : coarse ? '„Dron”' : 'F' }); for (const m of [Posterunek, Diament]) m.build({ soldiers, score, me: () => me, gracz: isPlayer, zegar: () => clock, toast: t => { if (t && state === 'play') toast(t); } }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup });
   for (let i = 0; i < 5; i++) for (const t of [0, 1]) addSoldier(t, i); me = soldiers[0]; for (const s of soldiers) { s.p.x *= .45; s.p.z *= .45; s.safe = 0; } buildMenu(); bind(); Ustawienia.start({ pauza: () => state === 'play' && pause(), wycisz: mute, zapisz: save }); size();

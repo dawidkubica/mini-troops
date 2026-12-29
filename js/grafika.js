@@ -35,7 +35,7 @@ const Graf = (() => {
   }
   const U = { uSzum: { value: szum() }, uCzas: { value: 0 }, uNiebo: { value: new THREE.Color('#cfeaff') }, uObrys: { value: 1 }, uDwor: { value: 1 }, uDrewno: { value: 1 }, uMetna: { value: 0 }, uOko: { value: new THREE.Vector3() }, uZasieg: { value: 40 },
     uPlamy: { value: Array.from({ length: 16 }, () => new THREE.Vector3(0, 0, 0)) }, uIlePlam: { value: 0 },
-    tPbrM: { value: null }, tPbrP: { value: null }, tOdb: { value: null }, uOdb: { value: 0 }, uOM: { value: new THREE.Matrix4() }, uSnieg: { value: 0 }, uLod: { value: 0 }, tWys: { value: null } };      // kałuże i lawa z losowych akcji: trawa się pod nimi kładzie
+    tPbrM: { value: null }, tPbrP: { value: null }, tOdb: { value: null }, uOdb: { value: 0 }, uOM: { value: new THREE.Matrix4() }, uSnieg: { value: 0 }, uLod: { value: 0 }, tWys: { value: null }, tSlad: { value: null } };      // kałuże i lawa z losowych akcji: trawa się pod nimi kładzie
 
   // ---------- faktury dokładane do zwykłych materiałów ----------
   const FAKTURY = { matte: 0, fuzzy: 1, plastic: 2, tex: 3, woda: 4, trawa: 5 }, dostrojone = [];
@@ -86,10 +86,10 @@ const Graf = (() => {
   // śnieg leży tylko na tym, co widać z góry: tWys to mapa wysokości zrobiona z lotu ptaka, więc w domkach i pod mostem go nie ma,
   // a na żołnierzykach się nie zbiera, bo stoją wyżej niż zapamiętane podłoże
   const SN_X = 136, SN_Z = 112, SNIEG_GLOWA = `
-    uniform float uSnieg, uLod; uniform sampler2D tWys;
+    uniform float uSnieg, uLod; uniform sampler2D tWys, tSlad;
     float snieg(vec3 p, float gora) { vec2 u = vec2(p.x, -p.z) / vec2(${SN_X}., ${SN_Z}.) + .5; float k = smoothstep(.3, .7, gora);
       if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) { vec2 d = vec2(.9 / ${SN_X}., .9 / ${SN_Z}.); float h = texture2D(tWys, u).r; vec4 q = vec4(texture2D(tWys, u + vec2(d.x, 0.)).r, texture2D(tWys, u - vec2(d.x, 0.)).r, texture2D(tWys, u + vec2(0., d.y)).r, texture2D(tWys, u - vec2(0., d.y)).r);
-        k *= step(p.y - .55, max(h, max(max(q.x, q.y), max(q.z, q.w)))) * (step(h, p.y + .5) * .5 + dot(step(q, vec4(p.y + 1.3)), vec4(.125))); }
+        k *= step(p.y - .55, max(h, max(max(q.x, q.y), max(q.z, q.w)))) * (step(h, p.y + .5) * .5 + dot(step(q, vec4(p.y + 1.3)), vec4(.125))); if (abs(p.y - h) < .3) k *= 1. - .8 * texture2D(tSlad, vec2(u.x, 1. - u.y)).r; }
       float n = texture2D(uSzum, p.xz * .06).r * .6 + texture2D(uSzum, p.xz * .27).a * .4, o = 1. - uSnieg * 1.35; return k * smoothstep(o, o + .35, n); }`;
   const SNIEG = (k, jasny = 'vec3(.86, .91, 1.)') => `if (uSnieg > .001) { vec3 pion = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); ${k === 4 ? `if (vWP.y < .2) {
         float a = texture2D(uSzum, vWP.xz * .035).r, b = abs(texture2D(uSzum, vWP.xz * .05 + .37).a - .5), c = abs(texture2D(uSzum, vWP.zx * .083).r - .5), rysa = max(smoothstep(.022, .004, b), smoothstep(.018, .003, c) * .7), nawiane = smoothstep(.56, .72, texture2D(uSzum, vWP.xz * .045 + .1).a);
@@ -271,14 +271,14 @@ const Graf = (() => {
     U.uOM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(oC.projectionMatrix).multiply(oC.matrixWorldInverse);
     // ścięcie wszystkiego pod wodą przez przechylenie bliskiej płaszczyzny kamery (nie zmienia shaderów)
     oP.setFromNormalAndCoplanarPoint(oN.set(0, 1, 0), oL.set(0, y + .02, 0)).applyMatrix4(oC.matrixWorldInverse); oV.set(oP.normal.x, oP.normal.y, oP.normal.z, oP.constant); const e = oC.projectionMatrix.elements; oQ.set((Math.sign(oV.x) + e[8]) / e[0], (Math.sign(oV.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); oV.multiplyScalar(2 / oV.dot(oQ)); e[2] = oV.x; e[6] = oV.y; e[10] = oV.z + 1; e[14] = oV.w; oC.projectionMatrixInverse.copy(oC.projectionMatrix).invert();
-    const chowane = [pyl, Czastki.o, Akcje.deszcz, Akcje.puder, Akcje.platki, Akcje.aureola], byly = chowane.map(o => o && o.visible), tr = []; for (const o of chowane) if (o) o.visible = false; if (cur.trawa) for (const t of cur.trawa) { tr.push(t.o.visible); t.o.visible = false; }
+    const chowane = [pyl, Czastki.o, Akcje.deszcz, Akcje.puder, Akcje.platki, Akcje.aureola, Sprzet.o, Pogoda.pole && Pogoda.pole.w.o], byly = chowane.map(o => o && o.visible), tr = []; for (const o of chowane) if (o) o.visible = false; if (cur.trawa) for (const t of cur.trawa) { tr.push(t.o.visible); t.o.visible = false; }
     U.uOdb.value = 0; U.tOdb.value = czarna; const sh = R.shadowMap.autoUpdate, ow = oWidac; R.shadowMap.autoUpdate = false; R.setRenderTarget(oT); R.render(sc, oC); R.shadowMap.autoUpdate = sh; oWidac = ow; U.tOdb.value = oT.texture; U.uOdb.value = .8 * (1 - Akcje.ciemno);
     chowane.forEach((o, i) => { if (o) o.visible = byly[i]; }); if (cur.trawa) cur.trawa.forEach((t, i) => { t.o.visible = tr[i]; });
   }
 
   // ---------- mapa wysokości z lotu ptaka: potrzebna, żeby wiedzieć, gdzie dolatuje śnieg ----------
   let wT = null, wM = null, wC = null;
-  function wysokosci() {
+  function wysokosci(odczyt) {      // odczyt: zwraca funkcję, która podaje wysokość najwyższej rzeczy w danym miejscu
     if (!R) return; if (!wT) { wT = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); wC = new THREE.OrthographicCamera(-SN_X / 2, SN_X / 2, SN_Z / 2, -SN_Z / 2, .1, 90); wC.up.set(0, 0, -1); wC.position.set(0, 62, 0); wC.lookAt(0, 0, 0);
       wM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexShader: `varying float vY; void main() { vec4 p = vec4(position, 1.);
         #ifdef USE_INSTANCING
@@ -286,9 +286,10 @@ const Graf = (() => {
         #endif
         p = modelMatrix * p; vY = p.y; gl_Position = projectionMatrix * viewMatrix * p; }`, fragmentShader: 'varying float vY; void main() { gl_FragColor = vec4(vY, 0., 0., 1.); }' }); }
     const schowane = [], tlo = scene.background, mg = scene.fog, sh = R.shadowMap.autoUpdate, chowaj = o => { if (o.visible) { o.visible = false; schowane.push(o); } };
-    for (const o of scene.children) if (o !== root) chowaj(o); if (cur.trawa) for (const t of cur.trawa) chowaj(t.o); root.traverse(o => { if (o.isPoints || o.isSprite || o === World.sky || (o.isMesh && !Array.isArray(o.material) && o.material.transparent)) chowaj(o); });
+    for (const o of scene.children) if (o !== root) chowaj(o); for (const p of powerups) chowaj(p.m); for (const v of Akcje.pojazdy) chowaj(v.m); if (cur.trawa) for (const t of cur.trawa) chowaj(t.o); root.traverse(o => { if (o.isPoints || o.isSprite || o === World.sky || (o.isMesh && !Array.isArray(o.material) && o.material.transparent)) chowaj(o); });
     R.getClearColor(_cc); const al = R.getClearAlpha(); R.setClearColor(0, 1); scene.background = null; scene.fog = null; scene.overrideMaterial = wM; R.shadowMap.autoUpdate = false; R.setRenderTarget(wT); R.render(scene, wC); R.setRenderTarget(null);
     R.shadowMap.autoUpdate = sh; scene.overrideMaterial = null; scene.background = tlo; scene.fog = mg; R.setClearColor(_cc, al); for (const o of schowane) o.visible = true; U.tWys.value = wT.texture;
+    if (odczyt) { const D = new Uint16Array(1024 * 1024 * 4), f = THREE.DataUtils.fromHalfFloat; R.readRenderTargetPixels(wT, 0, 0, 1024, 1024, D); return (x, z) => f(D[(clamp(Math.floor((.5 - z / SN_Z) * 1024), 0, 1023) * 1024 + clamp(Math.floor((x / SN_X + .5) * 1024), 0, 1023)) * 4]); }
   }
 
   // ---------- mgła i smugi światła ----------
@@ -327,7 +328,7 @@ const Graf = (() => {
       for (let i = 1; i < L; i++) { P.dol.uniforms.tC.value = m[i - 1].texture; P.dol.uniforms.uP.value.set(1 / m[i - 1].width, 1 / m[i - 1].height); pusc(P.dol, m[i]); }
       let g = m[L - 1]; for (let i = L - 2; i >= 0; i--) { P.gora.uniforms.tC.value = g.texture; P.gora.uniforms.tB.value = m[i].texture; P.gora.uniforms.uP.value.set(1 / g.width, 1 / g.height); pusc(P.gora, s[i]); g = s[i]; } T.wynik = g;
     }
-    const k = P.koniec.uniforms; k.tC.value = T.g.texture; k.tA.value = q.ao ? T.b.texture : czarna; k.tB.value = q.blask ? T.wynik.texture : czarna; k.uAO.value = q.ao ? .95 : 0; k.uBl.value = q.blask ? lerp(.2, .16, night) : 0; k.uMgla.value = (cur.wnetrze ? 0 : cur.graph ? .002 : .0036) * (cur.powietrze ?? 1) * (1 - Math.max(Akcje.ciemno, Akcje.mgla)); k.uMK.value.set('#bfe3fb').lerp(NOC, night).multiplyScalar(lerp(1, .5, night)); k.uNoc.value = night; if (q.smugi) k.uMgla.value *= .45;
+    const k = P.koniec.uniforms; k.tC.value = T.g.texture; k.tA.value = q.ao ? T.b.texture : czarna; k.tB.value = q.blask ? T.wynik.texture : czarna; k.uAO.value = q.ao ? .95 : 0; k.uBl.value = q.blask ? lerp(.2, .16, night) : 0; k.uMgla.value = (cur.wnetrze ? 0 : cur.graph ? .002 : .0036) * (cur.powietrze ?? 1) * (1 - Math.max(Akcje.ciemno, Akcje.mgla, Pogoda.mSnieg, Pogoda.mDeszcz, Pogoda.wDymie)); k.uMK.value.set('#bfe3fb').lerp(NOC, night).multiplyScalar(lerp(1, .5, night)); k.uNoc.value = night; if (q.smugi) k.uMgla.value *= .45;
     k.tV.value = q.ruch ? T.v.texture : czarna; k.tM.value = q.smugi ? T.w2.texture : czarna; k.uSm.value = q.smugi ? 1 : 0; k.uAces.value = q.aces ? 1 : 0; k.uRu.value = q.ruch ? Math.min(1.2, .55 / 60 / Math.max(dt, 1 / 240)) : 0; ped += ((u.ruch ? api.ped : 0) - ped) * Math.min(1, dt * 5); k.uPed.value = ped > .02 ? ped : 0;
     pusc(P.koniec, null); R.shadowMap.autoUpdate = sh; Object.assign(ostatnio, info);
   }
@@ -361,7 +362,7 @@ const Graf = (() => {
     PRESETY, U: u, jednostki: U, stroj, stroje, trawa, swieci, hdr, rysuj, zastosuj, mierz, zapisz, fps: 0, ostatnio, zmiana: null,
     get q() { return q; }, get autoP() { return autoP; },
     get slonce() { return q.fx ? 1.5 : 1; }, get niebo() { return q.fx ? .72 : 1; }, get otoczenie() { return q.fx ? .85 : 1; },
-    start(r) { R = r; U.tOdb.value = U.tWys.value = czarna; U.tPbrM.value = U.tPbrP.value = null; gl2 = r.capabilities.isWebGL2; wybierz(); buildPyl(); zastosuj(); },
+    start(r) { R = r; U.tOdb.value = U.tWys.value = czarna; U.tSlad.value = U.tSlad.value || czarna; U.tPbrM.value = U.tPbrP.value = null; gl2 = r.capabilities.isWebGL2; wybierz(); buildPyl(); zastosuj(); },
     ustaw(k, x) { if (k === 'poziom') { u.poziom = x; if (x === 'auto') { autoP = coarse ? 'srednia' : 'wysoka'; autoSkala = 1; odp = 2; } } else if (k === 'ostrosc' || k === 'fps' || k === 'ruch') u[k] = x; else { u.wlasne = { ...PRESETY.wysoka, ...q, ruch: PRESETY.wysoka.ruch, plamki: 0, [k]: x }; if (k === 'trawa') u.wlasne.zasieg = x > .8 ? 64 : x > .4 ? 46 : 34; u.poziom = 'wlasne'; } zastosuj(); zapisz(); },
   };
   return api;

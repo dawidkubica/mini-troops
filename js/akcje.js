@@ -6,15 +6,15 @@ const AKCJE = {
   start: [2, 5],      // po ilu sekundach meczu przychodzi pierwsza akcja; zawsze jest to pogoda albo awaria (te z dopiskiem pogoda)
   // [pierwsza akcja po zmianie ustawienia od, do, przerwa między akcjami od, do] w sekundach
   czestosc: { rzadkie: [40, 60, 65, 95], czeste: [12, 20, 18, 32] },
-  ulewa:   { nazwa: 'Ulewa', zapowiedz: 'Na kałużach wślizg jest dłuższy', dzwiek: 'gwizdek', czas: 90, kaluze: 16, pogoda: true },
-  snieg:   { nazwa: 'Śnieżyca', zapowiedz: 'Dookoła robi się biało', zapowiedzL: 'Woda zamarza, a na lodzie nie da się zatrzymać', dzwiek: 'gwizdek', czas: 100, pogoda: true },
+  ulewa:   { nazwa: 'Ulewa', zapowiedz: 'Woda przybiera, szukaj wyższych miejsc', dzwiek: 'gwizdek', czas: 90, pogoda: true },
+  snieg:   { nazwa: 'Śnieżyca', zapowiedz: 'Zaspy spowalniają, wydeptane ścieżki nie', zapowiedzL: 'Woda zamarza, a zaspy spowalniają', dzwiek: 'gwizdek', czas: 100, pogoda: true },
   sok:     { nazwa: 'Rozlany sok', zapowiedz: 'Plamy spowalniają bieg', dzwiek: 'gwizdek', czas: 35, plamy: 15, tempo: .5 },
   ksiezyc: { nazwa: 'Niska grawitacja', nazwaW: 'Wentylator', zapowiedz: 'Skaczesz jak na Księżycu', zapowiedzW: 'Skaczesz jak na Księżycu', dzwiek: 'radio', czas: 35, g: 9 },
   zrzut:   { nazwa: 'Zrzut broni', zapowiedz: 'Kto pierwszy złapie paczkę, dostanie super broń', dzwiek: 'syrena', czas: 45, wys: 26, opada: 3.6 },
   awaria:  { nazwa: 'Awaria zasilania', zapowiedz: 'Zostanie tylko lampka na hełmie', dzwiek: 'syrena', czas: 60, widok: 15, pogoda: true },
-  dymy:    { nazwa: 'Deszcz dymu', zapowiedz: 'Spadają świece dymne', dzwiek: 'gwizdek', czas: 22, co: 1.1 },
+  dymy:    { nazwa: 'Deszcz dymu', zapowiedz: 'Spadają świece dymne', dzwiek: 'gwizdek', czas: 40, co: .5, wisi: [15, 75] },
   magnes:  { nazwa: 'Magnetyczne sieci', zapowiedz: 'Sieci same lecą do celu', dzwiek: 'radio', czas: 30, moc: 1.9 },
-  cukier:  { nazwa: 'Cukier puder', zapowiedz: 'Słabo widać, słuchaj kroków', dzwiek: 'radio', czas: 80, widok: 27, pogoda: true },
+  cukier:  { nazwa: 'Cukier puder', zapowiedz: 'Słabo widać, słuchaj kroków', dzwiek: 'radio', czas: 80, pogoda: true },
   szczyt:  { nazwa: 'Godziny szczytu', zapowiedz: 'Uważaj na pojazdy i zamknięte przejścia', dzwiek: 'syrena', czas: 40, pojazdy: 5, zapory: 3, lawa: 7 },
 };
 // obrazki przy napisach
@@ -49,16 +49,16 @@ const Akcje = {
       const p = new Float32Array(n * 3 * (kreska ? 2 : 1)), k = new Float32Array(n * (kreska ? 2 : 1)); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); if (kreska) { p.set([x, y, z, x, y, z], i * 6); k[i * 2 + 1] = 1; } else { p.set([x, y, z], i * 3); k[i] = Math.random(); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('kon', new THREE.BufferAttribute(k, 1)); g.boundingSphere = new THREE.Sphere(V3(), 1e5);
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uOko: { value: V3() }, uA: { value: 0 }, uP: { value: 1 }, uK: { value: new THREE.Color('#dff1ff') } },
-        vertexShader: kreska ? `attribute float kon; uniform float uT; uniform vec3 uOko; varying float vA; void main() { vec3 B = vec3(34., 26., 34.); vec3 p = position * B; p.y -= uT * (30. + position.x * 8.); p.x += uT * 3.; p = mod(p - uOko, B) - B * .5 + uOko; p += vec3(-.09, .85, 0.) * kon; vA = .5 - .35 * kon; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`
-          : `attribute float kon; uniform float uT, uP; uniform vec3 uOko; varying float vA; void main() { vec3 B = vec3(30., 18., 30.); vec3 p = position * B; p.y -= uT * (1.1 + kon); p.x += sin(uT * .7 + kon * 40.) * .7; p.z += cos(uT * .6 + kon * 70.) * .7; p = mod(p - uOko, B) - B * .5 + uOko; vec4 v = viewMatrix * vec4(p, 1.); vA = smoothstep(.6, 2., -v.z) * smoothstep(15., 9., -v.z); gl_Position = projectionMatrix * v; gl_PointSize = uP * (.05 + kon * .05) / max(.2, -v.z); }`.replace('(1.1 + kon)', platki ? '(2.6 + kon * 2.)' : '(1.1 + kon)').replace('(.05 + kon * .05)', platki ? '(.07 + kon * .07)' : '(.05 + kon * .05)'),
+        vertexShader: kreska ? `attribute float kon; uniform float uT; uniform vec3 uOko; varying float vA; void main() { vec3 B = vec3(30., 22., 30.); vec3 p = position * B; p.y -= uT * (30. + position.x * 8.); p.x += uT * 3.; p = mod(p - uOko, B) - B * .5 + uOko; p += vec3(-.12, 1.15, 0.) * kon; vA = .75 - .5 * kon; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`
+          : `attribute float kon; uniform float uT, uP; uniform vec3 uOko; varying float vA; void main() { vec3 B = vec3(30., 18., 30.); vec3 p = position * B; p.y -= uT * (1.1 + kon); p.x += sin(uT * .7 + kon * 40.) * .7; p.z += cos(uT * .6 + kon * 70.) * .7; p = mod(p - uOko, B) - B * .5 + uOko; vec4 v = viewMatrix * vec4(p, 1.); vA = smoothstep(.6, 2., -v.z) * smoothstep(15., 9., -v.z); gl_Position = projectionMatrix * v; gl_PointSize = uP * (.05 + kon * .05) / max(.2, -v.z); }`.replace('(1.1 + kon)', platki ? '(2.6 + kon * 2.)' : '(1.1 + kon)').replace('(.05 + kon * .05)', platki ? '(.12 + kon * .13)' : '(.05 + kon * .05)'),
         fragmentShader: `uniform vec3 uK; uniform float uA; varying float vA; void main() { float d = ${kreska ? '0.' : 'length(gl_PointCoord - .5)'}; gl_FragColor = vec4(uK, uA * vA * smoothstep(.5, .3, d)); }` });
       const o = kreska ? new THREE.LineSegments(g, m) : new THREE.Points(g, m); o.visible = false; o.frustumCulled = false; scene.add(o); return o;
     };
-    this.deszcz = pole(1500, true); this.puder = pole(900, false); this.puder.material.uniforms.uK.value.set('#ffffff'); this.platki = pole(1500, false, true); this.platki.material.uniforms.uK.value.set('#ffffff');
+    this.deszcz = pole(9000, true); this.puder = pole(1500, false); this.puder.material.uniforms.uK.value.set('#ffffff'); this.platki = pole(11000, false, true); this.platki.material.uniforms.uK.value.set('#ffffff');
   },
   // czy akcja ma sens na tej mapie i w tej rozgrywce
   pasuje(id) {
-    if (id === 'ulewa' || id === 'snieg') return !cur.wnetrze; if (id === 'ksiezyc') return !cur.graph; if (id === 'magnes') return !!BRONIE[0].net; return true;
+    const mokro = Pogoda.woda > .03, bialo = Pogoda.zaspy > .03; if (id === 'ulewa') return !cur.wnetrze && !bialo; if (id === 'snieg') return !cur.wnetrze && !mokro; if ((id === 'sok' || id === 'szczyt' && World.lava) && (Pogoda.woda > .2 || Pogoda.zaspy > .2)) return false; if (id === 'ksiezyc') return !cur.graph; if (id === 'magnes') return !!BRONIE[0].net; return true;
   },
   // pierwszy raz narysowany materiał musi się skompilować, a to przycina grę. Dlatego wszystko, co akcje mogą pokazać,
   // rysuje się raz na początku meczu: malutkie i schowane pod kamerą.
@@ -66,14 +66,14 @@ const Akcje = {
     this.zimne(); const g = this.cieple = new THREE.Group(), p = { x: 0, y: 0, z: 0, r: 2 }, r0 = root; root = g; for (const [k, o] of [['#7fb4d6', { krycie: .5, woda: true }], ['#ff4f6d', { krycie: .88, gladkosc: .12 }], ['#ff4a0c', { lawa: true, krycie: 1, gladkosc: .5 }]]) if (!o.lawa || World.lava) this.plama(p, k, o);
     if (cur.id === 'wulkan' || cur.id === 'jezioro') for (const z of [1, 2, 3]) for (const L of [4, 6, 8, 10, 12]) { const l = Geo.zaporaZGlazow(L, z); if (z === 1 && L === 4) g.add(l); }
     { const q = new Merge(); q.add(G.sphL, '#ffffff', xf(0, 0, 0)); g.add(q.mesh(makeSoldier.czasza)); }
-    root = r0; g.traverse(m => { m.frustumCulled = false; }); g.scale.setScalar(1e-4); g.position.copy(World.cam.position); scene.add(g); this.cieplo = 3; this.deszcz.visible = this.puder.visible = this.platki.visible = true; if (this.pasuje('snieg')) Graf.wysokosci();
+    root = r0; g.traverse(m => { m.frustumCulled = false; }); g.scale.setScalar(1e-4); g.position.copy(World.cam.position); scene.add(g); this.cieplo = 3; this.deszcz.visible = this.puder.visible = this.platki.visible = true; Pogoda.przygotuj();
   },
   zimne() { if (!this.cieple) return; scene.remove(this.cieple); this.cieple = null; },
   start() { this.stop(); this.rozgrzej(); this.on = true; this.ostatnia = []; this.pierwsza = true; this.czekaj = AKCJE.czestosc[this.poziom] ? rnd(...AKCJE.start) : 1e9; },
   losuj(k) { const c = AKCJE.czestosc[this.poziom]; return c ? rnd(c[k], c[k + 1]) : 1e9; },
   // zmiana ustawienia w trakcie meczu
   ustaw(v) { this.poziom = v === 'wylaczone' || AKCJE.czestosc[v] ? v : 'rzadkie'; if (this.on) { if (v === 'wylaczone') this.koniec(); this.czekaj = this.losuj(0); } },
-  stop() { this.koniec(); this.on = false; this.czekaj = 1e9; this.ciemno = this.mgla = this.deszczK = this.sniegK = this.lodK = 0; this.obraz(0); },
+  stop() { this.koniec(); if (zamarzniete) this.lod(false); Pogoda.zeruj(); this.on = false; this.widokA = 95; this.czekaj = 1e9; this.ciemno = this.mgla = this.deszczK = this.sniegK = this.lodK = 0; this.obraz(0); },
   get dane() { return AKCJE[this.id]; },
   nazwa() { return cur.wnetrze && this.dane.nazwaW || this.dane.nazwa; },
 
@@ -82,7 +82,7 @@ const Akcje = {
   },
   uruchom() { this.faza = 'trwa'; this.t = this.czas; const f = this['w_' + this.id]; if (f) f.call(this); if (this.plamy.length || this.zapory.length || this.baseny.length) for (const s of this.h.soldiers) s.bot.plamy = null; },
   koniec() {
-    if (!this.id) return; const f = this['k_' + this.id]; if (f && this.faza === 'trwa') f.call(this); this.sprzataj(); this.id = null; this.faza = ''; this.g = 28; this.widok = 95; this.moc = 1; this.czekaj = this.losuj(2);
+    if (!this.id) return; const f = this['k_' + this.id]; if (f && this.faza === 'trwa') f.call(this); this.sprzataj(); this.id = null; this.faza = ''; this.g = 28; this.widokA = 95; this.moc = 1; this.czekaj = this.losuj(2);
   },
   sprzataj() {
     const zdejmij = o => { if (!o) return; o.parent && o.parent.remove(o); o.traverse(m => { if (m.geometry && !m.userData.stala) m.geometry.dispose(); }); };
@@ -96,20 +96,18 @@ const Akcje = {
     if (!this.on) return;
     if (!this.id) { this.czekaj -= dt; if (this.czekaj <= 0) { const L = AKCJE_LISTA.filter(k => this.pasuje(k) && (!this.pierwsza || AKCJE[k].pogoda)), S = L.filter(k => !this.ostatnia.includes(k)); this.pierwsza = false; this.zapowiedz(pick(S.length ? S : L)); } }
     else { this.t -= dt; if (this.faza === 'uwaga') { if (this.t <= 0) this.uruchom(); } else { const f = this['s_' + this.id]; if (f) f.call(this, dt, time); if (this.id && this.t <= 0) this.koniec(); } }
-    const w = this.faza === 'trwa' ? this.id : '', do_ = (v, c, k) => v + clamp(c - v, -dt * k, dt * k); this.ciemno = do_(this.ciemno, w === 'awaria' ? 1 : 0, w ? 2.2 : 1.2); this.mgla = do_(this.mgla, w === 'cukier' ? 1 : 0, .5);
-    this.deszczK = do_(this.deszczK || 0, w === 'ulewa' ? 1 : 0, .8); this.sniegK = do_(this.sniegK || 0, w === 'snieg' && this.t > 3 ? 1 : 0, w ? .16 : .25); this.lodK = do_(this.lodK || 0, zamarzniete ? 1 : 0, .7);
+    const w = this.faza === 'trwa' ? this.id : '', do_ = (v, c, k) => v + clamp(c - v, -dt * k, dt * k); this.ciemno = do_(this.ciemno, w === 'awaria' ? 1 : 0, w ? 2.2 : 1.2); Pogoda.krok(dt, w, this.t, this.h.soldiers, this.pojazdy); this.mgla = Pogoda.mCukier; this.widok = Math.min(this.widokA ?? 95, Pogoda.zasieg * POGODA.bot);
+    if (w !== 'snieg' && zamarzniete) { if (!this.peka && Pogoda.zaspy < .36) { this.peka = true; this.h.toast('Lód zaraz stopnieje!'); Snd.crack(null); } if (Pogoda.zaspy < .31) this.lod(false); }
+    this.deszczK = do_(this.deszczK || 0, w === 'ulewa' ? 1 : 0, w ? .3 : .08); this.sniegK = do_(this.sniegK || 0, w === 'snieg' ? 1 : 0, w ? .3 : .08); this.lodK = do_(this.lodK || 0, zamarzniete ? 1 : 0, .7); this.mokro(dt); this.brnie(dt);
   },
   // mgła, ciemność, deszcz i lampka; wołane przed narysowaniem klatki
   obraz(dt) {
     const f = scene.fog; if (!f) return; const c = this.ciemno, m = this.mgla, oko = World.cam.position, t = performance.now() / 1000 % 1000;
-    if (c > .01) { f.color.setRGB(0, 0, 0); f.near = lerp(60, 6, c); f.far = lerp(260, AKCJE.awaria.widok + 5.5, c); }
-    else if (m > .01) { f.color.set('#fff2f8').multiplyScalar(lerp(.86, .2, night)); f.near = lerp(120, 5, Math.sqrt(m)); f.far = lerp(700, 36, Math.sqrt(m)); }
-    else if (this.sniegK > .01) { const k = Math.sqrt(this.sniegK); f.color.set('#e4eefb').multiplyScalar(lerp(.9, .2, night)); f.near = lerp(150, 28, k); f.far = lerp(700, 190, k); }
-    else { f.near = 5e3; f.far = 1e4; }
+    Sprzet.rysuj(dt, c); Pogoda.obraz(dt, c, !!this.cieple);
     if (this.cieple) { this.cieple.position.copy(oko); if (--this.cieplo <= 0) this.zimne(); }
     if (this.ciemnoP !== c) { this.ciemnoP = c; applyNight(night); }
-    const h = Math.round(Math.max(this.deszczK || 0, (this.sniegK || 0) * .55) * 20) / 20; if (this.chmury !== h) { this.chmury = h; applyNight(night); }
-    const L = this.baseny.length ? this.baseny : this.plamy, U = Graf.jednostki; U.uSnieg.value = this.sniegK || 0; U.uLod.value = this.lodK || 0; U.uIlePlam.value = Math.min(16, L.length); for (let i = 0; i < 16 && i < L.length; i++) U.uPlamy.value[i].set(L[i].x, L[i].z, L[i].r * L[i].m.scale.x);
+    const h = Math.round(Math.max(Pogoda.mDeszcz, Pogoda.mSnieg * .6) * 20) / 20; if (this.chmury !== h) { this.chmury = h; applyNight(night); }
+    const L = this.baseny.length ? this.baseny : this.plamy, U = Graf.jednostki; U.uSnieg.value = Math.min(1, Pogoda.zaspy * 7); U.uLod.value = this.lodK || 0; U.uIlePlam.value = Math.min(16, L.length); for (let i = 0; i < 16 && i < L.length; i++) U.uPlamy.value[i].set(L[i].x, L[i].z, L[i].r * L[i].m.scale.x);
     // pod dachem deszcz nie pada
     const pada = this.deszczK > .01 || this.sniegK > .01; if (pada && (this.dachT = (this.dachT || 0) - dt) <= 0) { this.dachT = .25; this.dach = rayWorld(oko, V3(0, 1, 0), 40).col ? 1 : 0; } this.dachK = lerp(this.dachK || 0, this.dach || 0, Math.min(1, dt * 6));
     for (const [o, a] of [[this.deszcz, pada ? this.deszczK * (1 - this.dachK) * .8 : 0], [this.puder, m * .9], [this.platki, pada ? this.sniegK * (1 - this.dachK) * .95 : 0]]) { o.visible = a > .01 || !!this.cieple; if (!o.visible) continue; const u = o.material.uniforms; u.uT.value = t; u.uOko.value.copy(oko); u.uA.value = a; u.uP.value = Graf.piksel || 700; }
@@ -137,32 +135,33 @@ const Akcje = {
   },
   mokry(kolor, o) { this.mokre = this.mokre || {}; const k = kolor + (o.lawa ? 'L' : ''); if (this.mokre[k]) return this.mokre[k]; let m = mat({ color: kolor, roughness: o.gladkosc ?? .06, transparent: true, opacity: o.krycie ?? .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...(o.lawa ? { emissive: '#ff3c00', emissiveIntensity: 1.1 } : {}) }, 1.6); if (o.woda) Graf.stroj(m, 'woda'); return this.mokre[k] = m; },
   // wysokość najbliższej kałuży: na niej ustawia się odbicie
-  taflaKaluzy(o) { let y = null, d = 16; if (this.id === 'ulewa') for (const p of this.plamy) { const e = Math.hypot(p.x - o.x, p.z - o.z) - p.r; if (e < d) { d = e; y = p.y + .035; } } return y; },
+  taflaKaluzy(o) { return Pogoda.tafla(o); },
   rosnij(dt, w = 1.6) { for (const p of this.plamy) { const k = Math.min(1, (p.k = (p.k || 0) + dt / w)), z = Math.min(1, this.t / 1.5); p.m.scale.x = p.m.scale.z = Math.max(.01, k * (2 - k) * z); } },
   // na czym stoi żołnierzyk: 'woda', 'sok' albo nic
-  pod(s) { if (!this.plamy.length || !s.ground) return ''; for (const p of this.plamy) { const x = s.p.x - p.x, z = s.p.z - p.z, d = Math.hypot(x, z); if (d < p.r && Math.abs(s.p.y - p.y) < .5 && d < p.brzeg(Math.atan2(z, x)) * p.m.scale.x) return p.typ; } return ''; },
+  pod(s) { if (!s.ground) return ''; if (Pogoda.woda > .01) { const g = Pogoda.glebia(s.p.x, s.p.z, s.p.y); if (g > .015) return g < .4 ? 'woda' : 'gleboka'; } if (!this.plamy.length) return ''; for (const p of this.plamy) { const x = s.p.x - p.x, z = s.p.z - p.z, d = Math.hypot(x, z); if (d < p.r && Math.abs(s.p.y - p.y) < .5 && d < p.brzeg(Math.atan2(z, x)) * p.m.scale.x) return p.typ; } return ''; },
   // dodatkowy koszt drogi dla botów
   koszt(x, z) { for (const p of this.plamy) if (p.typ === 'sok' && Math.hypot(p.x - x, p.z - z) < p.r + .6) return 2.5; return 0; },
 
   // ---------- a) ulewa i kałuże ----------
-  w_ulewa() { this.plamy = (cur.kaluze ? cur.kaluze.map(p => ({ ...p })) : this.miejsca(AKCJE.ulewa.kaluze, 3.4, 8)).map(p => { p.r *= rnd(.75, 1.25); return { ...this.plama(p, '#7fb4d6', { krycie: .5, woda: true }), typ: 'woda' }; }); },
-  s_ulewa(dt) {
-    this.rosnij(dt, 6); this.szumT = (this.szumT || 0) - dt; if (this.szumT <= 0) { this.szumT = .5; Snd.ulewa(); }
-    if (Math.random() < dt * 9 && this.plamy.length) { const p = pick(this.plamy), a = rnd(6.28), r = Math.sqrt(Math.random()) * p.r * .7 * p.m.scale.x; krag(p.x + Math.cos(a) * r, p.y + .06, p.z + Math.sin(a) * r, '#e8f6ff'); }
-    for (const s of this.h.soldiers) if (s.alive && s.ground && Math.hypot(s.v.x, s.v.z) > 4 && this.pod(s) && Math.random() < dt * 14) { Czastki.krople(tmpA.set(s.p.x, s.p.y + .1, s.p.z), ['#dff1ff', '#9fd0ee', '#ffffff'], 7); if (Math.random() < .25) Snd.chlup(s.p); }
+  s_ulewa(dt) { if ((this.szumT = (this.szumT || 0) - dt) <= 0) { this.szumT = .4; Snd.ulewa(); } },
+  // kręgi od kropli i rozbryzgi pod nogami; trwają tak długo, jak długo stoi woda
+  mokro(dt) {
+    if (Pogoda.woda < .02) return; const o = World.cam.position;
+    if (this.deszczK > .1) for (let i = 0; i < 3; i++) if (Math.random() < dt * 14 * this.deszczK) { const a = rnd(6.28), r = 2 + Math.sqrt(Math.random()) * 15, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r, y = Pogoda.lustro(x, z); if (y !== null) krag(x, y + .03, z, '#e8f6ff'); }
+    for (const s of this.h.soldiers) if (s.alive && s.ground && Math.hypot(s.v.x, s.v.z) > 2.5 && Math.random() < dt * 14) { const p = this.pod(s); if (p !== 'woda' && p !== 'gleboka') continue; const g = Pogoda.glebia(s.p.x, s.p.z, s.p.y); Czastki.krople(tmpA.set(s.p.x, s.p.y + g + .08, s.p.z), ['#dff1ff', '#9fd0ee', '#ffffff'], 7); if (Math.random() < .25) { Snd.chlup(s.p); krag(s.p.x, s.p.y + g + .03, s.p.z, '#ffffff'); } }
   },
+  // śnieg sypie się spod nóg, gdy ktoś przedziera się przez zaspę
+  brnie(dt) { if (Pogoda.zaspy > .05) for (const s of this.h.soldiers) if (s.alive && s.wZaspie > .1 && Math.hypot(s.v.x, s.v.z) > 1 && Math.random() < dt * 16) Czastki.dodaj(tmpA.set(s.p.x, s.p.y + s.wZaspie * .8, s.p.z), 3, 1, ['#ffffff', '#eaf2ff'], { v: 1.8, y0: .6, y1: 1.8, t: .6, r: .22, rozrzut: .35 }); },
   // ---------- śnieżyca: biało dookoła, a woda zmienia się w lód ----------
   get jestWoda() { return !!World.terrain && World.level != null; },
   w_snieg() { this.lodT = 2.5; this.peka = false; Graf.wysokosci(); },
-  k_snieg() { if (zamarzniete) this.lod(false); },
   // zamraża albo topi wodę: boty dostają nową siatkę dróg, a łódki stają się zwykłymi przeszkodami
   lod(v) {
-    zamarzniete = v; for (const c of cols) if (c.lodz) c.nav = v; buildGrid(); if (v) { Graf.wysokosci(); Snd.crack(null); } else Snd.splash(null);
+    zamarzniete = v; for (const c of cols) if (c.lodz) c.nav = v; buildGrid(); if (v) Snd.crack(null); else Snd.splash(null);
     for (const s of this.h.soldiers) { s.bot.path = []; s.bot.repath = 0; const w = World.terrain.at(s.p.x, s.p.z) < World.level - .02; if (!w) continue; if (v && s.p.y < World.level) { s.p.y = s.oy = World.level; s.v.y = Math.max(0, s.v.y); s.swim = false; s.dive = 0; } if (!v && s.lezy && !s.niosacy && !s.ko && !(s.laduje > 0)) { s.hop = Ratunek.miejsce(s.p); if (s.hop) { s.hop0 = V3().copy(s.p); s.lezyT = 0; } } }
   },
   s_snieg(dt) {
     if (this.jestWoda && !zamarzniete && this.t > 5 && (this.lodT -= dt) <= 0) this.lod(true);
-    if (zamarzniete && !this.peka && this.t < 4) { this.peka = true; this.h.toast('Lód zaraz stopnieje!'); Snd.crack(null); }
     if ((this.szumT = (this.szumT || 0) - dt) <= 0) { this.szumT = .5; Snd.wiatr(); }
     if (zamarzniete) for (const s of this.h.soldiers) if (s.alive && s.naLodzie && Math.hypot(s.v.x, s.v.z) > 3 && Math.random() < dt * 12) Czastki.kurz(tmpA.set(s.p.x, s.p.y + .08, s.p.z), 1);
   },
@@ -200,18 +199,18 @@ const Akcje = {
     const q = this.paczka; if (!q || this.faza !== 'trwa' || s.rkm || (!cur.graph && q.y - groundY(q.x, q.z) > 2)) return null; if (!q.lezy) return null; const D = o => Math.hypot(o.p.x - q.x, o.p.z - q.z); let n = 0; for (const o of this.h.soldiers) if (o !== s && o.alive && o.team === s.team && !this.h.gracz(o) && D(o) < D(s)) n++; return n < 2 ? { x: q.x, y: q.y, z: q.z, r: .5 } : null;
   },
   // ---------- e) awaria zasilania ----------
-  w_awaria() { this.widok = AKCJE.awaria.widok; Snd.pradOff(); if (this.h.soldiers) for (const s of this.h.soldiers) s.bot.target = null; },
+  w_awaria() { this.widokA = AKCJE.awaria.widok; Snd.pradOff(); if (this.h.soldiers) for (const s of this.h.soldiers) s.bot.target = null; },
   k_awaria() { Snd.pradOn(); },
   // ---------- f) deszcz świec dymnych ----------
   s_dymy(dt) {
-    this.dymT = (this.dymT || 0) - dt; if (this.dymT <= 0 && this.t > 3) { this.dymT = AKCJE.dymy.co * rnd(.7, 1.3); const p = this.miejsca(1, 1, 0)[0]; if (p) { const q = new Merge(); q.add(G.cyl, '#5fd068', xf(0, 0, 0, 0, 0, 0, .2, .6, .2)); q.add(G.cyl, '#ffffff', xf(0, .1, 0, 0, 0, 0, .21, .12, .21)); q.add(G.cyl, '#39405a', xf(0, .36, 0, 0, 0, 0, .1, .12, .1)); const m = q.mesh(M.plastic); m.position.set(p.x, p.y + 15, p.z); root.add(m); this.swiece.push({ m, p, t: 0 }); Snd.swist(m.position); } }
-    this.swiece = this.swiece.filter(w => { w.t += dt; w.m.position.y -= 19 * dt; w.m.rotation.x += dt * 7; w.m.rotation.z += dt * 4; if (w.m.position.y > w.p.y + .2) return true; Sprzet.chmura(w.p, ['#ffe3f2', '#e3f4ff', '#fff4d6', '#e9ffe3'][Math.random() * 4 | 0]); root.remove(w.m); w.m.geometry.dispose(); return false; });
+    this.dymT = (this.dymT || 0) - dt; if (this.dymT <= 0 && this.t > 1.5) { this.dymT = AKCJE.dymy.co * rnd(.7, 1.3); let p = null, bd = -1; for (let i = 0; i < 4; i++) { const q = this.miejsca(1, 1, 0)[0]; if (!q) continue; let d = 14; for (const c of Sprzet.clouds) if (c.t > 0) d = Math.min(d, c.p.distanceTo(tmpA.set(q.x, q.y, q.z))); for (const w of this.swiece) d = Math.min(d, Math.hypot(w.p.x - q.x, w.p.z - q.z)); if (d > bd) { bd = d; p = q; } }
+      if (p) { const q = new Merge(); q.add(G.cyl, '#5fd068', xf(0, 0, 0, 0, 0, 0, .2, .6, .2)); q.add(G.cyl, '#ffffff', xf(0, .1, 0, 0, 0, 0, .21, .12, .21)); q.add(G.cyl, '#39405a', xf(0, .36, 0, 0, 0, 0, .1, .12, .1)); const m = q.mesh(M.plastic); m.position.set(p.x, p.y + 15, p.z); root.add(m); this.swiece.push({ m, p, t: 0 }); Snd.swist(m.position); } }
+    this.swiece = this.swiece.filter(w => { w.t += dt; w.m.position.y -= 19 * dt; w.m.rotation.x += dt * 7; w.m.rotation.z += dt * 4; if (w.m.position.y > w.p.y + .2) return true; Sprzet.chmura(w.p, pick(['#ffe3f2', '#e3f4ff', '#fff4d6', '#e9ffe3']), this.t + rnd(...AKCJE.dymy.wisi)); root.remove(w.m); w.m.geometry.dispose(); return false; });
   },
   // ---------- g) magnetyczne sieci ----------
   w_magnes() { this.moc = AKCJE.magnes.moc; },
   s_magnes(dt) { if (Math.random() < dt * 8) { const s = pick(this.h.soldiers); if (s.alive) ring(tmpA.set(s.p.x, s.p.y + 1, s.p.z), '#9fd0ff', 1.6, .4); } },
-  // ---------- h) cukier puder ----------
-  w_cukier() { this.widok = AKCJE.cukier.widok; },
+  // ---------- h) cukier puder: samą mgłę robi Pogoda ----------
   // ---------- i) godziny szczytu: pojazdy, zapory, lawa albo latające piłki ----------
   w_szczyt() {
     this.lista = cols; const o = AKCJE.szczyt;

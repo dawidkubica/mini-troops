@@ -136,7 +136,7 @@ function animate(s, dt, time) {
 // ---------- efekty ----------
 // płaskie kręgi na karmelu
 const ripples = []; let rpi = 0;
-function ripple(x, z) { const q = ripples[rpi = (rpi + 1) % ripples.length]; q.t = 1.1; q.m.position.set(x, World.level ?? -.12, z); q.m.material.color.set(World.liquid ? World.liquid[2] : '#ffe0a0'); q.m.visible = true; }
+function ripple(x, z) { const q = ripples[rpi = (rpi + 1) % ripples.length]; q.t = 1.1; q.m.position.set(x, (World.level ?? -.12) + przybor, z); q.m.material.color.set(World.liquid ? World.liquid[2] : '#ffe0a0'); q.m.visible = true; }
 const beams = [], rings = [], flashes = [];
 let bits, bitN = 0; const BITS = 420, bitS = [];
 function buildFx() {

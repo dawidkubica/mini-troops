@@ -1,8 +1,8 @@
 // Tryb „Gorący Posterunek”: jedna świecąca strefa, która co chwilę przeskakuje w inne miejsce, zawsze w tej samej kolejności.
-// Punkt co sekundę dostaje drużyna, która ma w strefie więcej żołnierzyków. Przy remisie strefa jest sporna i nikt nie punktuje.
+// Punkt co sekundę dostaje drużyna, która jest w strefie sama. Wystarczy jeden rywal w środku, żeby strefa była sporna i nikt nie punktował.
 
 // strefa: ile sekund świeci, zapowiedz: na ile sekund przed końcem widać następną, zmiana: ile sekund leci na nowe miejsce, ile: liczba stref na mapie,
-// r: promień, seria: po ilu sekundach trzymania strefy jej przerwanie daje rywalom punkt
+// r: promień, seria: po ilu sekundach trzymania strefy jej odebranie daje rywalom punkt
 const POSTERUNEK = { strefa: 30, zapowiedz: 11, zmiana: 2.5, ile: 5, r: 5, seria: 8, kolor: '#ffd23f', sporna: '#ff4f9a', duch: '#6fd0ff' };
 
 const Posterunek = {
@@ -53,7 +53,7 @@ const Posterunek = {
 
   start() { this.L = this.strefy(); this.nr = 0; this.stan = null; this.kto = [[], []]; this.seria = 0; this.ulamek = 0; this.przerwane = 0; this.nowa(0); },
   stop() { this.faza = ''; if (this.akt) this.akt.g.visible = this.duch.g.visible = false; },
-  nowa(i) { this.nr = i; this.faza = 'zmiana'; this.t = POSTERUNEK.zmiana; this.stan = null; this.seria = this.ulamek = 0; this.kto = [[], []]; this.narysuj(this.akt, this.L[i]); this.narysuj(this.duch, this.L[(i + 1) % this.L.length]); this.duch.g.visible = false; this.akt.g.visible = true; },
+  nowa(i) { this.nr = i; this.faza = 'zmiana'; this.t = POSTERUNEK.zmiana; this.stan = this.mial = null; this.seria = this.ulamek = 0; this.kto = [[], []]; this.narysuj(this.akt, this.L[i]); this.narysuj(this.duch, this.L[(i + 1) % this.L.length]); this.duch.g.visible = false; this.akt.g.visible = true; },
   get teraz() { return this.L[this.nr]; }, get potem() { return this.L[(this.nr + 1) % this.L.length]; }, get zapowiada() { return this.faza === 'aktywna' && this.t <= POSTERUNEK.zapowiedz; },
   w(s, z) { return Math.hypot(s.p.x - z.x, s.p.z - z.z) < z.r && s.p.y > z.y - 2.6 && s.p.y < z.y + 5; },
 
@@ -62,12 +62,12 @@ const Posterunek = {
     if (this.faza === 'zmiana') {
       const k = Math.max(0, this.t / T.zmiana); this.akt.g.position.y = z.y + k * k * 15; this.maluj(this.akt, T.kolor, .9); if (this.t <= 0) { this.akt.g.position.y = z.y; this.faza = 'aktywna'; this.t = T.strefa; burst(V3(z.x, z.y + 1, z.z), ['#ffffff', T.kolor], 40, 9, .24, 1.1, .8); ring(V3(z.x, z.y + .4, z.z), T.kolor, z.r * 2, .5); Snd.kasa(null); h.toast('Strefa świeci! Zajmijcie ją!'); }
     } else {
-      // kto jest w środku; świeżo odrodzeni pod ochroną jeszcze się nie liczą
-      const K = this.kto = [[], []]; for (const s of h.soldiers) if (s.alive && !(s.safe > 0) && this.w(s, z)) K[s.team].push(s); const byl = this.stan, a = K[0].length, b = K[1].length, nowy = a > b ? 0 : b > a ? 1 : a ? 'sporna' : null;
+      // kto jest w środku; żołnierzyk pod ochroną nie zdobywa punktów, ale rywalom i tak je zatrzymuje
+      const K = this.kto = [[], []], N = [0, 0]; for (const s of h.soldiers) if (s.alive && this.w(s, z)) { N[s.team]++; if (!(s.safe > 0)) K[s.team].push(s); } const byl = this.stan, a = K[0].length, b = K[1].length, nowy = N[0] && N[1] ? 'sporna' : a ? 0 : b ? 1 : null;
       if (nowy !== byl) {
-        if (nowy !== null && (byl === 0 || byl === 1) && this.seria >= T.seria) { const r = 1 - byl; h.score[r]++; this.przerwane++; for (const s of K[r]) s.pts++; if (K[r].includes(me)) h.toast('Przerwana seria! Punkt!'); else if (byl === me.team) h.toast('Rywale przerwali naszą serię!'); }
-        if (typeof nowy === 'number') { ring(V3(z.x, z.y + .4, z.z), TEAMS[nowy].light, z.r * 2, .4); if (K[nowy].includes(me) || nowy !== me.team && byl === me.team) Snd.tone(nowy === me.team ? 520 : 420, nowy === me.team ? 780 : 260, .18, 'triangle', .25); }
-        this.seria = 0; if (nowy !== 'sporna') this.ulamek = 0; this.stan = nowy;
+        const r = nowy, mial = this.mial; if (typeof nowy === 'number' && mial === 1 - nowy && this.seria >= T.seria) { h.score[r]++; this.przerwane++; for (const s of K[r]) s.pts++; if (K[r].includes(me)) h.toast('Przerwana seria! Punkt!'); else if (mial === me.team) h.toast('Rywale przerwali naszą serię!'); }
+        if (typeof nowy === 'number') { ring(V3(z.x, z.y + .4, z.z), TEAMS[nowy].light, z.r * 2, .4); if (K[nowy].includes(me) || nowy !== me.team && mial === me.team) Snd.tone(nowy === me.team ? 520 : 420, nowy === me.team ? 780 : 260, .18, 'triangle', .25); }
+        if (nowy !== 'sporna' && nowy !== mial) { this.seria = this.ulamek = 0; this.mial = nowy; } this.stan = nowy;      // spór tylko wstrzymuje liczenie; seria przepada, gdy strefę zajmą rywale albo opustoszeje
       }
       if (typeof nowy === 'number') { this.seria += dt; this.ulamek += dt; if (this.ulamek >= 1) { this.ulamek -= 1; h.score[nowy]++; for (const s of K[nowy]) s.pts++; if (K[nowy].includes(me)) Snd.tone(880, 990, .06, 'sine', .12); } }
       this.maluj(this.akt, typeof nowy === 'number' ? TEAMS[nowy].light : nowy ? (Math.sin(time * 9) > 0 ? T.sporna : '#ffffff') : T.kolor, .8 + Math.sin(time * (this.zapowiada ? 9 : 3)) * .2);
@@ -80,8 +80,8 @@ const Posterunek = {
   napisy(me) {
     const K = Tryb.marks, z = this.teraz, s = this.stan, t = Math.max(0, Math.ceil(this.t)), ja = me.alive && this.w(me, z); K.length = 0;
     if (this.faza === 'zmiana') { Tryb.text = 'Biegnij do nowej strefy!'; K.push({ x: z.x, y: z.y + 4, z: z.z, t: 'Nowa strefa', c: 'cel' }); return; }
-    Tryb.text = this.zapowiada ? 'Nowa strefa za ' + t + ' s. ' + (s === me.team ? 'Ta jest nasza!' : s === 'sporna' ? 'W tej remis!' : s === null ? 'Ta jest wolna!' : 'Tę mają rywale!')
-      : (s === me.team ? 'Strefa jest nasza! Brońcie jej' : s === 'sporna' ? ja ? 'Remis w strefie! Wypchnij rywali' : 'Remis w strefie! Pomóż kolegom' : s === null ? 'Wejdź do świecącej strefy' : 'Rywale punktują! Wejdź do strefy') + ': ' + t + ' s';
+    Tryb.text = this.zapowiada ? 'Nowa strefa za ' + t + ' s. ' + (s === me.team ? 'Ta jest nasza!' : s === 'sporna' ? 'W tej jest spór!' : s === null ? 'Ta jest wolna!' : 'Tę mają rywale!')
+      : (s === me.team ? 'Strefa jest nasza! Brońcie jej' : s === 'sporna' ? ja ? 'Rywal w strefie, punkty stoją! Pokonaj go' : 'Spór w strefie, punkty stoją! Pomóż kolegom' : s === null ? 'Wejdź do świecącej strefy' : 'Rywale punktują! Wejdź do strefy') + ': ' + t + ' s';
     if (!ja) K.push({ x: z.x, y: z.y + 4, z: z.z, t: s === me.team ? 'Nasza strefa' : s === 'sporna' ? 'Sporna strefa' : s === null ? 'Wolna strefa' : 'Strefa rywali', c: s === me.team ? 'pomoc' : s === null ? 'cel' : 'uwaga' });
     if (this.zapowiada) { const n = this.potem; K.push({ x: n.x, y: n.y + 4, z: n.z, t: 'Następna za ' + t + ' s', c: 'duch' }); }
   },

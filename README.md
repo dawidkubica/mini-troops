@@ -18,7 +18,7 @@ Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przycis
 
 ## Losowe akcje
 
-W trakcie meczu co jakiś czas dzieje się coś niespodziewanego: śnieżyca (woda zamarza i jest ślisko), ulewa z kałużami, rozlany sok, niska grawitacja albo wentylator, zrzut super broni, awaria zasilania, deszcz świec dymnych, magnetyczne sieci, cukier puder i godziny szczytu. Zawsze trwa najwyżej jedna akcja, a 4 sekundy wcześniej pojawia się duży napis z obrazkiem i dźwięk. Pierwsza przychodzi zaraz na początku meczu i jest to śnieżyca, ulewa, cukier puder albo awaria zasilania; te cztery trwają najdłużej. Częstość wybiera się w menu: Wyłączone, Rzadkie albo Częste.
+W trakcie meczu co jakiś czas dzieje się coś niespodziewanego: śnieżyca (gęsta mgła, rosnące zaspy spowalniają, wydeptane ścieżki nie), ulewa (woda zalewa najpierw najniższe miejsca, a potem powoli opada), rozlany sok, niska grawitacja albo wentylator, zrzut super broni, awaria zasilania, deszcz świec dymnych, magnetyczne sieci, cukier puder i godziny szczytu. Zawsze trwa najwyżej jedna akcja, a 4 sekundy wcześniej pojawia się duży napis z obrazkiem i dźwięk. Pierwsza przychodzi zaraz na początku meczu i jest to śnieżyca, ulewa, cukier puder albo awaria zasilania; te cztery trwają najdłużej. Częstość wybiera się w menu: Wyłączone, Rzadkie albo Częste.
 
 ## Dzień i noc
 
@@ -51,9 +51,10 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
 - `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu
 - `js/lina.js`: lina z hakiem i mana (zasięg, prędkości i czasy na górze pliku)
-- `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
+- `js/pogoda.js`: zaspy i ścieżki, powódź, mgła pogodowa i ich powolne znikanie (czasy i poziomy na górze pliku)
+- `js/sprzet.js`: nieprzezroczysta zasłona dymna (ta sama zasada dla gracza i botów), tarcze i zasady uwalniania (czasy na górze pliku)
 - `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka w strefach ochronnych, czołganie na zasilaniu awaryjnym, wezwanie drona (czasy na górze pliku)
-- `js/posterunek.js`: tryb „Gorący Posterunek”: przeskakująca strefa, wybór miejsc na mapie, zapowiedź następnej (czasy na górze pliku)
+- `js/posterunek.js`: tryb „Gorący Posterunek”: przeskakująca strefa, jeden rywal w środku zatrzymuje punkty, dwa dymy na mecz, wybór miejsc na mapie, zapowiedź następnej (czasy na górze pliku)
 - `js/diament.js`: tryb „Diamentowy skarb”: diamenty po nokautach, plecak, skarbiec i premie (liczby na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga), limity na górze pliku
 - `js/ciasto.js`: tryb „Pieczenie ciasta”: rundy z jednym życiem, wkładanie i wyjmowanie ciasta, taktyka botów (liczba rund i czasy na górze pliku)
