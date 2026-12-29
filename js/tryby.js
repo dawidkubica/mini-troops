@@ -1,15 +1,19 @@
 // Tryby rozgrywki: łapanie, słodka flaga (tort i lizak) oraz pieczenie ciasta. Każdy działa na każdej mapie.
+// Pozostałe mają własne pliki: ratunek.js, posterunek.js i diament.js.
 
 const TRYBY = {
   lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Nokautuj przeciwników laserem. Dron zabierze ich na start. Wygrywa drużyna, która pierwsza zrobi 30 nokautów.' } },
   flaga: { name: 'Słodka flaga', limit: 3, czas: 420, opis: 'Zabierz przeciwnikom ich smakołyk i zanieś go do swojej bazy. Wygrywają trzy dostawy.' },
   ratunek: { name: 'Do ostatniego', limit: 5, czas: 480, opis: { laser: 'Komu wyczerpie się bateria, ten jeszcze przez minutę się czołga. Podejdź, a weźmiesz go na ramię i zaniesiesz do ładowarki. Raz w meczu możesz wezwać drona. Wygrywa drużyna, w której ktoś jeszcze stoi.', siec: 'Kto się zaplącze, ten jeszcze przez minutę powoli kica. Podejdź, a weźmiesz go na ramię i zaniesiesz do rozplątywarki. Raz w meczu możesz wezwać drona. Wygrywa drużyna, w której ktoś jeszcze stoi.' } },
   ciasto: { name: 'Pieczenie ciasta', limit: 3, czas: 80, piecz: 18, wyjmij: 5, pilnowane: .3, opis: 'Zanieście ciasto do piekarnika i pilnujcie, żeby się upiekło. Potem drużyny zamieniają się rolami. Wygrywają trzy punkty.' },
+  posterunek: { name: 'Gorący Posterunek', limit: 120, czas: 300, kolumna: 'Strefa', opis: 'Zajmijcie świecącą strefę: co sekundę punkt dostaje drużyna, która ma w niej więcej żołnierzyków. Strefa co pół minuty przeskakuje, a następną widać wcześniej. Wygrywa 120 punktów.' },
+  diament: { name: 'Diamentowy skarb', limit: 40, czas: 300, kolumna: 'Skarb', opis: { laser: 'Rozładowany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo po nokaucie tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.', siec: 'Złapany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo gdy cię złapią, tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.' } },
 };
 
 const Tryb = {
   id: 'lapanie', on: false, h: null, items: [], ovens: [], pads: [], marks: [], text: '', bar: null,
   get lim() { return TRYBY[this.id].limit; }, get ratuje() { return this.on && this.id === 'ratunek'; },
+  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : null : null; },
 
   build(h) {
     this.h = h; const put = (fn, m = M.plastic) => { const q = new Merge(); fn(q); const s = q.mesh(m); s.visible = false; scene.add(s); return s; };
@@ -38,13 +42,13 @@ const Tryb = {
 
   // ---------- początek i koniec ----------
   stop() {
-    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
+    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {
     this.stop(); this.on = this.id !== 'lapanie'; if (!this.on) return; const S = this.spots();
-    this.pads.forEach((p, t) => { p.position.set(S.base[t][0], S.base[t][2], S.base[t][1]); p.visible = true; });
-    if (this.id === 'ratunek') Ratunek.start();
+    this.pads.forEach((p, t) => { p.position.set(S.base[t][0], S.base[t][2], S.base[t][1]); p.visible = this.id !== 'posterunek'; });
+    if (this.modul) this.modul.start(); else if (this.id === 'ratunek') Ratunek.start();
     else if (this.id === 'flaga') this.items = ['tort', 'lizak'].map((k, t) => this.home({ m: this.meshes[k], team: t, name: k, at: S.base[t] }));
     else {
       if (!cur.ovenCols) cur.ovenCols = S.oven.map(([x, z, y, r]) => colBox(x, y + 1.1, z, 2.2, 2.2, 1.8, r)); for (const c of cur.ovenCols) c.on = true; buildGrid();
@@ -61,10 +65,10 @@ const Tryb = {
   endRound(team, msg) { this.h.score[team]++; this.state = 'koniec'; this.wait = 4; this.h.toast(msg); team === this.h.me().team ? Snd.power() : Snd.end(false); },
 
   // złapany albo wypadł poza mapę: smakołyk zostaje na miejscu
-  lose(s) { if (!this.on) return; for (const it of this.items) if (it.by === s) { it.by = null; it.state = 'down'; it.t = 0; it.p.copy(s.p); it.p.y += .3; it.v = V3(0, 4, 0); it.r = .5; it.h = .8; it.wn = { x: 0, z: 0 }; it.ground = null; if (it.name !== 'ciasto') this.h.toast(it.team === this.h.me().team ? 'Wasz ' + it.name + ' leży na ziemi!' : it.name === 'tort' ? 'Tort upuszczony!' : 'Lizak upuszczony!'); } },
+  lose(s) { if (!this.on) return; if (this.modul) { if (this.modul.lose) this.modul.lose(s); return; } for (const it of this.items) if (it.by === s) { it.by = null; it.state = 'down'; it.t = 0; it.p.copy(s.p); it.p.y += .3; it.v = V3(0, 4, 0); it.r = .5; it.h = .8; it.wn = { x: 0, z: 0 }; it.ground = null; if (it.name !== 'ciasto') this.h.toast(it.team === this.h.me().team ? 'Wasz ' + it.name + ' leży na ziemi!' : it.name === 'tort' ? 'Tort upuszczony!' : 'Lizak upuszczony!'); } },
 
   step(dt, time) {
-    if (this.ratuje) return Ratunek.step(dt, time);
+    if (this.ratuje) return Ratunek.step(dt, time); if (this.modul) return this.modul.step(dt, time);
     if (!this.on) return; const S = this.h.soldiers, sp = this.spots(), me = this.h.me(); this.bar = null;
     for (const it of this.items) {
       if (it.state === 'held') { const s = it.by; it.p.copy(s.p); const f = s.crouch ? .75 : 1.05; it.m.position.set(s.p.x + Math.sin(s.yaw) * .62, s.p.y + f, s.p.z + Math.cos(s.yaw) * .62); it.m.rotation.set(0, s.yaw, 0); it.m.scale.setScalar(.62); continue; }
@@ -114,7 +118,7 @@ const Tryb = {
   // ---------- zadania botów ----------
   // r: jak blisko trzeba podejść, stay: stój w miejscu, carry: niesie smakołyk
   mission(s) {
-    if (this.ratuje) return Ratunek.mission(s);
+    if (this.ratuje) return Ratunek.mission(s); if (this.modul) return this.modul.mission(s);
     if (!this.on) return null; const sp = this.spots(), at = (p, r, o) => ({ x: p.x, y: p.y, z: p.z, r, ...o }), base = t => ({ x: sp.base[t][0], y: sp.base[t][2], z: sp.base[t][1] }), i = s.i;
     if (this.id === 'flaga') {
       const mine = this.items[s.team], his = this.items[1 - s.team]; if (his.by === s) return at(base(s.team), .8, { carry: true });

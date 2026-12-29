@@ -32,7 +32,7 @@
   <div id="akcja" role="status" hidden><em></em><b></b><span></span><div><i></i></div></div>
   <div id="zadanie" hidden></div>
   <div id="postep" hidden><span></span><div><i></i></div></div>
-  <div id="stan"><div id="dym"><kbd data-p="dym">G</kbd> <span></span></div><div id="dronW" hidden><kbd data-p="dron">F</kbd> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div></div>
+  <div id="stan"><div id="dym"><kbd data-p="dym">G</kbd> <span></span></div><div id="dronW" hidden><kbd data-p="dron">F</kbd> <span></span></div><div id="skarb" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10z"/><path d="M2 10h20M9 10l3 11 3-11-3-6z"/></svg> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div></div>
   <div id="pomoz" hidden>Naciśnij <kbd data-p="wolny">E</kbd> i uwolnij: <b id="pomozK"></b><span id="pomozT"></span></div>
   <div id="lewy"><p><span id="etykieta">Bateria</span><b id="hp">100</b></p><div id="zycie"><i></i><i></i><i></i><i></i><i></i></div></div>
   <div id="pasek"></div>
@@ -48,7 +48,7 @@
     <div id="gora"><fieldset><legend>Wybierz mapę</legend><div id="mapy"></div></fieldset><fieldset><legend id="legendaBroni"></legend><div id="bronie"></div></fieldset></div>
     <div id="dol">
       <fieldset id="style" class="wybor"><legend>Czym gramy</legend><div><label><input type="radio" name="styl" id="styl-laser" value="laser" checked>Lasery</label><label><input type="radio" name="styl" id="styl-siec" value="siec">Sieci</label></div></fieldset>
-      <fieldset id="tryby" class="wybor"><legend>Tryb gry</legend><div><label><input type="radio" name="tryb" id="tryb-lapanie" value="lapanie" checked><span class="napisLap">Łapanie</span></label><label><input type="radio" name="tryb" id="tryb-flaga" value="flaga">Słodka flaga</label><label><input type="radio" name="tryb" id="tryb-ciasto" value="ciasto">Pieczenie ciasta</label><label><input type="radio" name="tryb" id="tryb-ratunek" value="ratunek">Do ostatniego</label></div></fieldset>
+      <fieldset id="tryby" class="wybor"><legend>Tryb gry</legend><div><label><input type="radio" name="tryb" id="tryb-lapanie" value="lapanie" checked><span class="napisLap">Łapanie</span></label><label><input type="radio" name="tryb" id="tryb-flaga" value="flaga">Słodka flaga</label><label><input type="radio" name="tryb" id="tryb-ciasto" value="ciasto">Pieczenie ciasta</label><label><input type="radio" name="tryb" id="tryb-ratunek" value="ratunek">Do ostatniego</label><label><input type="radio" name="tryb" id="tryb-posterunek" value="posterunek">Gorący Posterunek</label><label><input type="radio" name="tryb" id="tryb-diament" value="diament">Diamentowy skarb</label></div></fieldset>
       <fieldset id="poziomy" class="wybor"><legend>Przeciwnicy</legend><div><label><input type="radio" name="poziom" id="poziom-latwy" value="latwy">Łatwi</label><label><input type="radio" name="poziom" id="poziom-normalny" value="normalny" checked>Normalni</label><label><input type="radio" name="poziom" id="poziom-trudny" value="trudny">Trudni</label></div></fieldset>
       <fieldset id="losowe" class="wybor"><legend>Losowe akcje</legend><div><label><input type="radio" name="akcje" id="akcje-0" value="wylaczone">Wyłączone</label><label><input type="radio" name="akcje" id="akcje-1" value="rzadkie" checked>Rzadkie</label><label><input type="radio" name="akcje" id="akcje-2" value="czeste">Częste</label></div></fieldset>
       <button class="big" id="start" type="button">Graj</button>
@@ -102,7 +102,7 @@
   </div>
   <div class="rzad"><button class="big" id="padGotowe" type="button">Gotowe</button><button class="lite" id="padReset" type="button">Przywróć przyciski</button></div>
 </div></section>
-<section id="koniec" class="okno" hidden><div><h2 id="wynik"></h2><div id="wynik2"></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
+<section id="koniec" class="okno" hidden><div><p id="wynikTryb"></p><h2 id="wynik"></h2><div id="wynik2"></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="js/dane.js"></script>
@@ -132,6 +132,8 @@
 <script src="js/akcje.js"></script>
 <script src="js/sieci.js"></script>
 <script src="js/ratunek.js"></script>
+<script src="js/posterunek.js"></script>
+<script src="js/diament.js"></script>
 <script src="js/tryby.js"></script>
 <script src="js/zolnierz.js"></script>
 <script src="js/czastki.js"></script>

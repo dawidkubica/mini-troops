@@ -52,6 +52,8 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu
 - `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
 - `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka w strefach ochronnych, czołganie na zasilaniu awaryjnym, wezwanie drona (czasy na górze pliku)
+- `js/posterunek.js`: tryb „Gorący Posterunek”: przeskakująca strefa, wybór miejsc na mapie, zapowiedź następnej (czasy na górze pliku)
+- `js/diament.js`: tryb „Diamentowy skarb”: diamenty po nokautach, plecak, skarbiec i premie (liczby na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
 - `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”

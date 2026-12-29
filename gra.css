@@ -153,3 +153,10 @@ th,td{text-align:left;padding:6px 10px}th+th,td+td{text-align:right;font-variant
   #bronie{gap:10px}#bronie label{grid-template-columns:minmax(0,.62fr) minmax(0,1fr);column-gap:8px;padding:5px 12px 7px}#bronie canvas{grid-row:1/3;max-width:120px;align-self:center}#bronie b{align-self:end;font-size:20px}#bronie dl{grid-column:1/-1}#bronie small{font-size:13px;min-height:0}
   #dol{margin-top:10px;gap:8px 22px}
 }
+/* nowe tryby: następna strefa jako duch, strzałka z boku ekranu, plecak z diamentami */
+#znaczniki .duch{background:#dff3ff;border-style:dashed}
+#znaczniki .lewo::after,#znaczniki .prawo::after{top:50%;margin:-9px 0 0;border:9px solid transparent}
+#znaczniki .lewo::after{left:auto;right:100%;border-right-color:var(--line);border-left:0}#znaczniki .prawo::after{left:100%;border-left-color:var(--line);border-right:0}
+#skarb{display:flex;align-items:center;gap:6px}#skarb[hidden]{display:none}#skarb svg{width:22px;height:22px;fill:#8fe6ff;stroke:var(--line);stroke-width:1.8;stroke-linejoin:round}#skarb.duzy{background:var(--sun)}
+#wynikTryb{margin:0;font-weight:600}
+#komunikat{z-index:2}@media(min-width:960px) and (max-width:1100px){#tryby label{padding-left:9px;padding-right:9px}#start{position:sticky;bottom:12px;z-index:3;align-self:flex-end}}
