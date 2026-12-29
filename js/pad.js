@@ -6,7 +6,7 @@ const Pad = (() => {
   // akcje: nazwa w ustawieniach i przycisk na start
   const AKCJE = {
     strzal: ['Strzał', 7], celuj: ['Celowanie', 6], skok: ['Skok, wspinanie, spadochron', 0], wslizg: ['Wślizg i nurkowanie', 1], laduj: ['Ładowanie', 2], wolny: ['Uwolnij siebie lub kolegę', 3],
-    dym: ['Zasłona dymna', 4], dron: ['Wezwanie drona', 13], bronP: ['Następna broń', 5], bronM: ['Poprzednia broń', 14], bieg: ['Bieg', 10], wyniki: ['Tabela wyników', 8], pauza: ['Pauza', 9],
+    dym: ['Zasłona dymna', 4], lina: ['Lina z hakiem', 11], dron: ['Wezwanie drona', 13], bronP: ['Następna broń', 5], bronM: ['Poprzednia broń', 14], bieg: ['Bieg', 10], wyniki: ['Tabela wyników', 8], pauza: ['Pauza', 9],
   };
   const XBOX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Lewa gałka', 'Prawa gałka', 'Krzyżak ↑', 'Krzyżak ↓', 'Krzyżak ←', 'Krzyżak →', 'Xbox', 'Share'];
   const NAZWY = {
@@ -89,7 +89,7 @@ const Pad = (() => {
     if (wzrok[2]) { const k = wzrok[2] * U.czulosc / 5 * (U.pomoc && gra.naCelu() ? .5 : 1) * dt; gra.obroc(wzrok[0] * k * 3.4, wzrok[1] * k * 2.1 * (U.odwroc ? -1 : 1)); }
     for (const k of ['strzal', 'celuj']) { const v = jest(k); if (v !== !!api[k]) { api[k] = v; gra[k](v); } }
     for (const k of ['skok', 'wslizg', 'wolny', 'wyniki']) api[k] = jest(k);
-    if (nowy('laduj')) gra.laduj(); if (nowy('dym')) gra.dym(); if (nowy('dron')) gra.dron(); if (nowy('bronP')) gra.bron(1); if (nowy('bronM')) gra.bron(4); if (nowy('pauza')) gra.pauza();
+    if (nowy('laduj')) gra.laduj(); if (nowy('dym')) gra.dym(); if (nowy('lina')) gra.lina(); if (nowy('dron')) gra.dron(); if (nowy('bronP')) gra.bron(1); if (nowy('bronM')) gra.bron(4); if (nowy('pauza')) gra.pauza();
   }
 
   // ---------- chodzenie po menu ----------

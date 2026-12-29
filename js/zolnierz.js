@@ -110,7 +110,7 @@ function animate(s, dt, time) {
   let a = 0, b = 0, ka = 0, kb = 0;
   if (s.climbing) { m.ph += dt * 13; a = .9 + Math.sin(m.ph) * .55; b = .9 - Math.sin(m.ph) * .55; ka = kb = -1.2; m.arms.position.y = Math.sin(m.ph) * .08; }
   else if (s.swim) { m.ph += dt * (5 + sp); a = Math.sin(m.ph) * .6 - .3; b = -Math.sin(m.ph) * .6 - .3; ka = -.5 - Math.sin(m.ph) * .4; kb = -.5 + Math.sin(m.ph) * .4; m.arms.position.y = Math.sin(m.ph * .5) * .03; }
-  else if (s.zip || s.swing) { a = .5 + Math.sin(time * 4 + m.ph) * .25; b = .3 - Math.sin(time * 4 + m.ph) * .25; ka = kb = -.7; }
+  else if (s.zip || s.swing || s.lina && s.lina.ciag) { a = .5 + Math.sin(time * 4 + m.ph) * .25; b = .3 - Math.sin(time * 4 + m.ph) * .25; ka = kb = -.7; }
   else if (s.chute) { a = .3 + Math.sin(time * 2.2 + m.ph) * .16; b = .05 - Math.sin(time * 2.2 + m.ph) * .16; ka = -.5; kb = -.35; }
   else if (!s.ground) { a = .7; b = -.2; ka = -1.1; kb = -.7; }
   else if (sp > .6) { m.ph += dt * (5 + sp * 1.1) * dir; a = Math.sin(m.ph) * .85; b = -a; ka = -Math.max(0, Math.cos(m.ph)) * 1.1; kb = -Math.max(0, -Math.cos(m.ph)) * 1.1; }

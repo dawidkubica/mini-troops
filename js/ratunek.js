@@ -126,7 +126,7 @@ const Ratunek = {
         const b = B[s.team]; if (Math.hypot(s.p.x - b[0], s.p.z - b[1]) < RATUNEK.stacja && Math.abs(s.p.y - b[2]) < 2.5) { const o = s.niesie; this.pusc(s); s.odlozCd = 0; o.hop = null; o.p.set(b[0], b[2] + .3, b[1]); o.yaw = o.m.ry = s.yaw + Math.PI; o.lie = 0; o.fall = 0; o.laduje = RATUNEK.praca; o.ratownik = s; Snd.power(o.p); if (this.h.gracz(s)) this.h.toast(this.siec ? 'Rozplątujemy!' : 'Ładujemy!'); }
         continue;
       }
-      if (s.odlozCd > 0 || s.zip || s.swing || s.swim) continue;
+      if (s.odlozCd > 0 || s.zip || s.swing || s.lina || s.swim) continue;
       const o = S.find(o => o.lezy && !o.ko && !o.niosacy && !(o.laduje > 0) && o.team === s.team && o.lezyT > RATUNEK.chwila && Math.hypot(o.p.x - s.p.x, o.p.z - s.p.z) < RATUNEK.zasieg && Math.abs(o.p.y - s.p.y) < 1.8); if (o) this.podnies(s, o);
     }
     if (me.niesie && this.h.odklada()) { this.pusc(me); this.h.toast('Kolega odłożony'); }
@@ -140,7 +140,7 @@ const Ratunek = {
   // przeciwnika wypycha ze strefy, a swoich w niej chroni
   pilnuj(s, B) {
     const t = 1 - s.team, r = cur.strefy[t]; s.wStrefie = false; if (s.niosacy || s.lezy && s.ko) return;
-    const x = s.p.x - B[t][0], z = s.p.z - B[t][1], d = Math.hypot(x, z) || .01; if (d < r + .4 && s.p.y > B[t][2] - 3 && s.p.y < B[t][2] + r + .3) { const ja = B[s.team], w0 = Math.hypot(ja[0] - B[t][0], ja[1] - B[t][1]), u = d > .1 ? x / d : (ja[0] - B[t][0]) / w0, v = d > .1 ? z / d : (ja[1] - B[t][1]) / w0; if (s.zip || s.swing) s.zip = s.swing = null; s.p.x += u * (r + .42 - d); s.p.z += v * (r + .42 - d); const w = s.v.x * u + s.v.z * v; if (w < 0) { s.v.x -= u * w; s.v.z -= v * w; } if (this.h.gracz(s) && !(this.uwaga > this.h.czas())) { this.uwaga = this.h.czas() + 4; this.h.toast('To strefa przeciwnika'); } }
+    const x = s.p.x - B[t][0], z = s.p.z - B[t][1], d = Math.hypot(x, z) || .01; if (d < r + .4 && s.p.y > B[t][2] - 3 && s.p.y < B[t][2] + r + .3) { const ja = B[s.team], w0 = Math.hypot(ja[0] - B[t][0], ja[1] - B[t][1]), u = d > .1 ? x / d : (ja[0] - B[t][0]) / w0, v = d > .1 ? z / d : (ja[1] - B[t][1]) / w0; if (s.zip || s.swing) s.zip = s.swing = null; if (s.lina) s.lina.t = 9; s.p.x += u * (r + .42 - d); s.p.z += v * (r + .42 - d); const w = s.v.x * u + s.v.z * v; if (w < 0) { s.v.x -= u * w; s.v.z -= v * w; } if (this.h.gracz(s) && !(this.uwaga > this.h.czas())) { this.uwaga = this.h.czas() + 4; this.h.toast('To strefa przeciwnika'); } }
     if (s.alive && Math.hypot(s.p.x - B[s.team][0], s.p.y - B[s.team][2], s.p.z - B[s.team][1]) < cur.strefy[s.team]) { s.wStrefie = true; s.safe = Math.max(s.safe, .25); }
   },
   // czy pod punktem jest zwykłe podłoże (nie woda, lawa ani trampolina)

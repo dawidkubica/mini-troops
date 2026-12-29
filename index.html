@@ -23,7 +23,7 @@
   <button id="stop" class="lite" type="button">Pauza</button>
   <ul id="wpisy"></ul>
   <div id="kierunek"></div>
-  <div id="celownik"><i></i><i></i><i></i><i></i><i></i><span id="dystans"></span></div>
+  <div id="celownik"><i></i><i></i><i></i><i></i><i></i><span id="dystans"></span><svg id="hak" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 2v13M5 11c0 5 3 9 7 9s7-4 7-9M5 11l-3 3M5 11l3 3M19 11l3 3M19 11l-3 3"/></svg></div>
   <div id="trafienie"></div>
   <div id="komunikat" role="status"></div>
   <div id="wspinaj" hidden>Trzymaj <kbd data-p="skok">Spację</kbd> i idź do przodu, by się wspiąć</div>
@@ -34,12 +34,12 @@
   <div id="postep" hidden><span></span><div><i></i></div></div>
   <div id="stan"><div id="dym"><kbd data-p="dym">G</kbd> <span></span></div><div id="dronW" hidden><kbd data-p="dron">F</kbd> <span></span></div><div id="skarb" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10z"/><path d="M2 10h20M9 10l3 11 3-11-3-6z"/></svg> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div></div>
   <div id="pomoz" hidden>Naciśnij <kbd data-p="wolny">E</kbd> i uwolnij: <b id="pomozK"></b><span id="pomozT"></span></div>
-  <div id="lewy"><p><span id="etykieta">Bateria</span><b id="hp">100</b></p><div id="zycie"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div id="lewy"><p><span id="etykieta">Bateria</span><b id="hp">100</b></p><div id="zycie"><i></i><i></i><i></i><i></i><i></i></div><div id="mana"><span><kbd data-p="lina">Ctrl</kbd> Lina</span><div><i></i></div></div></div>
   <div id="pasek"></div>
   <div id="prawy"><p><span id="bron">AR</span><span id="ammo"></span></p><div class="pas"><div id="energia"></div></div></div>
   <div id="tabela" class="tab" hidden></div>
   <div id="galka" hidden><span></span></div>
-  <button class="dot" id="dFire" type="button">Laser</button><button class="dot" id="dJump" type="button">Skok</button><button class="dot" id="dSlide" type="button">Wślizg</button><button class="dot" id="dAds" type="button">Celuj</button><button class="dot" id="dRel" type="button">Ładuj</button><button class="dot" id="dSmoke" type="button">Dym</button><button class="dot" id="dDron" type="button" hidden>Dron</button><button class="dot" id="dFree" type="button" hidden>Uwolnij</button>
+  <button class="dot" id="dFire" type="button">Laser</button><button class="dot" id="dJump" type="button">Skok</button><button class="dot" id="dSlide" type="button">Wślizg</button><button class="dot" id="dAds" type="button">Celuj</button><button class="dot" id="dRel" type="button">Ładuj</button><button class="dot" id="dSmoke" type="button">Dym</button><button class="dot" id="dLina" type="button">Lina</button><button class="dot" id="dDron" type="button" hidden>Dron</button><button class="dot" id="dFree" type="button" hidden>Uwolnij</button>
 </div>
 
 <main id="menu" hidden>
@@ -53,8 +53,8 @@
       <fieldset id="losowe" class="wybor"><legend>Losowe akcje</legend><div><label><input type="radio" name="akcje" id="akcje-0" value="wylaczone">Wyłączone</label><label><input type="radio" name="akcje" id="akcje-1" value="rzadkie" checked>Rzadkie</label><label><input type="radio" name="akcje" id="akcje-2" value="czeste">Częste</label></div></fieldset>
       <button class="big" id="start" type="button">Graj</button>
       <p id="opisTrybu"></p>
-      <p class="klawisze" id="klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd>Shift</kbd> bieg, <kbd>C</kbd> wślizg, a w wodzie nurkowanie, lewy przycisk myszy <span id="co"></span>, prawy celowanie, <kbd>1</kbd>–<kbd>5</kbd> broń, <kbd>R</kbd> ładowanie, <kbd>Q</kbd> uwolnij siebie, <kbd>E</kbd> uwolnij kolegę, <kbd>G</kbd> dym, <kbd>F</kbd> dron w trybie „Do ostatniego”, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
-      <p class="klawisze" id="klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> strzał, <kbd data-p="celuj"></kbd> celowanie, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="wslizg"></kbd> wślizg, a w wodzie nurkowanie, <kbd data-p="bieg"></kbd> bieg, <kbd data-p="laduj"></kbd> ładowanie, <kbd data-p="bronM"></kbd> <kbd data-p="bronP"></kbd> broń, <kbd data-p="wolny"></kbd> uwolnij siebie lub kolegę, <kbd data-p="dym"></kbd> dym, <kbd data-p="dron"></kbd> dron w trybie „Do ostatniego”, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
+      <p class="klawisze" id="klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd>Shift</kbd> bieg, <kbd>C</kbd> wślizg, a w wodzie nurkowanie, lewy przycisk myszy <span id="co"></span>, prawy celowanie, <kbd>1</kbd>–<kbd>5</kbd> broń, <kbd>R</kbd> ładowanie, <kbd>Q</kbd> uwolnij siebie, <kbd>E</kbd> uwolnij kolegę, <kbd>G</kbd> dym, <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>F</kbd> dron w trybie „Do ostatniego”, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
+      <p class="klawisze" id="klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> strzał, <kbd data-p="celuj"></kbd> celowanie, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="wslizg"></kbd> wślizg, a w wodzie nurkowanie, <kbd data-p="bieg"></kbd> bieg, <kbd data-p="laduj"></kbd> ładowanie, <kbd data-p="bronM"></kbd> <kbd data-p="bronP"></kbd> broń, <kbd data-p="wolny"></kbd> uwolnij siebie lub kolegę, <kbd data-p="dym"></kbd> dym, <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="dron"></kbd> dron w trybie „Do ostatniego”, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
       <p id="wersja" hidden></p>
     </div>
   </div>
@@ -130,6 +130,7 @@
 <script src="js/dron.js"></script>
 <script src="js/mozg.js"></script>
 <script src="js/sprzet.js"></script>
+<script src="js/lina.js"></script>
 <script src="js/akcje.js"></script>
 <script src="js/sieci.js"></script>
 <script src="js/ratunek.js"></script>

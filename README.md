@@ -50,6 +50,7 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/sieci.js`: wyrzutnie, lot sieci i kokony złapanych żołnierzyków
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
 - `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu
+- `js/lina.js`: lina z hakiem i mana (zasięg, prędkości i czasy na górze pliku)
 - `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
 - `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka w strefach ochronnych, czołganie na zasilaniu awaryjnym, wezwanie drona (czasy na górze pliku)
 - `js/posterunek.js`: tryb „Gorący Posterunek”: przeskakująca strefa, wybór miejsc na mapie, zapowiedź następnej (czasy na górze pliku)

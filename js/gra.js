@@ -30,6 +30,7 @@ function pickSpawn(s) {
 }
 function spawn(s, first, at) {
   if (s.rkm) oddajRkm(s);
+  Lina.czysc(s);
   Ratunek.czysc(s);
   if (at) Dron.leave(s); else Dron.stop(s); s.slide = s.want = 0; s.crouch = s.low = false;
   if (s.m) { s.m.g.visible = true; s.coc = null; Siec.unwrap(s); s.tied = false; s.shield = 0; s.smoke = SPRZET.dym.ile; s.slowT = 0; Tryb.lose(s); }
@@ -114,6 +115,7 @@ function spadaj(s, dt) {
   if (s.chute && s.v.y < -SPADOCHRON.opada) { s.v.y += Akcje.g * dt; s.v.y += (-SPADOCHRON.opada - s.v.y) * Math.min(1, dt * 7); }
 }
 function move(s, dt) {
+  if (s.lina && Lina.ruch(s, dt)) return;
   s.rcd = Math.max(0, (s.rcd || 0) - dt); if (cur.zips && !s.tied && !s.lezy) { if (!s.zip && !s.swing) grab(s); if (s.zip || s.swing) return ride(s, dt); }
   if (s.ground && s.ground.kin && s.ground.on) carry(s);
   const w = BRONIE[s.w], wl = Math.hypot(s.wish.x, s.wish.z), n = wl > 1 ? 1 / wl : 1; slideStep(s, dt, wl);
@@ -463,7 +465,7 @@ function camera(dt) {
   if (dt) camDist = lim < camDist ? lim : lerp(camDist, lim, Math.min(1, dt * 9)); if (scope) camDist = 0;
   camP.copy(pivot).addScaledVector(camD, -camDist); if ((World.lake || World.terrain) && camP.y < .35 && depthAt(camP.x, camP.z) > 0) camP.y = .35;
   if (dt) {
-    const z = s.ads && s.alive ? BRONIE[s.w].zoom : s.slide > 0 ? 72 : s.sprint && s.v.x * s.v.x + s.v.z * s.v.z > 60 ? 68 : 62; fov = lerp(fov, z, Math.min(1, dt * 14)); shake = Math.max(0, shake - dt * 2.5);
+    const z = s.ads && s.alive ? BRONIE[s.w].zoom : s.lina && s.lina.ciag ? 76 : s.slide > 0 ? 72 : s.sprint && s.v.x * s.v.x + s.v.z * s.v.z > 60 ? 68 : 62; fov = lerp(fov, z, Math.min(1, dt * 14)); shake = Math.max(0, shake - dt * 2.5);
     cam.position.copy(camP); cam.rotation.set(look.pitch + Math.sin(time * 70) * shake * .012 + (Graf.U.ruch ? Math.sin(time * 23) * Graf.ped * .0011 : 0), look.yaw + Math.sin(time * 57) * shake * .012, 0, 'YXZ'); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     s.m.g.visible = camDist > .9 && !s.coc; $('luneta').hidden = !scope;
   }
@@ -484,7 +486,7 @@ function step(dt) {
   time += dt; const playing = state === 'play';
   if (playing) { if (Tryb.id === 'ciasto') clock = Math.max(.01, Tryb.clock); else clock -= dt; if (clock <= 0 || (Tryb.ratuje ? Tryb.state === 'gotowe' : Math.max(...score) >= Tryb.lim && Tryb.state !== 'koniec')) return finish(); }
   stepWorld(dt, time); if (playing) { Tryb.step(dt, time); Akcje.step(dt, time); } Siec.step(dt, time);
-  Sprzet.step(dt, time, soldiers); Slady.krok(dt, soldiers);
+  Sprzet.step(dt, time, soldiers); Lina.krok(dt, soldiers); Slady.krok(dt, soldiers);
   for (const s of soldiers) {
     s.hurtT += dt; s.safe = Math.max(0, s.safe - dt); s.star = Math.max(0, s.star - dt);
     if (s.lezy) continue; if (s.tied) { stepTied(s, dt); continue; }
@@ -505,7 +507,7 @@ function step(dt) {
     animate(s, dt, time);
   }
   if (Tryb.ratuje) Ratunek.ustaw(dt, time, animate);
-  Dron.animate(soldiers, dt, time, Snd.ear); stepFx(dt);
+  Dron.animate(soldiers, dt, time, Snd.ear); Lina.rysuj(soldiers, time); stepFx(dt);
 }
 // bot robi wślizg tylko tam, gdzie ma przed sobą równy, wolny kawałek
 function slideOk(s) {
@@ -544,6 +546,7 @@ function hud(dt) {
   const c = Math.max(0, Math.ceil(clock)); put($('zegar'), (c / 60 | 0) + ':' + String(c % 60).padStart(2, '0'));
   const cells = Math.ceil(s.hp / 20); $('zycie').querySelectorAll('i').forEach((e, i) => e.className = i < cells ? (cells <= 2 ? 'low' : 'full') : ''); put($('hp'), Math.ceil(s.hp));
   put($('bron'), w.name); put($('ammo'), s.rel > 0 ? 'Ładuję…' : s.ammo[s.w] + ' / ' + w.mag); $('energia').style.width = (s.rel > 0 ? 1 - s.rel / w.reload : s.ammo[s.w] / w.mag) * 100 + '%';
+  { const m = s.mana ?? 1, e = $('mana'); e.style.setProperty('--m', (m * 100).toFixed(1) + '%'); e.classList.toggle('pusty', m < LINA.koszt - .001); $('dLina').classList.toggle('pusty', m < LINA.koszt - .001); $('hak').toggleAttribute('hidden', !(Lina.moze(s) && !(s.ads && w.scope) && !Lina.cel(s, camP, camD).nie)); }
   $('turbo').hidden = s.star <= 0; if (s.star > 0) put($('turbo'), 'Turbo ' + Math.ceil(s.star) + ' s');
   $('ochrona').hidden = !(s.alive && s.safe > 0); if (s.safe > 0) put($('ochrona'), s.wStrefie ? 'Strefa ochronna' : 'Ochrona ' + Math.ceil(s.safe) + ' s'); $('tarcza').hidden = !(s.shield > 0); if (s.shield > 0) put($('tarcza'), 'Tarcza ' + Math.ceil(s.shield / SPRZET.tarcza.sila * 100) + '%'); put($('dym').lastElementChild, 'Dym ' + Math.floor(s.smoke + .001)); $('dym').classList.toggle('pusty', s.smoke < 1);
   const rt = Tryb.ratuje, dr = s.wezwania || 0; $('dronW').hidden = !rt; $('dDron').hidden = !(rt && dr); if (rt) { put($('dronW').lastElementChild, dr ? 'Dron' + (dr > 1 ? ' ' + dr : '') : 'Dron wykorzystany'); $('dronW').classList.toggle('pusty', !dr); }
@@ -589,6 +592,7 @@ function clearInput() { for (const k in key) key[k] = false; mouse.fire = mouse.
 const coarse = matchMedia('(pointer: coarse)').matches;
 function lock() { if (coarse || Pad.aktywny) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { freeLook = true; }); } catch (e) { freeLook = true; } }
 
+function lina() { if (state !== 'play' || auto) return; camera(0); if (Lina.strzel(me, camP, camD, toast)) Pad.drgaj(90, .4, .25); }
 function smoke() { if ((me.alive || me.tied) && !Sprzet.puff(me) && me.smoke < 1) { Snd.empty(); toast('Dym się jeszcze ładuje'); } }
 function fire(on) { mouse.fire = on; if (on) { mouse.clicked = true; if (me.ammo[me.w] <= 0) Snd.empty(); } }
 
@@ -596,9 +600,11 @@ function bind() {
   const sens = () => +$('czulosc').value / 5 * .0023 * (me.ads ? cam.fov / 62 * .9 : 1);
   const turnBy = (x, y, k = 1) => { look.yaw -= x * sens() * k; look.pitch = clamp(look.pitch - y * sens() * k, -1.4, 1.45); };
   addEventListener('keydown', e => {
-    if (e.target.matches('input,select')) return; if (state === 'play' && ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (state !== 'play') { if (e.code === 'KeyM') mute(); return; }
-    key[e.code] = true; if (e.repeat) return; const n = '123456'.indexOf(e.key); if (n >= 0 && e.key) switchTo(n); if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') mute(); if (e.code === 'KeyG') smoke(); if (e.code === 'KeyF') Ratunek.wezwij(me);
+    if (e.target.matches('input,select')) return; if (state === 'play' && (e.ctrlKey || ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))) e.preventDefault(); if (state !== 'play') { if (e.code === 'KeyM') mute(); return; }
+    key[e.code] = true; if (e.repeat) return; const n = '123456'.indexOf(e.key); if (n >= 0 && e.key) switchTo(n); if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'KeyM') mute(); if (e.code === 'KeyG') smoke(); if (['ControlLeft', 'ControlRight', 'KeyX'].includes(e.code)) lina(); if (e.code === 'KeyF') Ratunek.wezwij(me);
   });
+  // Ctrl+W zamyka kartę i strona nie może tego zablokować, ale może kazać przeglądarce zapytać
+  addEventListener('beforeunload', e => { if (state === 'play' && (key.ControlLeft || key.ControlRight)) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('keyup', e => { key[e.code] = false; }); addEventListener('blur', () => { clearInput(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) freeLook = false; else if (state === 'play' && !freeLook) pause(); });
@@ -606,9 +612,9 @@ function bind() {
   document.addEventListener('mousemove', e => { mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; if (state === 'play' && (document.pointerLockElement || freeLook)) turnBy(e.movementX, e.movementY); });
   canvas.addEventListener('mousedown', e => { if (state !== 'play' || coarse) return; if (!document.pointerLockElement) lock(); if (e.button === 0) fire(true); if (e.button === 2) mouse.ads = true; });
   addEventListener('mouseup', e => { if (e.button === 0) mouse.fire = false; if (e.button === 2) mouse.ads = false; }); addEventListener('contextmenu', e => { if (state === 'play') e.preventDefault(); });
-  addEventListener('wheel', e => { if (state === 'play') { const n = me.rkm ? 6 : 5; switchTo((me.w + (e.deltaY > 0 ? 1 : n - 1)) % n); } }, { passive: true });
+  addEventListener('wheel', e => { if (state === 'play') { if (e.ctrlKey) e.preventDefault(); const n = me.rkm ? 6 : 5; switchTo((me.w + (e.deltaY > 0 ? 1 : n - 1)) % n); } }, { passive: false });
   Pad.start({
-    stan: () => state, strzal: fire, celuj: v => { mouse.ads = v; }, laduj: () => { if (!me.tied) reload(me); }, dym: smoke, dron: () => Ratunek.wezwij(me), bron: d => { const n = me.rkm ? 6 : 5; switchTo((me.w + (d % 5 === 4 || d < 0 ? n - 1 : 1)) % n); }, pauza: pause, wznow: resume,
+    stan: () => state, strzal: fire, celuj: v => { mouse.ads = v; }, laduj: () => { if (!me.tied) reload(me); }, dym: smoke, lina, dron: () => Ratunek.wezwij(me), bron: d => { const n = me.rkm ? 6 : 5; switchTo((me.w + (d % 5 === 4 || d < 0 ? n - 1 : 1)) % n); }, pauza: pause, wznow: resume,
     naCelu: () => me.alive && $('celownik').className === 'cel' && (!BRONIE[0].net || namierzony > 1 || namierzony < .06), obroc: (x, y) => { const k = me.ads ? cam.fov / 62 * .9 : 1; look.yaw -= x * k; look.pitch = clamp(look.pitch - y * k, -1.4, 1.45); },
   });
   $('start').onclick = begin; $('jeszcze').onclick = begin; $('wznow').onclick = resume; $('domenu').onclick = $('domenu2').onclick = toMenu; $('cisza').onclick = mute; $('stop').onclick = pause;
@@ -620,7 +626,7 @@ function bind() {
     canvas.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { if (t.identifier === lt) { let x = (t.clientX - lx) / 55, y = (t.clientY - ly) / 55; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } touch.x = x; touch.y = y; J.firstElementChild.style.transform = `translate(${x * 34}px,${y * 34}px)`; } if (t.identifier === rt) { turnBy(t.clientX - rx, t.clientY - ry, 2.4); rx = t.clientX; ry = t.clientY; } } }, { passive: false });
     const up = e => { for (const t of e.changedTouches) { if (t.identifier === lt) { lt = null; touch.x = touch.y = 0; touch.on = false; J.hidden = true; } if (t.identifier === rt) rt = null; } }; canvas.addEventListener('touchend', up); canvas.addEventListener('touchcancel', up);
     const hold = (id, a, b) => { $(id).addEventListener('touchstart', e => { e.preventDefault(); a(); }, { passive: false }); $(id).addEventListener('touchend', e => { e.preventDefault(); b(); }); };
-    hold('dFire', () => { mouse.fire = mouse.clicked = true; }, () => { mouse.fire = false; }); hold('dJump', () => { key.Space = true; }, () => { key.Space = false; }); hold('dAds', () => { mouse.ads = !mouse.ads; }, () => {}); hold('dSlide', () => { key.KeyC = true; }, () => { key.KeyC = false; }); hold('dRel', () => reload(me), () => {}); hold('dSmoke', () => { Sprzet.puff(me); }, () => {}); hold('dDron', () => { Ratunek.wezwij(me); }, () => {}); hold('dFree', () => { key.KeyQ = key.KeyE = true; }, () => { key.KeyQ = key.KeyE = false; });
+    hold('dFire', () => { mouse.fire = mouse.clicked = true; }, () => { mouse.fire = false; }); hold('dJump', () => { key.Space = true; }, () => { key.Space = false; }); hold('dAds', () => { mouse.ads = !mouse.ads; }, () => {}); hold('dSlide', () => { key.KeyC = true; }, () => { key.KeyC = false; }); hold('dRel', () => reload(me), () => {}); hold('dSmoke', () => { Sprzet.puff(me); }, () => {}); hold('dLina', lina, () => {}); hold('dDron', () => { Ratunek.wezwij(me); }, () => {}); hold('dFree', () => { key.KeyQ = key.KeyE = true; }, () => { key.KeyQ = key.KeyE = false; });
   }
 }
 function mute() { Snd.setMuted(!Snd.muted); $('cisza').textContent = Snd.muted ? 'Włącz dźwięk' : 'Wycisz dźwięk'; save(); }
@@ -666,7 +672,7 @@ function buildMenu() {
 function boot() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !Graf.q.fx, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color('#8edcf2'); cam = World.cam = new THREE.PerspectiveCamera(60, 1, .1, 460); buildEnv(renderer); buildWorld(); useMap(0); buildFx(); Czastki.start(); Graf.start(renderer);
-  Sprzet.build(); Sprzet.place(); Siec.build({ soldiers, damage, hitThing, gracz: isPlayer, dotyk: () => coarse || Pad.aktywny, poziom: () => level });
+  Sprzet.build(); Lina.build({ touchCol, trick, spadochron }); Sprzet.place(); Siec.build({ soldiers, damage, hitThing, gracz: isPlayer, dotyk: () => coarse || Pad.aktywny, poziom: () => level });
   for (const s of soldiers) Graf.ruchomy(s.m.g);
   Akcje.build({ soldiers, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, dajRkm });
   Ratunek.build({ soldiers, score, me: () => me, gracz: isPlayer, toast: t => { if (t && state === 'play') toast(t); }, gracz2: (s, dt) => player(s, dt), idz: (s, dt) => { const p = Tryb.spots().base[s.team]; follow(s, p[0], p[1], dt, false); }, skrec: (s, y, dt) => turn(s, y, 0, dt, 2.5), rusz: (s, dt) => move(s, dt), wstan: (s, by) => { s.ammo = BRONIE.map(b => b.mag); s.fall = 0; release(s, by); }, czas: () => time, odklada: () => { const v = !!(key.KeyE || Pad.wolny), k = v && !Ratunek.bylE; Ratunek.bylE = v; return k; }, klawisz: () => Pad.aktywny ? Pad.nazwa('wolny') : 'E', klawiszD: () => Pad.aktywny ? Pad.nazwa('dron') : coarse ? '„Dron”' : 'F' }); for (const m of [Posterunek, Diament]) m.build({ soldiers, score, me: () => me, gracz: isPlayer, zegar: () => clock, toast: t => { if (t && state === 'play') toast(t); } }); Tryb.build({ soldiers, score, me: () => me, toast: t => { if (t && state === 'play') toast(t); }, regroup: () => { Siec.clear(); for (const s of soldiers) { setGun(s, s === me ? startGun : s.baseW); spawn(s, true); } hudGuns(); } });
