@@ -8,24 +8,45 @@ const ZWIAZANY = { min: 3, ochrona: 5, tempo: .25, zasieg: 2.8, bot: [7, 11] }; 
 
 const Sprzet = {
   clouds: [], o: null,
-  // Dym to kłęby rysowane jak pełne kule: nic przez nie nie prześwituje. Karta graficzna wycina je z kwadratów zwróconych do kamery.
+  // Dym ma dwie warstwy: pełne jądro, przez które nic nie prześwituje, i miękkie, postrzępione kłęby, które je całe przykrywają.
+  // Kanał alfa powyżej 1 mówi grafice, żeby nie dorysowywała w dymie cieni zakamarków. Obie cieniowane są tak samo, od środka całej chmury, więc nie widać, gdzie kończy się jedna, a zaczyna druga.
   // To, co jest między kamerą a graczem, nie zasłania, bo gracz patrzy oczami żołnierzyka: za jego plecami zaczyna się ściana dymu.
   build() {
     const D = SPRZET.dym, ile = D.granaty + D.deszcz, K = this.klebow = 16; this.klab = [];
     for (let k = 0; k < K; k++) { const a = k * 2.4, r = Math.sqrt((k + .5) / K) * 3.15; this.klab.push([Math.cos(a) * r, .85 + (k * .37 % 1) * 2.7 * (1 - r / 5.5), Math.sin(a) * r, 1.75 + k % 3 * .25]); }
     for (let i = 0; i < ile; i++) this.clouds.push({ t: 0, czas: 1, k: 0, p: V3(), tint: '#ffffff', deszcz: i >= D.granaty });
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(V3(), 1e5);
-    this.A = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 4), 4); this.B = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 4), 4); this.A.setUsage(THREE.DynamicDrawUsage); this.B.setUsage(THREE.DynamicDrawUsage); g.setAttribute('kula', this.A); g.setAttribute('barwa', this.B); g.instanceCount = 0;
-    this.m = new THREE.ShaderMaterial({ uniforms: { uSzum: Graf.jednostki.uSzum, uG: { value: 0 }, uS: { value: V3(0, 1, 0) }, uJ: { value: 1 }, uF: { value: new THREE.Vector2(5e3, 1e4) }, uFK: { value: new THREE.Color() }, uT: { value: 0 } }, extensions: { fragDepth: true },
-      vertexShader: `attribute vec4 kula, barwa; varying vec2 vU; varying vec3 vC; varying float vR, vN; varying vec3 vK; varying vec2 vP; void main() { vec4 v = viewMatrix * vec4(kula.xyz, 1.); vC = v.xyz; vR = kula.w; vK = barwa.rgb; vN = barwa.a; vU = position.xy * 1.12; v.xy += vU * vR; v.z += 0.; vP = vec2(projectionMatrix[2][2], projectionMatrix[3][2]); gl_Position = projectionMatrix * v; if (vC.z - vR > -.05) gl_Position = vec4(0., 0., 9., 1.); }`,
-      fragmentShader: `uniform sampler2D uSzum; uniform float uG, uJ, uT; uniform vec3 uS, uFK; uniform vec2 uF; varying vec2 vU, vP; varying vec3 vC, vK; varying float vR, vN;
-        void main() { vec2 q = vU * .21 + vN * vec2(.37, .71); vec4 a = texture2D(uSzum, q + uT * .004), b = texture2D(uSzum, q * 2.7 - uT * .006); float n = a.r * .65 + b.a * .35, d = length(vU), br = .8 + n * .3; if (d > br) discard;
-          float h = sqrt(max(0., 1. - d * d / (br * br))), z = vC.z + h * vR, tyl = vC.z - h * vR; if (uG > 0.) { if (-tyl < uG + .55) discard; z = min(z, -uG - .55); } z = min(z, -.12);
-          vec3 N = normalize(vec3(vU / br, h) + vec3(a.r - .5, a.a - .5, 0.) * .5 + vec3(b.r - .5, b.a - .5, 0.) * .45); float l = dot(N, uS) * .5 + .5;
-          vec3 c = vK * mix(vec3(.7, .73, .8), vec3(1.), smoothstep(.1, .8, l)) * (.92 + n * .12) * uJ; c = mix(c, uFK, smoothstep(uF.x, uF.y, -z)); gl_FragColor = vec4(c, 1.);
+    this.A = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 4), 4); this.B = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 4), 4); this.A.setUsage(THREE.DynamicDrawUsage); this.B.setUsage(THREE.DynamicDrawUsage); this.C = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 3), 3); this.C.setUsage(THREE.DynamicDrawUsage); g.setAttribute('chmura', this.C); g.setAttribute('kula', this.A); g.setAttribute('barwa', this.B); g.instanceCount = 0;
+    const uniforms = { uSzum: Graf.jednostki.uSzum, uG: { value: 0 }, uS: { value: V3(0, 1, 0) }, uJ: { value: 1 }, uF: { value: new THREE.Vector2(5e3, 1e4) }, uFK: { value: new THREE.Color() }, uT: { value: 0 } };
+    const mat = (miekki, extra) => new THREE.ShaderMaterial({ uniforms, defines: miekki ? { MIEKKI: 1 } : {}, ...extra,
+      vertexShader: `attribute vec4 kula, barwa; attribute vec3 chmura; varying vec2 vU, vP; varying vec3 vC, vK, vO; varying float vR, vN; uniform float uG;
+        void main() { vec4 v = viewMatrix * vec4(kula.xyz, 1.); vC = v.xyz; vK = barwa.rgb; vN = barwa.a; vO = (viewMatrix * vec4(chmura, 1.)).xyz; vU = position.xy;
+          #ifdef MIEKKI
+          vR = kula.w * 1.65;
+          #else
+          vR = kula.w * .72;
+          #endif
+          v.xy += vU * vR; vP = vec2(projectionMatrix[2][2], projectionMatrix[3][2]); gl_Position = projectionMatrix * v;
+          #ifdef MIEKKI
+          float z = min(vC.z + kula.w * .95, -.12); if (uG > 0.) z = min(z, -uG - .6); gl_Position.z = (vP.x * z + vP.y) / -z * gl_Position.w;
+          #endif
+          if (vC.z - vR > -.05) gl_Position = vec4(0., 0., 9., 1.); }`,
+      fragmentShader: `uniform sampler2D uSzum; uniform float uG, uJ, uT; uniform vec3 uS, uFK; uniform vec2 uF; varying vec2 vU, vP; varying vec3 vC, vK, vO; varying float vR, vN;
+        void main() { float d = length(vU); if (d > 1.) discard; vec2 q = vU * .17 + vN * vec2(.37, .71); vec4 a = texture2D(uSzum, q + uT * .005), b = texture2D(uSzum, q * 2.3 - uT * .008); float n = a.r * .6 + b.a * .4, h = sqrt(max(0., 1. - d * d)), z = vC.z + h * vR, alfa = 2.;
+          #ifdef MIEKKI
+          alfa = smoothstep(1., .42, d + (n - .5) * .8) * smoothstep(1., .75, d) * .94; if (uG > 0.) alfa *= smoothstep(uG - .9, uG + .2, -vC.z); if (alfa < .01) discard;
+          #else
+          if (uG > 0.) { if (-(vC.z - h * vR) < uG + .55) discard; z = min(z, -uG - .55); } z = min(z, -.12);
+          #endif
+          vec3 N = normalize(normalize(vec3(vC.xy + vU * vR, vC.z + h * vR * .6) - vO) + vec3(vU, h) * .55); vec2 w = (vC.xy + vU * vR - vO.xy) * .045 + vN * .02; float m = texture2D(uSzum, w + uT * .003).r * .6 + texture2D(uSzum, w * 2.6 - uT * .006).a * .4, l = dot(N, uS) * .42 + N.y * .1 + .5 + (m - .5) * 1.1; if (uG > 0.) l = mix(.72 + (m - .5) * .5, l, smoothstep(uG + .6, uG + 3.5, -z));
+          vec3 c = vK * mix(vec3(.56, .6, .7), vec3(1.), smoothstep(.0, .95, l)) * uJ; c = mix(c, uFK, smoothstep(uF.x, uF.y, -z)); gl_FragColor = vec4(c, alfa);
           #include <colorspace_fragment>
-          gl_FragDepthEXT = clamp((vP.x * z + vP.y) / -z * .5 + .5, 0., 1.); }` });
-    this.o = new THREE.Mesh(g, this.m); this.o.frustumCulled = false; this.o.visible = false; scene.add(this.o);
+          #ifndef MIEKKI
+          gl_FragDepthEXT = clamp((vP.x * z + vP.y) / -z * .5 + .5, 0., 1.);
+          #endif
+        }` });
+    this.m = mat(false, { extensions: { fragDepth: true } }); this.o = new THREE.Mesh(g, this.m); this.o2 = new THREE.Mesh(g, mat(true, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor })); this.o2.renderOrder = 4;
+    for (const o of [this.o, this.o2]) { o.frustumCulled = false; o.visible = false; scene.add(o); }
   },
   // w „Gorącym Posterunku” są dwa dymy na cały mecz: nie wracają z czasem ani po powrocie do gry
   get naMecz() { return Tryb.modul === Posterunek; },
@@ -34,7 +55,7 @@ const Sprzet = {
   },
   // czas: jak długo wisi; bez niego to zwykła zasłona dymna
   chmura(p, kolor, czas) { let q = null; for (const c of this.clouds) if (c.deszcz === !!czas && (!q || c.t < q.t)) q = c; q.t = q.czas = czas || SPRZET.dym.czas; q.k = 0; q.zanik = czas ? 5 : 1.2; q.p.copy(p); q.tint = kolor; Snd.smoke(p); return true; },
-  clear() { for (const q of this.clouds) q.t = q.k = 0; if (this.o) this.o.visible = false; },
+  clear() { for (const q of this.clouds) q.t = q.k = 0; if (this.o) this.o.visible = this.o2.visible = false; },
   // jak głęboko w chmurze jest punkt: 0 na brzegu, 1 w środku, poniżej 0 na zewnątrz
   wChmurze(q, x, y, z) { const R = SPRZET.dym.r * .92 * q.k; return R < .5 ? -1 : 1 - Math.sqrt((x - q.p.x) ** 2 + ((y - q.p.y - 1.6) * 1.35) ** 2 + (z - q.p.z) ** 2) / R; },
   // czy dym zasłania odcinek a-b; tak samo dla botów i dla gracza. Z bardzo bliska widać mimo dymu
@@ -47,10 +68,10 @@ const Sprzet = {
   },
   // przed narysowaniem klatki: ustawia kłęby i sprawdza, czy oglądany żołnierzyk stoi w dymie
   rysuj(dt, ciemno) {
-    const A = this.A.array, B = this.B.array, u = this.m.uniforms, gra = Akcje.h.wGrze(), camDist = Akcje.h.kamera(), s = Akcje.h.oglada(), t = performance.now() / 1000 % 1000; let n = 0, w = 0;
-    for (const q of this.clouds) { if (q.t <= 0) continue; _c.set(q.tint); this.klab.forEach((p, i) => { const k = n * 4; A[k] = q.p.x + p[0] * q.k; A[k + 1] = q.p.y + p[1] * (.4 + .6 * q.k) + Math.sin(t * .8 + i + q.p.x) * .1; A[k + 2] = q.p.z + p[2] * q.k; A[k + 3] = p[3] * q.k; B[k] = _c.r; B[k + 1] = _c.g; B[k + 2] = _c.b; B[k + 3] = i * .13 + q.p.x; n++; }); if (gra) { const g = clamp(this.wChmurze(q, s.p.x, s.p.y + 1.5, s.p.z) * 5, 0, 1); if (g > w) { w = g; Pogoda.kolorDymu = q.tint; } } }
-    Pogoda.wDymie = gra ? lerp(Pogoda.wDymie, w, Math.min(1, dt * 7)) : 0; Pogoda.kamera = camDist; this.o.visible = n > 0 || !!Akcje.cieple; this.o.geometry.instanceCount = n || 1; if (!this.o.visible) return;
-    this.A.needsUpdate = this.B.needsUpdate = true; u.uG.value = gra ? Math.max(.01, camDist) : 0; u.uS.value.copy(SUN).transformDirection(World.cam.matrixWorldInverse); u.uJ.value = lerp(.92, .24, night) * (1 - ciemno * .8); u.uT.value = t; const f = scene.fog; u.uF.value.set(f.near, f.far); u.uFK.value.copy(f.color);
+    const A = this.A.array, B = this.B.array, C = this.C.array, u = this.m.uniforms, gra = Akcje.h.wGrze(), camDist = Akcje.h.kamera(), s = Akcje.h.oglada(), t = performance.now() / 1000 % 1000; let n = 0, w = 0;
+    for (const q of this.clouds) { if (q.t <= 0) continue; _c.set(q.tint); this.klab.forEach((p, i) => { const k = n * 4; A[k] = q.p.x + p[0] * q.k; A[k + 1] = q.p.y + p[1] * (.4 + .6 * q.k) + Math.sin(t * .8 + i + q.p.x) * .1; A[k + 2] = q.p.z + p[2] * q.k; A[k + 3] = p[3] * q.k; B[k] = _c.r; B[k + 1] = _c.g; B[k + 2] = _c.b; B[k + 3] = i * .13 + q.p.x; C[n * 3] = q.p.x; C[n * 3 + 1] = q.p.y + .9; C[n * 3 + 2] = q.p.z; n++; }); if (gra) { const g = clamp(this.wChmurze(q, s.p.x, s.p.y + 1.5, s.p.z) * 5, 0, 1); if (g > w) { w = g; Pogoda.kolorDymu = q.tint; } } }
+    Pogoda.wDymie = gra ? lerp(Pogoda.wDymie, w, Math.min(1, dt * 7)) : 0; Pogoda.kamera = camDist; this.o.visible = this.o2.visible = n > 0 || !!Akcje.cieple; this.o.geometry.instanceCount = n || 1; if (!this.o.visible) return;
+    this.A.needsUpdate = this.B.needsUpdate = this.C.needsUpdate = true; u.uG.value = gra ? Math.max(.01, camDist) : 0; u.uS.value.copy(SUN).transformDirection(World.cam.matrixWorldInverse); u.uJ.value = lerp(1, .24, night) * (1 - ciemno * .8); u.uT.value = t; const f = scene.fog; u.uF.value.set(f.near, f.far); u.uFK.value.copy(f.color);
   },
 
   // ---------- tarcze na mapie ----------

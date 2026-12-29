@@ -218,7 +218,7 @@ const Graf = (() => {
             if (l > .0012) { float z0 = zz(vUv), sw = 1., fi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; vec3 s = c;
               for (int i = 0; i < PROBKI; i++) { vec2 q = vUv + r * ((float(i) + .5 + fi) / float(PROBKI) - .5) * 2.; float k = step(zz(q), z0 + .6 - z0 * .02); s += texture2D(tC, q).rgb * k; sw += k; } c = s / sw; } }
           #endif
-          if (uAO > 0.) { float a = mix(1., texture2D(tA, vUv).r, uAO); c *= pow(vec3(a), 1.25 - .55 * clamp(c, 0., 1.)); }
+          if (uAO > 0.) { float a = mix(1., texture2D(tA, vUv).r, uAO * (1. - clamp(texture2D(tC, vUv).a - 1., 0., 1.))); c *= pow(vec3(a), 1.25 - .55 * clamp(c, 0., 1.)); }
           if (uMgla > 0. && g < 1.) c = mix(c, uMK, (1. - exp(-max(0., -zz(vUv) - 26.) * uMgla)) * .72);
           if (uSm > 0.) { vec4 m = texture2D(tM, vUv); c = c * mix(1., m.a, uSm) + m.rgb * uSm; }
           c += texture2D(tB, vUv).rgb * uBl;
@@ -271,7 +271,7 @@ const Graf = (() => {
     U.uOM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(oC.projectionMatrix).multiply(oC.matrixWorldInverse);
     // ścięcie wszystkiego pod wodą przez przechylenie bliskiej płaszczyzny kamery (nie zmienia shaderów)
     oP.setFromNormalAndCoplanarPoint(oN.set(0, 1, 0), oL.set(0, y + .02, 0)).applyMatrix4(oC.matrixWorldInverse); oV.set(oP.normal.x, oP.normal.y, oP.normal.z, oP.constant); const e = oC.projectionMatrix.elements; oQ.set((Math.sign(oV.x) + e[8]) / e[0], (Math.sign(oV.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); oV.multiplyScalar(2 / oV.dot(oQ)); e[2] = oV.x; e[6] = oV.y; e[10] = oV.z + 1; e[14] = oV.w; oC.projectionMatrixInverse.copy(oC.projectionMatrix).invert();
-    const chowane = [pyl, Czastki.o, Akcje.deszcz, Akcje.puder, Akcje.platki, Akcje.aureola, Sprzet.o, Pogoda.pole && Pogoda.pole.w.o], byly = chowane.map(o => o && o.visible), tr = []; for (const o of chowane) if (o) o.visible = false; if (cur.trawa) for (const t of cur.trawa) { tr.push(t.o.visible); t.o.visible = false; }
+    const chowane = [pyl, Czastki.o, Akcje.deszcz, Akcje.puder, Akcje.platki, Akcje.aureola, Sprzet.o, Sprzet.o2, Pogoda.pole && Pogoda.pole.w.o], byly = chowane.map(o => o && o.visible), tr = []; for (const o of chowane) if (o) o.visible = false; if (cur.trawa) for (const t of cur.trawa) { tr.push(t.o.visible); t.o.visible = false; }
     U.uOdb.value = 0; U.tOdb.value = czarna; const sh = R.shadowMap.autoUpdate, ow = oWidac; R.shadowMap.autoUpdate = false; R.setRenderTarget(oT); R.render(sc, oC); R.shadowMap.autoUpdate = sh; oWidac = ow; U.tOdb.value = oT.texture; U.uOdb.value = .8 * (1 - Akcje.ciemno);
     chowane.forEach((o, i) => { if (o) o.visible = byly[i]; }); if (cur.trawa) cur.trawa.forEach((t, i) => { t.o.visible = tr[i]; });
   }
