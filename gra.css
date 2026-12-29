@@ -162,3 +162,11 @@ th,td{text-align:left;padding:6px 10px}th+th,td+td{text-align:right;font-variant
 #skarb{display:flex;align-items:center;gap:6px}#skarb[hidden]{display:none}#skarb svg{width:22px;height:22px;fill:#8fe6ff;stroke:var(--line);stroke-width:1.8;stroke-linejoin:round}#skarb.duzy{background:var(--sun)}
 #wynikTryb{margin:0;font-weight:600}
 #komunikat{z-index:2}@media(min-width:960px) and (max-width:1100px){#tryby label{padding-left:9px;padding-right:9px}#start{position:sticky;bottom:12px;z-index:3;align-self:flex-end}}
+/* rundy z jednym życiem */
+#runda{position:absolute;top:70px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;background:var(--paper);border:3px solid var(--line);border-radius:12px;padding:2px 14px;font-size:15px;white-space:nowrap}#runda[hidden],#widz[hidden]{display:none}
+#runda div{display:flex;align-items:center;gap:4px}#runda div:last-child{flex-direction:row-reverse}#runda b{font-weight:600;margin:0 4px}#runda i{width:12px;height:16px;border-radius:6px 6px 3px 3px;border:2px solid var(--line);background:#d8d2c2;opacity:.55}#runda .gra{background:var(--green);opacity:1}#runda div:last-child .gra{background:var(--orange)}#runda .ja{outline:2px solid var(--sun);outline-offset:1px}#runda span{font-weight:600}
+#hud.rundy #zadanie{top:110px}#hud.rundy #przerwa{top:158px}#stan #ladow{background:#b9f5ae}
+#widz{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);background:var(--paper);border:4px solid var(--line);border-radius:14px;padding:4px 18px;text-align:center;white-space:nowrap}#widz span{display:block;font-size:15px}
+#hud.kibic :is(#lewy,#prawy,#pasek,#stan,.dot:not(#dFire)){display:none}#hud.kibic #widz{bottom:26px}
+@media(max-height:500px){#hud.rundy #zadanie{top:104px}#hud.rundy #komunikat{top:142px}#hud.rundy #przerwa{top:146px;padding:6px 20px}}
+@media(max-width:820px) and (orientation:portrait){#runda{left:16px;transform:none;width:calc(100% - 130px);box-sizing:border-box;gap:6px;padding:1px 8px;font-size:14px}#runda b{display:none}#runda i{width:11px;height:14px;box-sizing:border-box}#hud.rundy #zadanie{top:102px;box-sizing:border-box}#hud.rundy #lewy{top:166px}#hud.rundy #postep{top:43%}#hud.rundy #stan{top:282px}.dotyk #hud.rundy #przerwa{top:166px}#hud.rundy #wpisy{top:166px}}

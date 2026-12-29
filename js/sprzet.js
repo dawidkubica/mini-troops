@@ -17,7 +17,7 @@ const Sprzet = {
     }
   },
   puff(s) {      // zwraca true, gdy udało się puścić dym
-    if (!(s.smoke >= 1) || s.smokeCd > 0) return false; s.smoke--; s.smokeCd = .6; const q = this.clouds.reduce((a, b) => b.t < a.t ? b : a); return this.chmura(s.p, s.team ? '#fff1e2' : '#ecffe8', q);
+    if (!(s.smoke >= 1) || s.smokeCd > 0 || !s.alive && Tryb.taktyka) return false; s.smoke--; s.smokeCd = .6; const q = this.clouds.reduce((a, b) => b.t < a.t ? b : a); return this.chmura(s.p, s.team ? '#fff1e2' : '#ecffe8', q);
   },
   chmura(p, kolor, q = this.clouds.reduce((a, b) => b.t < a.t ? b : a)) { q.t = SPRZET.dym.czas; q.p.copy(p); q.g.position.copy(p); q.g.visible = true; q.tint = kolor; Snd.smoke(p); return true; },
   clear() { for (const q of this.clouds) { q.t = 0; q.g.visible = false; } },

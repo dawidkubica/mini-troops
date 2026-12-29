@@ -20,6 +20,7 @@
 <div id="hud" hidden>
   <div id="luneta" hidden></div>
   <div id="wyniki"><div class="druz"><i id="b0"></i><span>Zieloni</span><b id="p0">0</b></div><div id="zegar">5:00</div><div class="druz o"><i id="b1"></i><span>Pomarańczowi</span><b id="p1">0</b></div></div>
+  <div id="runda" hidden><div></div><span></span><div></div></div>
   <button id="stop" class="lite" type="button">Pauza</button>
   <ul id="wpisy"></ul>
   <div id="kierunek"></div>
@@ -32,7 +33,8 @@
   <div id="akcja" role="status" hidden><em></em><b></b><span></span><div><i></i></div></div>
   <div id="zadanie" hidden></div>
   <div id="postep" hidden><span></span><div><i></i></div></div>
-  <div id="stan"><div id="dym"><kbd data-p="dym">G</kbd> <span></span></div><div id="dronW" hidden><kbd data-p="dron">F</kbd> <span></span></div><div id="skarb" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10z"/><path d="M2 10h20M9 10l3 11 3-11-3-6z"/></svg> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div></div>
+  <div id="stan"><div id="dym"><kbd data-p="dym">G</kbd> <span></span></div><div id="dronW" hidden><kbd data-p="dron">F</kbd> <span></span></div><div id="skarb" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10z"/><path d="M2 10h20M9 10l3 11 3-11-3-6z"/></svg> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div><div id="ladow" hidden></div></div>
+  <div id="widz" hidden>Oglądasz: <b id="widzK"></b><span><kbd id="widzJ">Klik</kbd> następny kolega</span></div>
   <div id="pomoz" hidden>Naciśnij <kbd data-p="wolny">E</kbd> i uwolnij: <b id="pomozK"></b><span id="pomozT"></span></div>
   <div id="lewy"><p><span id="etykieta">Bateria</span><b id="hp">100</b></p><div id="zycie"><i></i><i></i><i></i><i></i><i></i></div><div id="mana"><span><kbd data-p="lina">Ctrl</kbd> Lina</span><div><i></i></div></div></div>
   <div id="pasek"></div>
@@ -53,8 +55,8 @@
       <fieldset id="losowe" class="wybor"><legend>Losowe akcje</legend><div><label><input type="radio" name="akcje" id="akcje-0" value="wylaczone">Wyłączone</label><label><input type="radio" name="akcje" id="akcje-1" value="rzadkie" checked>Rzadkie</label><label><input type="radio" name="akcje" id="akcje-2" value="czeste">Częste</label></div></fieldset>
       <button class="big" id="start" type="button">Graj</button>
       <p id="opisTrybu"></p>
-      <p class="klawisze" id="klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd>Shift</kbd> bieg, <kbd>C</kbd> wślizg, a w wodzie nurkowanie, lewy przycisk myszy <span id="co"></span>, prawy celowanie, <kbd>1</kbd>–<kbd>5</kbd> broń, <kbd>R</kbd> ładowanie, <kbd>Q</kbd> uwolnij siebie, <kbd>E</kbd> uwolnij kolegę, <kbd>G</kbd> dym, <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>F</kbd> dron w trybie „Do ostatniego”, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
-      <p class="klawisze" id="klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> strzał, <kbd data-p="celuj"></kbd> celowanie, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="wslizg"></kbd> wślizg, a w wodzie nurkowanie, <kbd data-p="bieg"></kbd> bieg, <kbd data-p="laduj"></kbd> ładowanie, <kbd data-p="bronM"></kbd> <kbd data-p="bronP"></kbd> broń, <kbd data-p="wolny"></kbd> uwolnij siebie lub kolegę, <kbd data-p="dym"></kbd> dym, <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="dron"></kbd> dron w trybie „Do ostatniego”, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
+      <p class="klawisze" id="klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd>Shift</kbd> bieg, <kbd>C</kbd> wślizg, a w wodzie nurkowanie, lewy przycisk myszy <span id="co"></span>, prawy celowanie, <kbd>1</kbd>–<kbd>5</kbd> broń, <kbd>R</kbd> ładowanie, <kbd>Q</kbd> uwolnij siebie, <kbd>E</kbd> uwolnij kolegę albo włóż lub wyjmij ciasto, <kbd>G</kbd> dym, <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>F</kbd> dron w trybie „Do ostatniego”, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
+      <p class="klawisze" id="klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> strzał, <kbd data-p="celuj"></kbd> celowanie, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="wslizg"></kbd> wślizg, a w wodzie nurkowanie, <kbd data-p="bieg"></kbd> bieg, <kbd data-p="laduj"></kbd> ładowanie, <kbd data-p="bronM"></kbd> <kbd data-p="bronP"></kbd> broń, <kbd data-p="wolny"></kbd> uwolnij siebie lub kolegę, włóż lub wyjmij ciasto, <kbd data-p="dym"></kbd> dym, <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="dron"></kbd> dron w trybie „Do ostatniego”, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
       <p id="wersja" hidden></p>
     </div>
   </div>
@@ -136,6 +138,7 @@
 <script src="js/ratunek.js"></script>
 <script src="js/posterunek.js"></script>
 <script src="js/diament.js"></script>
+<script src="js/ciasto.js"></script>
 <script src="js/tryby.js"></script>
 <script src="js/zolnierz.js"></script>
 <script src="js/czastki.js"></script>

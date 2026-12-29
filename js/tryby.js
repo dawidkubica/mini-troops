@@ -1,11 +1,11 @@
-// Tryby rozgrywki: łapanie, słodka flaga (tort i lizak) oraz pieczenie ciasta. Każdy działa na każdej mapie.
-// Pozostałe mają własne pliki: ratunek.js, posterunek.js i diament.js.
+// Tryby rozgrywki: łapanie i słodka flaga (tort i lizak). Każdy działa na każdej mapie.
+// Pozostałe mają własne pliki: ciasto.js, ratunek.js, posterunek.js i diament.js.
 
 const TRYBY = {
   lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Nokautuj przeciwników laserem. Dron zabierze ich na start. Wygrywa drużyna, która pierwsza zrobi 30 nokautów.' } },
   flaga: { name: 'Słodka flaga', limit: 3, czas: 420, opis: 'Zabierz przeciwnikom ich smakołyk i zanieś go do swojej bazy. Wygrywają trzy dostawy.' },
   ratunek: { name: 'Do ostatniego', limit: 5, czas: 480, opis: { laser: 'Komu wyczerpie się bateria, ten jeszcze przez minutę się czołga. Podejdź, a weźmiesz go na ramię i zaniesiesz do ładowarki. Raz w meczu możesz wezwać drona. Wygrywa drużyna, w której ktoś jeszcze stoi.', siec: 'Kto się zaplącze, ten jeszcze przez minutę powoli kica. Podejdź, a weźmiesz go na ramię i zaniesiesz do rozplątywarki. Raz w meczu możesz wezwać drona. Wygrywa drużyna, w której ktoś jeszcze stoi.' } },
-  ciasto: { name: 'Pieczenie ciasta', limit: 3, czas: 80, piecz: 18, wyjmij: 5, pilnowane: .3, opis: 'Zanieście ciasto do piekarnika i pilnujcie, żeby się upiekło. Potem drużyny zamieniają się rolami. Wygrywają trzy punkty.' },
+  ciasto: { name: 'Pieczenie ciasta', limit: 6, czas: 90, kolumna: 'Ciasta', opis: 'Każdy ma jedno życie na rundę. Jedna drużyna wkłada ciasto do piekarnika A albo B, druga pilnuje piekarników, a gdy ciasto już się piecze, musi je wyjąć. Po pięciu rundach zamiana. Wygrywa sześć rund.' },
   posterunek: { name: 'Gorący Posterunek', limit: 120, czas: 300, kolumna: 'Strefa', opis: 'Zajmijcie świecącą strefę: co sekundę punkt dostaje drużyna, która ma w niej więcej żołnierzyków. Strefa co pół minuty przeskakuje, a następną widać wcześniej. Wygrywa 120 punktów.' },
   diament: { name: 'Diamentowy skarb', limit: 40, czas: 300, kolumna: 'Skarb', opis: { laser: 'Rozładowany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo po nokaucie tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.', siec: 'Złapany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo gdy cię złapią, tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.' } },
 };
@@ -13,7 +13,9 @@ const TRYBY = {
 const Tryb = {
   id: 'lapanie', on: false, h: null, items: [], ovens: [], pads: [], marks: [], text: '', bar: null,
   get lim() { return TRYBY[this.id].limit; }, get ratuje() { return this.on && this.id === 'ratunek'; },
-  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : null : null; },
+  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : null : null; },
+  // tryb z jednym życiem na rundę
+  get taktyka() { return this.on && this.id === 'ciasto'; }, stoi(s) { return this.taktyka && Ciasto.stoi(s); },
 
   build(h) {
     this.h = h; const put = (fn, m = M.plastic) => { const q = new Merge(); fn(q); const s = q.mesh(m); s.visible = false; scene.add(s); return s; };
@@ -42,7 +44,7 @@ const Tryb = {
 
   // ---------- początek i koniec ----------
   stop() {
-    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
+    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {
@@ -50,22 +52,11 @@ const Tryb = {
     this.pads.forEach((p, t) => { p.position.set(S.base[t][0], S.base[t][2], S.base[t][1]); p.visible = this.id !== 'posterunek'; });
     if (this.modul) this.modul.start(); else if (this.id === 'ratunek') Ratunek.start();
     else if (this.id === 'flaga') this.items = ['tort', 'lizak'].map((k, t) => this.home({ m: this.meshes[k], team: t, name: k, at: S.base[t] }));
-    else {
-      if (!cur.ovenCols) cur.ovenCols = S.oven.map(([x, z, y, r]) => colBox(x, y + 1.1, z, 2.2, 2.2, 1.8, r)); for (const c of cur.ovenCols) c.on = true; buildGrid();
-      this.ovens.forEach((o, i) => { const [x, z, y, r] = S.oven[i]; o.g.position.set(x, y, z); o.g.rotation.y = r; o.g.visible = true; Object.assign(o, { x: x + Math.sin(r) * 1.7, z: z + Math.cos(r) * 1.7, y }); }); this.round = 0; this.newRound();
-    }
-  },
-  newRound() {
-    this.team = this.round++ % 2; this.state = 'nies'; this.clock = TRYBY.ciasto.czas; this.put = this.take = 0; this.oven = null; this.goal = pick(this.ovens); this.items = [this.home({ m: this.meshes.blacha, team: this.team, name: 'ciasto', at: this.spots().base[this.team] })];
-    for (const o of this.ovens) { o.cake.visible = false; o.glow.material.color.set('#4a3550'); }
-    if (this.round > 1) this.h.regroup(); const me = this.h.me(); if (this.team === me.team) this.items[0].by = me; else this.items[0].by = pick(this.h.soldiers.filter(s => s.team === this.team)); this.items[0].state = 'held';
-    this.h.toast(this.team === me.team ? 'Runda ' + this.round + ': pieczecie wy!' : 'Runda ' + this.round + ': pilnujcie piekarników!');
   },
   home(it) { it.state = 'home'; it.by = null; it.p = V3(it.at[0], it.at[2] + .15, it.at[1]); it.t = 0; it.v = null; it.m.visible = true; return it; },
-  endRound(team, msg) { this.h.score[team]++; this.state = 'koniec'; this.wait = 4; this.h.toast(msg); team === this.h.me().team ? Snd.power() : Snd.end(false); },
 
   // złapany albo wypadł poza mapę: smakołyk zostaje na miejscu
-  lose(s) { if (!this.on) return; if (this.modul) { if (this.modul.lose) this.modul.lose(s); return; } for (const it of this.items) if (it.by === s) { it.by = null; it.state = 'down'; it.t = 0; it.p.copy(s.p); it.p.y += .3; it.v = V3(0, 4, 0); it.r = .5; it.h = .8; it.wn = { x: 0, z: 0 }; it.ground = null; if (it.name !== 'ciasto') this.h.toast(it.team === this.h.me().team ? 'Wasz ' + it.name + ' leży na ziemi!' : it.name === 'tort' ? 'Tort upuszczony!' : 'Lizak upuszczony!'); } },
+  lose(s) { if (!this.on) return; if (this.modul) { if (this.modul.lose) this.modul.lose(s); return; } for (const it of this.items) if (it.by === s) { it.by = null; it.state = 'down'; it.t = 0; it.p.copy(s.p); it.p.y += .3; it.v = V3(0, 4, 0); it.r = .5; it.h = .8; it.wn = { x: 0, z: 0 }; it.ground = null; this.h.toast(it.team === this.h.me().team ? 'Wasz ' + it.name + ' leży na ziemi!' : it.name === 'tort' ? 'Tort upuszczony!' : 'Lizak upuszczony!'); } },
 
   step(dt, time) {
     if (this.ratuje) return Ratunek.step(dt, time); if (this.modul) return this.modul.step(dt, time);
@@ -75,17 +66,16 @@ const Tryb = {
       if (it.state === 'oven') { it.m.visible = false; continue; }
       if (it.state === 'down') {
         it.t += dt; it.v.y -= 28 * dt; it.oy = it.p.y; it.ground = it.wall = null; it.p.addScaledVector(it.v, dt); collide(it); if (it.ground) it.v.set(0, 0, 0);
-        const g = it.ground, bad = depthAt(it.p.x, it.p.z) > .6 || (World.lava && World.lava(it.p.x, it.p.z) < 1.1) || (g && (g.net || g.bounce)) || it.p.y < -3; if (bad || it.t > 18) { this.home(it); this.h.toast(it.name === 'tort' ? 'Tort wrócił do bazy' : it.name === 'lizak' ? 'Lizak wrócił do bazy' : 'Ciasto wróciło do bazy'); Snd.power(it.p); continue; }
+        const g = it.ground, bad = depthAt(it.p.x, it.p.z) > .6 || (World.lava && World.lava(it.p.x, it.p.z) < 1.1) || (g && (g.net || g.bounce)) || it.p.y < -3; if (bad || it.t > 18) { this.home(it); this.h.toast(it.name === 'tort' ? 'Tort wrócił do bazy' : 'Lizak wrócił do bazy'); Snd.power(it.p); continue; }
       }
       it.m.position.set(it.p.x, it.p.y + .12 + Math.sin(time * 2.5) * .1, it.p.z); it.m.rotation.set(0, time * 1.2, 0); it.m.scale.setScalar(1.15);
-      if (this.state === 'koniec' && this.id === 'ciasto') continue;
       for (const s of S) { if (!s.alive || Math.hypot(s.p.x - it.p.x, s.p.z - it.p.z) > 1.7 || Math.abs(s.p.y - it.p.y) > 2.2) continue;
         const own = s.team === it.team;
-        if (it.name === 'ciasto' ? own : !own) { it.state = 'held'; it.by = s; Snd.power(s.p); if (it.name !== 'ciasto') this.h.toast(s === me ? 'Masz go! Wracaj do bazy!' : own ? '' : s.team === me.team ? 'Mamy smakołyk! Osłaniaj!' : 'Zabrali wam ' + it.name + '!'); else if (s === me) this.h.toast('Masz ciasto! Do piekarnika!'); break; }
-        if (it.name !== 'ciasto' && own && it.state === 'down') { this.home(it); Snd.power(s.p); this.h.toast(it.team === me.team ? 'Odzyskany ' + it.name + '!' : (it.name === 'tort' ? 'Tort' : 'Lizak') + ' wrócił do bazy'); break; }
+        if (!own) { it.state = 'held'; it.by = s; Snd.power(s.p); this.h.toast(s === me ? 'Masz go! Wracaj do bazy!' : own ? '' : s.team === me.team ? 'Mamy smakołyk! Osłaniaj!' : 'Zabrali wam ' + it.name + '!'); break; }
+        if (own && it.state === 'down') { this.home(it); Snd.power(s.p); this.h.toast(it.team === me.team ? 'Odzyskany ' + it.name + '!' : (it.name === 'tort' ? 'Tort' : 'Lizak') + ' wrócił do bazy'); break; }
       }
     }
-    this.id === 'flaga' ? this.flag(sp, me) : this.bake(dt, time, me);
+    this.flag(sp, me);
   },
   flag(sp, me) {
     for (const it of this.items) if (it.state === 'held') { const s = it.by, b = sp.base[s.team]; if (Math.hypot(s.p.x - b[0], s.p.z - b[1]) < 2.8 && Math.abs(s.p.y - b[2]) < 2.5) { this.h.score[s.team]++; s.pts++; burst(V3(b[0], b[2] + 2, b[1]), RAINBOW, 40, 8, .26, 1.6, .6); Snd.scored(); this.home(it); this.h.toast(s === me ? 'Dostarczone! Punkt!' : s.team === me.team ? 'Punkt dla nas!' : 'Punkt dla przeciwników'); } }
@@ -94,25 +84,6 @@ const Tryb = {
     else if (his.by) { this.text = 'Osłaniaj kolegę ze smakołykiem'; K.push({ x: his.p.x, y: his.p.y + 2.8, z: his.p.z, t: 'Osłaniaj', c: 'cel' }); }
     else { this.text = 'Zabierz przeciwnikom ' + (his.name === 'lizak' ? 'lizaka' : 'tort'); K.push({ x: his.p.x, y: his.p.y + 2.4, z: his.p.z, t: his.name === 'lizak' ? 'Lizak' : 'Tort', c: 'cel' }); }
     if (mine.state !== 'home') { K.push({ x: mine.p.x, y: mine.p.y + 2.8, z: mine.p.z, t: 'Odzyskaj', c: 'uwaga' }); if (his.by !== me) this.text = 'Odzyskaj ' + (mine.name === 'lizak' ? 'lizaka' : 'tort') + '!'; }
-  },
-  near(o, s) { return s.alive && Math.hypot(s.p.x - o.x, s.p.z - o.z) < 2.7 && Math.abs(s.p.y - o.y) < 2; },
-  bake(dt, time, me) {
-    const it = this.items[0], ours = this.team === me.team, K = this.marks, T = TRYBY.ciasto; K.length = 0;
-    if (this.state === 'koniec') { this.text = 'Zaraz następna runda'; if ((this.wait -= dt) <= 0) { if (Math.max(...this.h.score) >= this.lim) this.state = 'gotowe'; else this.newRound(); } return; }
-    if (this.state === 'gotowe') return;
-    if (this.state === 'nies') {
-      this.clock -= dt; let o = null; if (it.by) o = this.ovens.find(o => this.near(o, it.by)); if (o) { this.put += dt; if (it.by === me) this.bar = ['Wkładasz ciasto', this.put / 1.5]; if (this.put >= 1.5) { it.by.pts++; it.by = null; it.state = 'oven'; this.state = 'piecz'; this.clock = T.piecz; this.oven = o; o.glow.material.color.set('#ffb52e'); this.take = 0; Snd.kasa(it.p); this.h.toast(ours ? 'Piecze się! Pilnujcie piekarnika!' : 'Wyjmijcie ciasto z piekarnika ' + o.name + '!'); return; } } else this.put = 0;
-      if (this.clock <= 0) return this.endRound(1 - this.team, ours ? 'Czas minął. Teraz piecze druga drużyna' : 'Obroniliście piekarniki!');
-      for (const o of this.ovens) K.push({ x: o.g.position.x, y: o.y + 4.2, z: o.g.position.z, t: 'Piekarnik ' + o.name, c: ours ? 'cel' : 'uwaga' });
-      if (ours && it.by !== me) K.push({ x: it.p.x, y: it.p.y + 2.8, z: it.p.z, t: it.by ? 'Osłaniaj' : 'Weź ciasto', c: 'cel' });
-      this.text = it.by === me ? 'Zanieś ciasto do piekarnika A albo B' : ours ? it.by ? 'Osłaniaj kolegę z ciastem' : 'Podnieś ciasto!' : 'Pilnuj piekarników, nie daj włożyć ciasta';
-    } else {
-      const o = this.oven, th = S => S.filter(s => s.team !== this.team && this.near(o, s)), q = th(this.h.soldiers); this.clock -= dt; o.glow.material.color.set('#ffb52e').multiplyScalar(.85 + Math.sin(time * 6) * .15); if (Math.random() < dt * 5) burst(_a.copy(o.g.localToWorld(V3(.65, 3.7, -.4))), ['#ffffff', '#fff3d6'], 1, 1.4, .3, 1.1, .1);
-      if (q.length) { const guard = this.h.soldiers.some(s => s.team === this.team && this.near(o, s)); this.take += dt * (guard ? T.pilnowane : 1); if (q.includes(me)) this.bar = [guard ? 'Złap obrońcę przy piekarniku!' : 'Wyjmujesz ciasto', this.take / T.wyjmij]; else if (ours) this.bar = ['Ktoś wyjmuje ciasto!', this.take / T.wyjmij]; if (this.take >= T.wyjmij) { for (const s of q) s.pts++; o.glow.material.color.set('#4a3550'); it.p.set(o.x, o.y + .3, o.z); it.state = 'home'; it.m.visible = true; return this.endRound(1 - this.team, ours ? 'Wyjęli wam surowe ciasto!' : 'Ciasto wyjęte! Punkt!'); } } else this.take = Math.max(0, this.take - dt * 2);
-      if (!this.bar) this.bar = ['Ciasto się piecze', 1 - this.clock / T.piecz];
-      if (this.clock <= 0) { o.cake.visible = true; o.glow.material.color.set('#7be36b'); burst(V3(o.g.position.x, o.y + 3, o.g.position.z), RAINBOW, 60, 9, .28, 1.8, .8); return this.endRound(this.team, ours ? 'Upieczone! Pycha!' : 'Przeciwnicy upiekli ciasto'); }
-      K.push({ x: o.g.position.x, y: o.y + 4.2, z: o.g.position.z, t: ours ? 'Pilnuj' : 'Wyjmij ciasto', c: ours ? 'cel' : 'uwaga' }); this.text = ours ? 'Pilnuj piekarnika ' + o.name + ', aż ciasto się upiecze' : 'Stań przy piekarniku ' + o.name + ' i wyjmij ciasto';
-    }
   },
 
   // ---------- zadania botów ----------
@@ -125,9 +96,5 @@ const Tryb = {
       if (mine.state === 'down' ? i >= 2 : mine.state === 'held' && i >= 3) return at(mine.p, .8);
       if (i < 3) return his.by ? at(his.p, 5) : at(his.p, .7); return i === 4 ? at(base(s.team), 11) : null;
     }
-    const it = this.items[0]; if (this.state === 'koniec') return null;
-    if (this.state === 'piecz') { const o = this.oven; return s.team === this.team ? i % 2 ? at(o, 2, { stay: true }) : at(o, 5 + i) : i < 4 ? at(o, 1.9, { stay: true }) : at(o, 7); }
-    if (s.team === this.team) { if (it.by === s) return at(this.goal, 1.6, { stay: true, carry: true }); if (!it.by) return at(it.p, .7); return i % 2 ? at(it.p, 6) : at(it.by === this.h.me() ? this.ovens[i / 2 % 2 | 0] : this.goal, 7); }
-    return i === 4 ? null : at(this.ovens[i % 2], 9);
   },
 };
