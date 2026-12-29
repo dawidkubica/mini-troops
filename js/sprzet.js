@@ -1,7 +1,7 @@
 // Sprzęt dodatkowy: zasłona dymna (klawisz G) i tarcze do znalezienia na mapie.
 
 const SPRZET = {
-  dym: { ile: 2, odnowa: 18, czas: 8, r: 4.4, granaty: 12, deszcz: 72 },   // ładunki, co ile sekund wraca jeden, jak długo wisi, promień, ile chmur naraz z granatów i z deszczu dymu
+  dym: { rzadki: 2.4, ile: 2, odnowa: 18, czas: 8, r: 4.4, granaty: 12, deszcz: 72 },   // ładunki, co ile sekund wraca jeden, jak długo wisi, promień, ile chmur naraz z granatów i z deszczu dymu
   tarcza: { sila: 200, blisko: 1.6, daleko: .6, zasieg: 25 },   // zużycie = siła sieci razy mnożnik zależny od odległości rzucającego
 };
 const ZWIAZANY = { min: 3, ochrona: 5, tempo: .25, zasieg: 2.8, bot: [7, 11] };   // po ilu sekundach można uwolnić, ochrona potem, prędkość, zasięg klawisza E, kiedy bot uwalnia się sam
@@ -10,16 +10,16 @@ const Sprzet = {
   clouds: [], o: null,
   // Dym ma dwie warstwy: pełne jądro, przez które nic nie prześwituje, i miękkie, postrzępione kłęby, które je całe przykrywają.
   // Kanał alfa powyżej 1 mówi grafice, żeby nie dorysowywała w dymie cieni zakamarków. Obie cieniowane są tak samo, od środka całej chmury, więc nie widać, gdzie kończy się jedna, a zaczyna druga.
-  // To, co jest między kamerą a graczem, nie zasłania, bo gracz patrzy oczami żołnierzyka: za jego plecami zaczyna się ściana dymu.
+  // Blisko żołnierzyka dym rzednie i jest półprzezroczysty, a pełne jądro zaczyna się dopiero `rzadki` metrów od niego (tyle samo widzą w dymie boty).
   build() {
     const D = SPRZET.dym, ile = D.granaty + D.deszcz, K = this.klebow = 16; this.klab = [];
     for (let k = 0; k < K; k++) { const a = k * 2.4, r = Math.sqrt((k + .5) / K) * 3.15; this.klab.push([Math.cos(a) * r, .85 + (k * .37 % 1) * 2.7 * (1 - r / 5.5), Math.sin(a) * r, 1.75 + k % 3 * .25]); }
     for (let i = 0; i < ile; i++) this.clouds.push({ t: 0, czas: 1, k: 0, p: V3(), tint: '#ffffff', deszcz: i >= D.granaty });
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(V3(), 1e5);
     this.A = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 4), 4); this.B = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 4), 4); this.A.setUsage(THREE.DynamicDrawUsage); this.B.setUsage(THREE.DynamicDrawUsage); this.C = new THREE.InstancedBufferAttribute(new Float32Array(ile * K * 3), 3); this.C.setUsage(THREE.DynamicDrawUsage); g.setAttribute('chmura', this.C); g.setAttribute('kula', this.A); g.setAttribute('barwa', this.B); g.instanceCount = 0;
-    const uniforms = { uSzum: Graf.jednostki.uSzum, uG: { value: 0 }, uS: { value: V3(0, 1, 0) }, uJ: { value: 1 }, uF: { value: new THREE.Vector2(5e3, 1e4) }, uFK: { value: new THREE.Color() }, uT: { value: 0 } };
+    const uniforms = { uSzum: Graf.jednostki.uSzum, uG: { value: 0 }, uP: { value: V3() }, uPion: { value: V3(0, 1, 0) }, uRz: { value: SPRZET.dym.rzadki }, uS: { value: V3(0, 1, 0) }, uJ: { value: 1 }, uF: { value: new THREE.Vector2(5e3, 1e4) }, uFK: { value: new THREE.Color() }, uT: { value: 0 } };
     const mat = (miekki, extra) => new THREE.ShaderMaterial({ uniforms, defines: miekki ? { MIEKKI: 1 } : {}, ...extra,
-      vertexShader: `attribute vec4 kula, barwa; attribute vec3 chmura; varying vec2 vU, vP; varying vec3 vC, vK, vO; varying float vR, vN; uniform float uG;
+      vertexShader: `attribute vec4 kula, barwa; attribute vec3 chmura; varying vec2 vU, vP; varying vec3 vC, vK, vO; varying float vR, vN; uniform float uG; uniform vec3 uP;
         void main() { vec4 v = viewMatrix * vec4(kula.xyz, 1.); vC = v.xyz; vK = barwa.rgb; vN = barwa.a; vO = (viewMatrix * vec4(chmura, 1.)).xyz; vU = position.xy;
           #ifdef MIEKKI
           vR = kula.w * 1.65;
@@ -28,15 +28,15 @@ const Sprzet = {
           #endif
           v.xy += vU * vR; vP = vec2(projectionMatrix[2][2], projectionMatrix[3][2]); gl_Position = projectionMatrix * v;
           #ifdef MIEKKI
-          float z = min(vC.z + kula.w * .95, -.12); if (uG > 0.) z = min(z, -uG - .6); gl_Position.z = (vP.x * z + vP.y) / -z * gl_Position.w;
+          float z = min(vC.z + kula.w * .95 * (uG > 0. ? smoothstep(1.5, 5., distance(vC, uP)) : 1.), -.12); gl_Position.z = (vP.x * z + vP.y) / -z * gl_Position.w;
           #endif
           if (vC.z - vR > -.05) gl_Position = vec4(0., 0., 9., 1.); }`,
-      fragmentShader: `uniform sampler2D uSzum; uniform float uG, uJ, uT; uniform vec3 uS, uFK; uniform vec2 uF; varying vec2 vU, vP; varying vec3 vC, vK, vO; varying float vR, vN;
+      fragmentShader: `uniform sampler2D uSzum; uniform float uG, uJ, uT, uRz; uniform vec3 uS, uFK, uP, uPion; uniform vec2 uF; varying vec2 vU, vP; varying vec3 vC, vK, vO; varying float vR, vN;
         void main() { float d = length(vU); if (d > 1.) discard; vec2 q = vU * .17 + vN * vec2(.37, .71); vec4 a = texture2D(uSzum, q + uT * .005), b = texture2D(uSzum, q * 2.3 - uT * .008); float n = a.r * .6 + b.a * .4, h = sqrt(max(0., 1. - d * d)), z = vC.z + h * vR, alfa = 2.;
           #ifdef MIEKKI
-          alfa = smoothstep(1., .42, d + (n - .5) * .8) * smoothstep(1., .75, d) * .94; if (uG > 0.) alfa *= smoothstep(uG - .9, uG + .2, -vC.z); if (alfa < .01) discard;
+          alfa = smoothstep(1., .42, d + (n - .5) * .8) * smoothstep(1., .75, d) * .94; if (uG > 0.) { vec3 X = vec3(vC.xy + vU * vR, vC.z); float D = distance(X, uP), k = smoothstep(.3, uRz + 1.6, D); alfa *= mix(smoothstep(-.9, .5, dot(X - vO, uPion)), 1., smoothstep(5., 9., D)) * k * k * smoothstep(-3.2, .8, -vC.z - uG) * smoothstep(.4, 1.8, -vC.z); } if (alfa < .01) discard;
           #else
-          if (uG > 0.) { if (-(vC.z - h * vR) < uG + .55) discard; z = min(z, -uG - .55); } z = min(z, -.12);
+          if (uG > 0.) { vec2 e = (vC.xy + vU * vR) * (uG + 1.) / -vC.z - uP.xy; float g = uG + .3 + (uRz - .3) * exp(-dot(e, e) * .06); if (-(vC.z - h * vR) < g) discard; z = min(z, -g); } z = min(z, -.12);
           #endif
           vec3 N = normalize(normalize(vec3(vC.xy + vU * vR, vC.z + h * vR * .6) - vO) + vec3(vU, h) * .55); vec2 w = (vC.xy + vU * vR - vO.xy) * .045 + vN * .02; float m = texture2D(uSzum, w + uT * .003).r * .6 + texture2D(uSzum, w * 2.6 - uT * .006).a * .4, l = dot(N, uS) * .42 + N.y * .1 + .5 + (m - .5) * 1.1; if (uG > 0.) l = mix(.72 + (m - .5) * .5, l, smoothstep(uG + .6, uG + 3.5, -z));
           vec3 c = vK * mix(vec3(.56, .6, .7), vec3(1.), smoothstep(.0, .95, l)) * uJ; c = mix(c, uFK, smoothstep(uF.x, uF.y, -z)); gl_FragColor = vec4(c, alfa);
@@ -71,7 +71,7 @@ const Sprzet = {
     const A = this.A.array, B = this.B.array, C = this.C.array, u = this.m.uniforms, gra = Akcje.h.wGrze(), camDist = Akcje.h.kamera(), s = Akcje.h.oglada(), t = performance.now() / 1000 % 1000; let n = 0, w = 0;
     for (const q of this.clouds) { if (q.t <= 0) continue; _c.set(q.tint); this.klab.forEach((p, i) => { const k = n * 4; A[k] = q.p.x + p[0] * q.k; A[k + 1] = q.p.y + p[1] * (.4 + .6 * q.k) + Math.sin(t * .8 + i + q.p.x) * .1; A[k + 2] = q.p.z + p[2] * q.k; A[k + 3] = p[3] * q.k; B[k] = _c.r; B[k + 1] = _c.g; B[k + 2] = _c.b; B[k + 3] = i * .13 + q.p.x; C[n * 3] = q.p.x; C[n * 3 + 1] = q.p.y + .9; C[n * 3 + 2] = q.p.z; n++; }); if (gra) { const g = clamp(this.wChmurze(q, s.p.x, s.p.y + 1.5, s.p.z) * 5, 0, 1); if (g > w) { w = g; Pogoda.kolorDymu = q.tint; } } }
     Pogoda.wDymie = gra ? lerp(Pogoda.wDymie, w, Math.min(1, dt * 7)) : 0; Pogoda.kamera = camDist; this.o.visible = this.o2.visible = n > 0 || !!Akcje.cieple; this.o.geometry.instanceCount = n || 1; if (!this.o.visible) return;
-    this.A.needsUpdate = this.B.needsUpdate = this.C.needsUpdate = true; u.uG.value = gra ? Math.max(.01, camDist) : 0; u.uS.value.copy(SUN).transformDirection(World.cam.matrixWorldInverse); u.uJ.value = lerp(1, .24, night) * (1 - ciemno * .8); u.uT.value = t; const f = scene.fog; u.uF.value.set(f.near, f.far); u.uFK.value.copy(f.color);
+    this.A.needsUpdate = this.B.needsUpdate = this.C.needsUpdate = true; u.uG.value = gra ? Math.max(.01, camDist) : 0; u.uP.value.set(s.p.x, s.p.y + 1.1, s.p.z).applyMatrix4(World.cam.matrixWorldInverse); u.uPion.value.set(0, 1, 0).transformDirection(World.cam.matrixWorldInverse); u.uS.value.copy(SUN).transformDirection(World.cam.matrixWorldInverse); u.uJ.value = lerp(1, .24, night) * (1 - ciemno * .8); u.uT.value = t; const f = scene.fog; u.uF.value.set(f.near, f.far); u.uFK.value.copy(f.color);
   },
 
   // ---------- tarcze na mapie ----------
