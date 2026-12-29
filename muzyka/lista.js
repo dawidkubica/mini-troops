@@ -16,4 +16,5 @@ const MUZYKA_PLIKI = {
   dywan:   BOUNCY,   // Miasteczko na dywanie
   wanna:   BOUNCY,   // Bitwa w wannie
   ogrod:   BOUNCY,   // Bitwa w ogródku
+  lozko:   BOUNCY,   // Bitwa na łóżku
 };

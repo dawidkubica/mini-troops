@@ -142,7 +142,7 @@ const Graf = (() => {
   }
   const KW = 16;      // bok kwadratu, który włącza się i wyłącza razem
   function trawa(map) {      // wywoływane po zbudowaniu mapy, zanim ozdoby zostaną dołożone do sceny
-    map.trawa = []; map.wnetrze = !World.terrain && !map.graph; if (!World.terrain) return; if (!kepka) geometrie();
+    map.trawa = []; map.wnetrze = !!map.dach || !World.terrain && !map.graph; if (map.wnetrze || !World.terrain) return; if (!kepka) geometrie();
     const ter = root.children.filter(m => m.isMesh && !m.isInstancedMesh && m.material === M.matte), S = .25, X0 = -66, Z0 = -58, NX = 528, NZ = 420, zajete = new Uint8Array(NX * NZ), at = World.terrain.at;
     const A = V3(), B = V3(), C = V3();
     // rzut z góry wszystkiego, co stoi albo leży na ziemi

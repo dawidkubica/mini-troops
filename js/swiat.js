@@ -504,6 +504,7 @@ function buildWorld() {
   buildMap(DYWAN, buildDywan);
   buildMap(WANNA, buildBathtub);
   buildMap(OGROD, buildOgrod);
+  buildMap(LOZKO, buildLozko);
 }
 
 // ---------- krok świata ----------
