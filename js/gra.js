@@ -417,10 +417,11 @@ function follow(s, x, z, dt, face) {
   const b = s.bot; b.repath -= dt;
   if (b.repath <= 0 || !b.path.length) { b.path = Slady.droga(s, x, z); b.pi = b.path.length > 1 ? 1 : 0; b.repath = rnd(1.4, 2.2); }
   let q = b.path[b.pi]; if (!q) { b.goal = null; b.last = null; return; }
-  if (Math.hypot(q.x - s.p.x, q.z - s.p.z) < 1.1) { b.pi++; q = b.path[b.pi]; if (!q) { b.path = []; b.goal = null; b.last = null; return; } }
+  if (Math.hypot(q.x - s.p.x, q.z - s.p.z) < 1.1 && !(cur.navY && s.p.y < cur.navY(q.x, q.z) - 1)) { b.pi++; q = b.path[b.pi]; if (!q) { b.path = []; b.goal = null; b.last = null; return; } }
   let dx = q.x - s.p.x, dz = q.z - s.p.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
   b.stuck += dt; if (b.stuck > .7) { if (Math.hypot(s.p.x - b.lx, s.p.z - b.lz) < 1) { b.side = .45; b.sd = pick([-1, 1]); b.repath = 0; b.fails = (b.fails || 0) + 1; if (b.fails > 4) { b.goal = b.last = null; b.fails = 0; } } else b.fails = 0; b.stuck = 0; b.lx = s.p.x; b.lz = s.p.z; }
   if (b.side > 0) { b.side -= dt; s.jump = true; const a = dx; dx = dx * .4 - dz * b.sd; dz = dz * .4 + a * b.sd; }
+  if (cur.navY && (s.swim || s.wallT > 0) && s.p.y < cur.navY(q.x, q.z) - .7) s.jump = true;      // z wody na ręcznik albo podest
   s.wish.x = dx; s.wish.z = dz; if (face) { turn(s, Math.atan2(-dx, -dz), 0, dt, 6); s.sprint = !s.bot.last && d > 6; }
 }
 const angle = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -620,7 +621,7 @@ const save = () => { try { localStorage.setItem('mini-troops', JSON.stringify({ 
 function chooseMap(i, quiet) { Akcje.stop(); Tryb.stop(); Siec.clear(); Sprzet.clear(); Slady.reset(); useMap(i); cur.say = t => { if (state === 'play') toast(t); }; Sprzet.place(); for (const s of soldiers) { spawn(s); s.safe = 0; } star = null; if (!quiet) save(); }
 // miniatury map to zdjęcia prawdziwych scen
 function mapThumbs() {
-  const views = { pokoj: [[34, 30, 36], [-14, 6, -12]], sklep: [[-50, 26, 41], [6, 2, -4]], wulkan: [[30, 15, 62], [0, 22, -70]], osiedle: [[-14, 21, 38], [9, 0, -10]], malpi: [[-20, 36, 58], [0, 10, 0]], jezioro: [[-17, 19, 31], [2, 0, -9]], basn: [[-40, 44, 58], [4, 2, -4]], forteca: [[-34, 26, 40], [2, 0, -3]], dywan: [[-40, 26, 40], [0, 0, 0]] }, keep = MAPY.indexOf(cur), W = 360, HH = 190; for (const s of soldiers) s.m.g.visible = false; renderer.setPixelRatio(1); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = 62; cam.updateProjectionMatrix();
+  const views = { pokoj: [[34, 30, 36], [-14, 6, -12]], sklep: [[-50, 26, 41], [6, 2, -4]], wulkan: [[30, 15, 62], [0, 22, -70]], osiedle: [[-14, 21, 38], [9, 0, -10]], malpi: [[-20, 36, 58], [0, 10, 0]], jezioro: [[-17, 19, 31], [2, 0, -9]], basn: [[-40, 44, 58], [4, 2, -4]], forteca: [[-34, 26, 40], [2, 0, -3]], dywan: [[-40, 26, 40], [0, 0, 0]], wanna: [[-27, 27, 36], [0, 0, 1]] }, keep = MAPY.indexOf(cur), W = 360, HH = 190; for (const s of soldiers) s.m.g.visible = false; renderer.setPixelRatio(1); renderer.setSize(W, HH, false); cam.aspect = W / HH; cam.fov = 62; cam.updateProjectionMatrix();
   MAPY.forEach((m, i) => { useMap(i); stepWorld(.016, 1); const [a, b] = views[m.id]; cam.position.set(...a); cam.lookAt(...b); aimSun(tmp.set(b[0], 0, b[2])); Graf.rysuj(scene, cam); document.querySelector(`#mapy canvas[data-m="${i}"]`).getContext('2d').drawImage(canvas, 0, 0, W, HH); });
   for (const s of soldiers) s.m.g.visible = true; Graf.zastosuj(); useMap(keep);
 }

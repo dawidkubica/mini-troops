@@ -294,7 +294,7 @@ const Graf = (() => {
   // ---------- mgła i smugi światła ----------
   function smugi(cam) {
     const k = P.smugi.uniforms, c = Akcje.ciemno, m = Akcje.mgla, L = Swiatla.miejsca || []; k.uCW.value.copy(cam.matrixWorld); k.uSM.value.copy(sun.shadow.matrix); k.tS.value = sun.shadow.map ? sun.shadow.map.texture : czarna; k.uS.value.copy(SUN);
-    k.uSK.value.copy(sun.color).multiplyScalar(sun.intensity * .2 * (sun.castShadow && sun.shadow.map ? 1 : 0)); k.uTlo.value.set('#8cc4ff').lerp(U.uNiebo.value, Math.max(Akcje.mgla, Akcje.chmury) * .7).multiplyScalar(.42 * lerp(1, .25, night) * (1 - c));
+    k.uSK.value.copy(sun.color).multiplyScalar(sun.intensity * .2 * (cur.powietrze ?? 1) * (sun.castShadow && sun.shadow.map ? 1 : 0)); k.uTlo.value.set('#8cc4ff').lerp(U.uNiebo.value, Math.max(Akcje.mgla, Akcje.chmury) * .7).multiplyScalar(.42 * (cur.powietrze ?? 1) * lerp(1, .25, night) * (1 - c));
     k.uG.value.set((cur.wnetrze ? .0022 : cur.graph ? .0018 : .0032) * (1 - c * .5) + m * .008 + Akcje.chmury * .007, cur.graph ? cam.position.y - 14 : 0, cur.wnetrze ? .05 : .11, .62);
     for (let i = 0; i < 4; i++) { const l = L[i] && L[i].l; if (l && l.intensity > 0 && c < .02) { k.uLP.value[i].set(l.position.x, l.position.y, l.position.z, 1); k.uLK.value[i].copy(l.color).multiplyScalar(l.intensity * .12); } else k.uLK.value[i].set(0, 0, 0); }
     pusc(P.smugi, T.w1); P.wygladz.uniforms.tA.value = T.w1.texture; P.wygladz.uniforms.uP.value.set(1 / T.w1.width, 1 / T.w1.height); pusc(P.wygladz, T.w2);
@@ -327,7 +327,7 @@ const Graf = (() => {
       for (let i = 1; i < L; i++) { P.dol.uniforms.tC.value = m[i - 1].texture; P.dol.uniforms.uP.value.set(1 / m[i - 1].width, 1 / m[i - 1].height); pusc(P.dol, m[i]); }
       let g = m[L - 1]; for (let i = L - 2; i >= 0; i--) { P.gora.uniforms.tC.value = g.texture; P.gora.uniforms.tB.value = m[i].texture; P.gora.uniforms.uP.value.set(1 / g.width, 1 / g.height); pusc(P.gora, s[i]); g = s[i]; } T.wynik = g;
     }
-    const k = P.koniec.uniforms; k.tC.value = T.g.texture; k.tA.value = q.ao ? T.b.texture : czarna; k.tB.value = q.blask ? T.wynik.texture : czarna; k.uAO.value = q.ao ? .95 : 0; k.uBl.value = q.blask ? lerp(.2, .16, night) : 0; k.uMgla.value = (cur.wnetrze ? 0 : cur.graph ? .002 : .0036) * (1 - Math.max(Akcje.ciemno, Akcje.mgla)); k.uMK.value.set('#bfe3fb').lerp(NOC, night).multiplyScalar(lerp(1, .5, night)); k.uNoc.value = night; if (q.smugi) k.uMgla.value *= .45;
+    const k = P.koniec.uniforms; k.tC.value = T.g.texture; k.tA.value = q.ao ? T.b.texture : czarna; k.tB.value = q.blask ? T.wynik.texture : czarna; k.uAO.value = q.ao ? .95 : 0; k.uBl.value = q.blask ? lerp(.2, .16, night) : 0; k.uMgla.value = (cur.wnetrze ? 0 : cur.graph ? .002 : .0036) * (cur.powietrze ?? 1) * (1 - Math.max(Akcje.ciemno, Akcje.mgla)); k.uMK.value.set('#bfe3fb').lerp(NOC, night).multiplyScalar(lerp(1, .5, night)); k.uNoc.value = night; if (q.smugi) k.uMgla.value *= .45;
     k.tV.value = q.ruch ? T.v.texture : czarna; k.tM.value = q.smugi ? T.w2.texture : czarna; k.uSm.value = q.smugi ? 1 : 0; k.uAces.value = q.aces ? 1 : 0; k.uRu.value = q.ruch ? Math.min(1.2, .55 / 60 / Math.max(dt, 1 / 240)) : 0; ped += ((u.ruch ? api.ped : 0) - ped) * Math.min(1, dt * 5); k.uPed.value = ped > .02 ? ped : 0;
     pusc(P.koniec, null); R.shadowMap.autoUpdate = sh; Object.assign(ostatnio, info);
   }

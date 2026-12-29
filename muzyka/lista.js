@@ -14,4 +14,5 @@ const MUZYKA_PLIKI = {
   basn:    BOUNCY,   // Baśniowe miasto
   forteca: BOUNCY,   // Forteca w Piaskownicy
   dywan:   BOUNCY,   // Miasteczko na dywanie
+  wanna:   BOUNCY,   // Bitwa w wannie
 };

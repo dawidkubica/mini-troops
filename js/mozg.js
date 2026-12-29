@@ -52,14 +52,17 @@ const Slady = {
     const b = s.bot, P = b.plamy, K = b.kara, W = this.wpadki[s.team];
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const u = i / NX * 5.99, v = j / NZ * 4.99, a = u | 0, c = v | 0, f = u - a, g = v - c, q = c * 7 + a; let k = lerp(lerp(P[q], P[q + 1], f), lerp(P[q + 7], P[q + 8], f), g); const x = cellX(i), z = cellZ(j); for (const w of W) { const d = (w.x - x) ** 2 + (w.z - z) ** 2; if (d < 64) k += (1 - d / 64) * 2; } K[j * NX + i] = k + (Tryb.ratuje && Ratunek.obca(s.team, x, z, 1.3) ? 80 : 0) + Akcje.koszt(x, z); }
   },
-  droga(s, x, z) { const b = s.bot; if (!b.plamy) this.gusta(s); return findPath(s.p.x, s.p.z, x, z, b.kara); },
+  droga(s, x, z) { const b = s.bot; if (!b.plamy) this.gusta(s);
+    // pływak pod mostem najpierw wypływa spod niego, bo kratka nad nim należy do mostu
+    if (cur.navY && s.p.y < Math.max(cur.navY(s.p.x, s.p.z), cur.navY(cellX(toI(s.p.x)), cellZ(toJ(s.p.z)))) - 1.4) { let q = -1, bd = 1e9; for (let k = 0; k < NX * NZ; k++) if (!grid[k] && krok[k]) { const u = cellX(k % NX), v = cellZ((k / NX) | 0), d = (u - s.p.x) ** 2 + (v - s.p.z) ** 2; if (d < bd && cur.navY(u, v) < -.5) { bd = d; q = k; } } if (q >= 0) { const u = cellX(q % NX), v = cellZ((q / NX) | 0); return [{ x: u, z: v }, ...findPath(u, v, x, z, b.kara)]; } }
+    return findPath(s.p.x, s.p.z, x, z, b.kara); },
   // cel w okolicy przeciwnika, ale z tej strony, z której dawno nikt nie szedł
   cel(e) { let best = null, bs = 1e9; for (let i = 0; i < 6; i++) { const a = rnd(6.28), r = rnd(5, 24), k = freeCell(clamp(e.p.x + Math.cos(a) * r, -56, 56), clamp(e.p.z + Math.sin(a) * r, -42, 42)); if (k < 0 || wet[k] > 1) continue; const x = cellX(k % NX), z = cellZ((k / NX) | 0), v = this.ruch[this.pole(x, z)] + rnd(3); if (v < bs) { bs = v; best = { x, z }; } } return best; },
   // dodatkowe miejsca powrotu: osłonięte, pod gołym niebem i osiągalne z bazy; liczone raz dla każdej mapy
   powroty() {
     if (cur.powroty) return cur.powroty; const L = []; if (cur.graph) return cur.powroty = L;
     const F = new Uint8Array(NX * NZ), Q = [freeCell(cur.base[0][0][0], cur.base[0][0][1])], o = V3(), d = V3(); F[Q[0]] = 1;
-    for (let q = 0; q < Q.length; q++) for (const e of [1, -1, NX, -NX]) { const k = Q[q] + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - Q[q] % NX) > 1 || F[k] || grid[k]) continue; F[k] = 1; Q.push(k); }
+    for (let q = 0; q < Q.length; q++) for (const e of [1, -1, NX, -NX]) { const k = Q[q] + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - Q[q] % NX) > 1 || F[k] || grid[k] || !wolnyKrok(Q[q], k)) continue; F[k] = 1; Q.push(k); }
     for (const k of Q) { const i = k % NX, j = (k / NX) | 0, x = cellX(i), z = cellZ(j); if ((i + j * 2) % 5 || Math.abs(x) > 56 || Math.abs(z) > 42 || depthAt(x, z) > 0 || (World.lava && World.lava(x, z) < 2) || floorBlocked(x, z, 1.4)) continue;
       o.set(x, groundY(x, z) + 1.5, z); if (rayWorld(o, d.set(0, 1, 0), 40).col) continue; let bl = 0; for (let a = 0; a < 8; a++) if (rayWorld(o, d.set(Math.cos(a * .785), 0, Math.sin(a * .785)), 14).col) bl++; if (bl >= 4) L.push([x, z]); }
     return cur.powroty = L;

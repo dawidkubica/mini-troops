@@ -63,7 +63,7 @@ const Ratunek = {
   // kratki, do których boty umieją dojść
   zasiegBotow() {
     const F = cur.osiag = new Uint8Array(NX * NZ); if (cur.graph) return; const b = Tryb.spots().base[0], Q = [freeCell(b[0], b[1])]; F[Q[0]] = 1;
-    for (let q = 0; q < Q.length; q++) for (const e of [1, -1, NX, -NX]) { const k = Q[q] + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - Q[q] % NX) > 1 || F[k] || grid[k] || wet[k] > 1) continue; F[k] = 1; Q.push(k); }
+    for (let q = 0; q < Q.length; q++) for (const e of [1, -1, NX, -NX]) { const k = Q[q] + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - Q[q] % NX) > 1 || F[k] || grid[k] || wet[k] > 1 || !wolnyKrok(Q[q], k)) continue; F[k] = 1; Q.push(k); }
   },
   // gdzie położyć kogoś, kto padł w wodzie, na szafie albo w powietrzu
   miejsce(p) {

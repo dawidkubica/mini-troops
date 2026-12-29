@@ -206,7 +206,7 @@ const NX = 60, NZ = 45, CELL = 2, grid = new Uint8Array(NX * NZ), wet = new Floa
 const cellX = i => -59 + i * CELL, cellZ = j => -44 + j * CELL;
 const toI = x => clamp(Math.round((x + 59) / CELL), 0, NX - 1), toJ = z => clamp(Math.round((z + 44) / CELL), 0, NZ - 1);
 function floorBlocked(x, z, r) {
-  const g = World.terrain ? groundY(x, z) : 0;
+  const g = cur && cur.navY ? poziomNav(x, z) : World.terrain ? groundY(x, z) : 0;
   if (World.terrain) for (const c of cols) if (c.bridge && Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hx + .6 && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hz - .9) return false;
   if (World.lava && World.lava(x, z) < 1) return true;
   for (const c of cols) {
@@ -226,7 +226,17 @@ function floorBlocked(x, z, r) {
   }
   return false;
 }
-function buildGrid() { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = cellX(i), z = cellZ(j); grid[j * NX + i] = floorBlocked(x, z, .75) ? 1 : 0; wet[j * NX + i] = cur && cur.brod && depthAt(x, z) > .5 && !cur.suche(x, z) ? cur.brod : 1; } }
+// Mapa piętrowa (cur.navY) mówi, na jakiej wysokości się chodzi: po dnie, podeście albo moście. Zwykły krok to najwyżej stopień.
+// Druga maska to kroki trudne: zeskok w dół albo wspinaczka z wody na brzeg. Bot wybiera je tylko wtedy, gdy obejście jest dużo dłuższe.
+const krok = new Uint8Array(NX * NZ), krokT = new Uint8Array(NX * NZ), KIER = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+const poziomNav = (x, z) => Math.max(-1, cur.navY(x, z));
+function przejscie(ax, az, bx, bz) {      // 1: zwykły krok, 2: trudny, 0: nie da się
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .3)); let h = poziomNav(ax, az), w = 1; for (let i = 1; i <= n; i++) { const y = poziomNav(lerp(ax, bx, i / n), lerp(az, bz, i / n)); if (y - h > .63) { if (h > -.5 || w > 1) return 0; w = 2; } else if (h - y > .8) w = 2; h = y; } return w;
+}
+const maKrok = (T, k, q) => { const a = q % NX - k % NX, b = ((q / NX) | 0) - ((k / NX) | 0); return !!(T[k] & 1 << KIER.findIndex(d => d[0] === a && d[1] === b)); };
+const wolnyKrok = (k, q) => !cur || !cur.navY || maKrok(krok, k, q);
+function buildGrid() { buildKratki(); if (cur && cur.navY) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let m = 0, t = 0; if (!grid[j * NX + i]) KIER.forEach(([a, b], n) => { if (i + a >= 0 && i + a < NX && j + b >= 0 && j + b < NZ && !grid[(j + b) * NX + i + a]) { const w = przejscie(cellX(i), cellZ(j), cellX(i + a), cellZ(j + b)); if (w === 1) m |= 1 << n; else if (w && n < 4) t |= 1 << n; } }); krok[j * NX + i] = m; krokT[j * NX + i] = t; } }
+function buildKratki() { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = cellX(i), z = cellZ(j); grid[j * NX + i] = floorBlocked(x, z, .75) ? 1 : 0; wet[j * NX + i] = cur && cur.brod && depthAt(x, z) > .5 && !cur.suche(x, z) ? cur.brod : 1; } }
 function freeCell(x, z) {
   const i0 = toI(x), j0 = toJ(z); let best = -1, bd = 1e9;
   for (let R = 0; R < 8 && best < 0; R++)
@@ -238,7 +248,7 @@ function freeCell(x, z) {
 }
 function lineFree(ax, az, bx, bz, kara) {      // kara od 50 w górę oznacza strefę przeciwnika: tam skrótów nie ma
   const dry = wet[toJ(az) * NX + toI(ax)] === 1 && wet[toJ(bz) * NX + toI(bx)] === 1;
-  const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / .8);
+  if (cur.navY && przejscie(ax, az, bx, bz) !== 1) return false; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / .8);
   for (let k = 1; k < n; k++) { const q = toJ(lerp(az, bz, k / n)) * NX + toI(lerp(ax, bx, k / n)); if (grid[q] || (dry && wet[q] > 1) || (kara && kara[q] >= 50)) return false; }
   return true;
 }
@@ -265,8 +275,8 @@ function findPath(ax, az, bx, bz, kara) {
       if (!di && !dj) continue;
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue;
       const q = b * NX + a; if (grid[q]) continue;
-      if (di && dj && (grid[j * NX + a] || grid[b * NX + i])) continue;
-      const g = gS[k] + (di && dj ? 1.414 : 1) * wet[q] * (kara ? kara[q] : 1);
+      if (di && dj && (grid[j * NX + a] || grid[b * NX + i])) continue; const trud = cur.navY && !wolnyKrok(k, q); if (trud && !maKrok(krokT, k, q)) continue;
+      const g = gS[k] + (di && dj ? 1.414 : 1) * wet[q] * (kara ? kara[q] : 1) + (trud ? 5 : 0);
       if (g < gS[q] - 1e-4) { gS[q] = g; from[q] = k; push([g + Math.hypot(a - ei, b - ej), q]); }
     }
   }
