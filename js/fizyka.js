@@ -236,7 +236,7 @@ function przejscie(ax, az, bx, bz) {      // 1: zwykły krok, 2: trudny, 0: nie 
 const maKrok = (T, k, q) => { const a = q % NX - k % NX, b = ((q / NX) | 0) - ((k / NX) | 0); return !!(T[k] & 1 << KIER.findIndex(d => d[0] === a && d[1] === b)); };
 const wolnyKrok = (k, q) => !cur || !cur.navY || maKrok(krok, k, q);
 function buildGrid() { buildKratki(); if (cur && cur.navY) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let m = 0, t = 0; if (!grid[j * NX + i]) KIER.forEach(([a, b], n) => { if (i + a >= 0 && i + a < NX && j + b >= 0 && j + b < NZ && !grid[(j + b) * NX + i + a]) { const w = przejscie(cellX(i), cellZ(j), cellX(i + a), cellZ(j + b)); if (w === 1) m |= 1 << n; else if (w && n < 4) t |= 1 << n; } }); krok[j * NX + i] = m; krokT[j * NX + i] = t; } }
-function buildKratki() { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = cellX(i), z = cellZ(j); grid[j * NX + i] = floorBlocked(x, z, .75) ? 1 : 0; wet[j * NX + i] = cur && cur.brod && depthAt(x, z) > .5 && !cur.suche(x, z) ? cur.brod : 1; } }
+function buildKratki() { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = cellX(i), z = cellZ(j); grid[j * NX + i] = floorBlocked(x, z, .75) || (cur && cur.poza && cur.poza(x, z)) ? 1 : 0; wet[j * NX + i] = cur && cur.brod && depthAt(x, z) > .5 && !cur.suche(x, z) ? cur.brod : 1; } }
 function freeCell(x, z) {
   const i0 = toI(x), j0 = toJ(z); let best = -1, bd = 1e9;
   for (let R = 0; R < 8 && best < 0; R++)

@@ -4,7 +4,7 @@ const Niebo = {
   // najwyższe i najniższe położenie słońca w stopniach
   gora: 55, dol: 27,
   // metnosc - ile pyłu w powietrzu, moc - ile fizycznego nieba w obrazie mapy (reszta to jej własne barwy)
-  MAPY: { wulkan: { metnosc: 4, moc: .36 }, osiedle: { metnosc: 1.6, moc: .4 }, malpi: { metnosc: 1.5, moc: .4 }, jezioro: { metnosc: 1.8, moc: .4 }, basn: { metnosc: 3.2, moc: .2 } },
+  MAPY: { wulkan: { metnosc: 4, moc: .36 }, osiedle: { metnosc: 1.6, moc: .4 }, malpi: { metnosc: 1.5, moc: .4 }, jezioro: { metnosc: 1.8, moc: .4 }, basn: { metnosc: 3.2, moc: .2 }, ogrod: { metnosc: 1.8, moc: .35 } },
   ziemia: new THREE.Color('#fff0cf'), barwa: new THREE.Color('#fff0cf'), postep: 0, kat: -1, env: {}, S0: null,
   U: { uSlonce: { value: new THREE.Vector3(0, 1, 0) }, uMet: { value: 2 }, uMoc: { value: .5 }, uNoc: { value: 0 }, uSila: { value: 1 } },
 

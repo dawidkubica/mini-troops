@@ -64,6 +64,7 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/forteca.js`: mapa „Forteca w Piaskownicy” (na górze pliku wymiary, starty, piekarniki, miejsca zrzutów i kałuże)
 - `js/dywan.js`: mapa „Miasteczko na dywanie” (na górze pliku wymiary, starty, piekarniki, miejsca zrzutów i kałuże)
 - `js/wanna.js`: mapa „Bitwa w wannie” (na górze pliku wymiary, starty, piekarniki, miejsca zrzutów i kałuże)
+- `js/ogrod.js`: mapa „Bitwa w ogródku” (na górze pliku granica, kałuża, starty, piekarniki, miejsca zrzutów i kałuże)
 - `js/malpigaj.js`: mapa „Małpi gaj” (na górze pliku miejsca powrotu; platformy i połączenia w ostatniej części)
 - `js/zolnierz.js`: model żołnierzyka, broń, lasery i efekty
 - `js/fizyka.js`: kolizje, promienie, ścieżki botów

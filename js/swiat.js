@@ -503,6 +503,7 @@ function buildWorld() {
   buildMap(FORTECA, buildToyboxDust);
   buildMap(DYWAN, buildDywan);
   buildMap(WANNA, buildBathtub);
+  buildMap(OGROD, buildOgrod);
 }
 
 // ---------- krok świata ----------

@@ -33,7 +33,7 @@ const Graf = (() => {
     for (let i = 0; i < N * N; i++) { D[i * 4] = st(a[i], 1.9); D[i * 4 + 1] = st(z[i], 1.7); D[i * 4 + 2] = t[i] * 255; D[i * 4 + 3] = st(b[i], 1.9); }
     const T = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearMipmapLinearFilter; T.generateMipmaps = true; T.anisotropy = 8; T.needsUpdate = true; return T;
   }
-  const U = { uSzum: { value: szum() }, uCzas: { value: 0 }, uNiebo: { value: new THREE.Color('#cfeaff') }, uObrys: { value: 1 }, uDwor: { value: 1 }, uDrewno: { value: 1 }, uOko: { value: new THREE.Vector3() }, uZasieg: { value: 40 },
+  const U = { uSzum: { value: szum() }, uCzas: { value: 0 }, uNiebo: { value: new THREE.Color('#cfeaff') }, uObrys: { value: 1 }, uDwor: { value: 1 }, uDrewno: { value: 1 }, uMetna: { value: 0 }, uOko: { value: new THREE.Vector3() }, uZasieg: { value: 40 },
     uPlamy: { value: Array.from({ length: 16 }, () => new THREE.Vector3(0, 0, 0)) }, uIlePlam: { value: 0 },
     tPbrM: { value: null }, tPbrP: { value: null }, tOdb: { value: null }, uOdb: { value: 0 }, uOM: { value: new THREE.Matrix4() }, uSnieg: { value: 0 }, uLod: { value: 0 }, tWys: { value: null } };      // kałuże i lawa z losowych akcji: trawa się pod nimi kładzie
 
@@ -52,7 +52,7 @@ const Graf = (() => {
       float w = sin(uCzas * 1.7 + o.x * .35 + o.z * .22) * .5 + sin(uCzas * 3.1 + o.x * 1.3 - o.z * .9) * .22;
       transformed.x += w * position.y * position.y * .55; transformed.z += w * position.y * position.y * .3; }`;
   const FRAG_GLOWA = `
-    varying vec3 vLP; varying vec3 vLN; varying vec3 vWP; uniform sampler2D uSzum; uniform float uCzas; uniform vec3 uNiebo; uniform float uObrys; uniform float uDwor; uniform float uDrewno; float gH = 0.; float gFuzz = 0.; float gR = 1.; float gA = 1.; uniform sampler2D tPbrM, tPbrP, tOdb; uniform float uOdb; uniform mat4 uOM;
+    varying vec3 vLP; varying vec3 vLN; varying vec3 vWP; uniform sampler2D uSzum; uniform float uCzas; uniform vec3 uNiebo; uniform float uObrys; uniform float uDwor; uniform float uDrewno; uniform float uMetna; float gH = 0.; float gFuzz = 0.; float gR = 1.; float gA = 1.; uniform sampler2D tPbrM, tPbrP, tOdb; uniform float uOdb; uniform mat4 uOM;
     vec4 tri(vec3 p, vec3 w) { return texture2D(uSzum, p.zy) * w.x + texture2D(uSzum, p.xz) * w.y + texture2D(uSzum, p.xy) * w.z; }`;
   const FRAG_KOLOR = {
     0: `{ vec3 n = normalize(vLN), w = pow(abs(n), vec3(4.)); w /= w.x + w.y + w.z; vec3 c = diffuseColor.rgb;
@@ -79,8 +79,8 @@ const Graf = (() => {
   const FRAG_WODA = `
     { vec2 p = vWP.xz; vec4 a = texture2D(uSzum, p * .045 + uCzas * vec2(.011, .017)), b = texture2D(uSzum, p * .13 - uCzas * vec2(.021, .013));
       vec2 f = (a.ra - .5) * .34 + (b.ra - .5) * .3; vec3 nw = normalize(vec3(f.x, 1., f.y)); normal = normalize((viewMatrix * vec4(nw, 0.)).xyz);
-      float fr = pow(1. - max(0., dot(normal, normalize(vViewPosition))), 4.); diffuseColor.rgb = mix(diffuseColor.rgb * (.82 + a.r * .36), uNiebo, fr * .6); diffuseColor.a = mix(diffuseColor.a, 1., fr * .75);
-      if (uOdb > 0.) { vec4 o = uOM * vec4(vWP, 1.); vec2 u = o.xy / o.w + f * .05; float dal = length(cameraPosition - vWP); gOdb = vec4(textureLod(tOdb, clamp(u, .002, .998), 0.).rgb, uOdb * (.16 + fr * .84) * smoothstep(95., 45., dal)); } }`;
+      float fr = pow(1. - max(0., dot(normal, normalize(vViewPosition))), 4.) * (1. - uMetna); diffuseColor.rgb = mix(diffuseColor.rgb * (.82 + a.r * .36), uNiebo, fr * .6); diffuseColor.a = mix(diffuseColor.a, 1., fr * .75);
+      if (uOdb > 0.) { vec4 o = uOM * vec4(vWP, 1.); vec2 u = o.xy / o.w + f * .05; float dal = length(cameraPosition - vWP); gOdb = vec4(textureLod(tOdb, clamp(u, .002, .998), 0.).rgb, uOdb * (.16 * (1. - uMetna * .5) + fr * .84) * smoothstep(95., 45., dal)); } }`;
   // faktura PBR z trzech stron: R wysokość, G szorstkość, B zacienienie
   const FRAG_PBR = (t, sk, mo) => `{ vec3 n = normalize(vLN), w = pow(abs(n), vec3(4.)); w /= w.x + w.y + w.z; vec3 p = vLP * ${sk}; vec4 m = texture2D(${t}, p.zy) * w.x + texture2D(${t}, p.xz) * w.y + texture2D(${t}, p.xy) * w.z; gH += (m.r - .5) * ${mo}; gR = m.g * 1.4; gA = m.b; }`;
   // śnieg leży tylko na tym, co widać z góry: tWys to mapa wysokości zrobiona z lotu ptaka, więc w domkach i pod mostem go nie ma,
@@ -310,7 +310,7 @@ const Graf = (() => {
   const _pp = new THREE.Vector3(); let ped = 0;
 
   function rysuj(sc, cam, dt = 1 / 60) {
-    U.uCzas.value = performance.now() / 1000 % 3600; U.uOko.value.copy(cam.position); U.uNiebo.value.copy(DZIEN).lerp(NOC, night); U.uDwor.value = cur.wnetrze ? 0 : 1; U.uDrewno.value = cur.id === 'sklep' ? 0 : 1; U.uObrys.value = lerp(cur.wnetrze ? .7 : 1, .35, night);
+    U.uCzas.value = performance.now() / 1000 % 3600; U.uOko.value.copy(cam.position); U.uNiebo.value.copy(DZIEN).lerp(NOC, night); U.uDwor.value = cur.wnetrze ? 0 : 1; U.uDrewno.value = cur.id === 'sklep' || cur.id === 'ogrod' ? 0 : 1; U.uMetna.value = cur.metna || 0; U.uObrys.value = lerp(cur.wnetrze ? .7 : 1, .35, night);
     if (cur.trawa) for (const t of cur.trawa) { const n = Math.floor(t.n * (t.kwiaty ? Math.min(1, q.trawa * 1.6) : q.trawa)); t.o.visible = n > 0 && (t.kwiaty || Math.hypot(t.c.x - cam.position.x, t.c.z - cam.position.z) < q.zasieg + KW * .75); t.o.count = n; }
     U.uZasieg.value = q.zasieg || 1; R.getDrawingBufferSize(_s);
     api.piksel = _s.y / Math.tan(cam.fov * Math.PI / 360) / 2;
