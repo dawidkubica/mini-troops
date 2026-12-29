@@ -145,7 +145,7 @@ const Akcje = {
   koszt(x, z) { for (const p of this.plamy) if (p.typ === 'sok' && Math.hypot(p.x - x, p.z - z) < p.r + .6) return 2.5; return 0; },
 
   // ---------- a) ulewa i kałuże ----------
-  w_ulewa() { this.plamy = this.miejsca(AKCJE.ulewa.kaluze, 3.4, 8).map(p => { p.r *= rnd(.75, 1.25); return { ...this.plama(p, '#7fb4d6', { krycie: .5, woda: true }), typ: 'woda' }; }); },
+  w_ulewa() { this.plamy = (cur.kaluze ? cur.kaluze.map(p => ({ ...p })) : this.miejsca(AKCJE.ulewa.kaluze, 3.4, 8)).map(p => { p.r *= rnd(.75, 1.25); return { ...this.plama(p, '#7fb4d6', { krycie: .5, woda: true }), typ: 'woda' }; }); },
   s_ulewa(dt) {
     this.rosnij(dt, 6); this.szumT = (this.szumT || 0) - dt; if (this.szumT <= 0) { this.szumT = .5; Snd.ulewa(); }
     if (Math.random() < dt * 9 && this.plamy.length) { const p = pick(this.plamy), a = rnd(6.28), r = Math.sqrt(Math.random()) * p.r * .7 * p.m.scale.x; krag(p.x + Math.cos(a) * r, p.y + .06, p.z + Math.sin(a) * r, '#e8f6ff'); }
@@ -182,8 +182,8 @@ const Akcje = {
   // ---------- d) zrzut super broni ----------
   w_zrzut() {
     const B = Tryb.spots().base, poziom = (x, z) => Math.abs(Math.hypot(x - B[0][0], z - B[0][1]) - Math.hypot(x - B[1][0], z - B[1][1])), D = V3(0, 1, 0);
-    let L = cur.graph ? cur.graph.nodes.filter(n => (n.r || Math.min(n.hx, n.hz)) > 2 && rayWorld(V3(n.x + .8, n.y + 2.5, n.z + .8), D, 40).t > 12).map(n => ({ x: n.lx ?? n.x, y: n.y, z: n.lz ?? n.z })) : this.miejsca(24, 1.8, 4, (x, z, y) => cur.wnetrze || !rayWorld(V3(x, y + 1, z), D, 60).col); if (!L.length) L = this.miejsca(5, 1.2, 3); if (!L.length) return this.koniec();
-    L.sort((a, b) => poziom(a.x, a.z) - poziom(b.x, b.z)); const p = pick(L.slice(0, Math.max(1, Math.ceil(L.length / 4)))), y0 = p.y + Math.min(AKCJE.zrzut.wys, Math.max(4, rayWorld(V3(p.x, p.y + 2.5, p.z), D, 60).t - 1.5));
+    let L = cur.zrzuty ? cur.zrzuty.slice() : cur.graph ? cur.graph.nodes.filter(n => (n.r || Math.min(n.hx, n.hz)) > 2 && rayWorld(V3(n.x + .8, n.y + 2.5, n.z + .8), D, 40).t > 12).map(n => ({ x: n.lx ?? n.x, y: n.y, z: n.lz ?? n.z })) : this.miejsca(24, 1.8, 4, (x, z, y) => cur.wnetrze || !rayWorld(V3(x, y + 1, z), D, 60).col); if (!L.length) L = this.miejsca(5, 1.2, 3); if (!L.length) return this.koniec();
+    L.sort((a, b) => poziom(a.x, a.z) - poziom(b.x, b.z)); const p = pick(cur.zrzuty ? L : L.slice(0, Math.max(1, Math.ceil(L.length / 4)))), y0 = p.y + Math.min(AKCJE.zrzut.wys, Math.max(4, rayWorld(V3(p.x, p.y + 2.5, p.z), D, 60).t - 1.5));
     const g = new THREE.Group(), q = new Merge(), kop = new Merge(); q.add(rbox(1.5, 1.1, 1.5, .12), '#ffd23f', xf(0, .55, 0)); for (const s of [0, Math.PI / 2]) q.add(rbox(1.56, .26, 1.56, .06), '#ff5a5f', xf(0, .55, 0, 0, s, 0)); q.add(rbox(.3, 1.16, 1.56, .05), '#ff5a5f', xf(0, .55, 0)); q.add(G.sph, '#fff6b0', xf(0, 1.25, 0, 0, 0, 0, .28));
     for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; kop.add(new THREE.SphereGeometry(2.2, 5, 7, a, Math.PI / 5, 0, 1.25), i % 2 ? '#ffffff' : '#ff5a5f', xf(0, 2.6, 0, 0, 0, 0, 1, .8, 1)); kop.add(limb([Math.cos(a) * 2, 3.2, Math.sin(a) * 2], [Math.cos(a) * .6, 1.1, Math.sin(a) * .6], .016), '#fff6d8'); }
     const m = q.mesh(M.plastic), k = kop.mesh(makeSoldier.czasza), slup = new THREE.Mesh(new THREE.CylinderGeometry(.5, .8, 40, 18, 1, true), this.slupM = this.slupM || new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide })); slup.position.y = 20; g.add(m, k, slup); g.position.set(p.x, y0, p.z); root.add(g);
@@ -197,7 +197,7 @@ const Akcje = {
   },
   // dwóch najbliższych botów z każdej drużyny biegnie po paczkę
   misja(s) {
-    const q = this.paczka; if (!q || this.faza !== 'trwa' || s.rkm) return null; if (!q.lezy) return null; const D = o => Math.hypot(o.p.x - q.x, o.p.z - q.z); let n = 0; for (const o of this.h.soldiers) if (o !== s && o.alive && o.team === s.team && !this.h.gracz(o) && D(o) < D(s)) n++; return n < 2 ? { x: q.x, y: q.y, z: q.z, r: .5 } : null;
+    const q = this.paczka; if (!q || this.faza !== 'trwa' || s.rkm || (!cur.graph && q.y - groundY(q.x, q.z) > 2)) return null; if (!q.lezy) return null; const D = o => Math.hypot(o.p.x - q.x, o.p.z - q.z); let n = 0; for (const o of this.h.soldiers) if (o !== s && o.alive && o.team === s.team && !this.h.gracz(o) && D(o) < D(s)) n++; return n < 2 ? { x: q.x, y: q.y, z: q.z, r: .5 } : null;
   },
   // ---------- e) awaria zasilania ----------
   w_awaria() { this.widok = AKCJE.awaria.widok; Snd.pradOff(); if (this.h.soldiers) for (const s of this.h.soldiers) s.bot.target = null; },

@@ -500,6 +500,7 @@ function buildWorld() {
   buildMap(MALPI, buildMonkey);
   buildMap(JEZIORO, buildLake);
   buildMap(BASN, buildFairy);
+  buildMap(FORTECA, buildToyboxDust);
 }
 
 // ---------- krok świata ----------

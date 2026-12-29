@@ -12,4 +12,5 @@ const MUZYKA_PLIKI = {
   malpi:   BOUNCY,   // Małpi gaj
   jezioro: BOUNCY,   // Leśne jezioro
   basn:    BOUNCY,   // Baśniowe miasto
+  forteca: BOUNCY,   // Forteca w Piaskownicy
 };
