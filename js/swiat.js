@@ -465,8 +465,8 @@ function buildEnv(renderer) {      // małe kolorowe studio, żeby plastik ładn
 const _c2 = new THREE.Color();
 function applyNight(k) {
   const jasno = 1 - Akcje.ciemno;
-  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L * Graf.niebo, .2, k); sun.intensity = lerp(1.85 * L * Graf.slonce, .12 * Graf.slonce, k); hemi.intensity *= lerp(.06, 1, jasno); if (World.smuga) World.smuga.opacity = .32 * lerp(.1, 1, jasno); sun.intensity *= jasno * (1 - Akcje.chmury * .6); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.copy(Niebo.barwa).lerp(_c.set('#8fa4ff'), k);
-  for (const m of mats) m.envMapIntensity = m.userData.env * lerp(Graf.otoczenie, .16, k) * jasno;
+  const L = cur.light || 1; hemi.intensity = lerp(2.15 * L * Graf.niebo, .62, k); sun.intensity = lerp(1.85 * L * Graf.slonce, .42 * Graf.slonce, k); hemi.intensity *= lerp(.06, 1, jasno); if (World.smuga) World.smuga.opacity = .32 * lerp(.1, 1, jasno); sun.intensity *= jasno * (1 - Akcje.chmury * .6); hemi.color.set('#e8f6ff').lerp(_c.set('#6f7dff'), k); sun.color.copy(Niebo.barwa).lerp(_c.set('#8fa4ff'), k);
+  for (const m of mats) m.envMapIntensity = m.userData.env * lerp(Graf.otoczenie, .3, k) * jasno;
   if (World.stars) World.stars.opacity = lerp(World.starMin ?? .25, 1, k); World.sky.material.color.setScalar(lerp(1, .2, k) * jasno); if (Akcje.chmury) World.sky.material.color.multiply(_c.setRGB(1, 1, 1).lerp(_c2.set('#8c9bb0'), Akcje.chmury)); if (scene.background) scene.background.set('#8edcf2').multiplyScalar(jasno);
 }
 const World = {};
@@ -547,6 +547,6 @@ function resetWorld() {
   for (const p of panes) { p.on = true; p.hp = p.hp0 || 2; p.mesh.visible = true; }
   for (const b of blocks) { const [x, y, z, yaw] = b.home; Object.assign(b, { x, y, z, vx: 0, vy: 0, vz: 0, rest: true }); b.mesh.position.set(x, y, z); b.mesh.rotation.set(0, yaw, 0); Object.assign(b.col, { x, y, z, ghost: false }); setYaw(b.col, yaw); }
   for (const b of balls) { const [x, y, z] = b.home; Object.assign(b, { x, y, z, vx: 0, vy: 0, vz: 0, still: 0 }); if (b.pool) { b.off = true; b.col.on = false; b.mesh.visible = false; } }
-  for (const p of powerups) { p.off = 0; p.m.visible = true; }
+  for (const p of powerups) { const d = p.type === 'dron'; p.off = d ? 1e9 : 0; p.m.visible = !d; }
   nightOn = false; lampOn = true; Swiatla.reset(); if (train) train.on = true; if (cur.onReset) cur.onReset(); buildGrid();
 }

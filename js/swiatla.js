@@ -37,7 +37,8 @@ const Swiatla = (() => {
     burst(p, ['#fff3b0', '#ffd23f', '#ffffff'], 14, 6, .14, .5, .3); burst(p, ['#e9fbff', '#bfeaff', '#ffffff', '#ffeeb0'], 34, 4, .16 + s * .1, 1.6, .6); if (moj) World.say('Brzdęk! Lampa rozbita');
   }
   function reset() { if (cur.lampy) for (const q of cur.lampy) { if (q.zbitaT) { q.zbitaT = false; q.col.on = true; if (q.zbita) q.zbita(false); } wyglad(q); } for (const m of miejsca) { m.lampa = null; m.k = 0; m.l.intensity = 0; } skok = true; }
-  const moc = q => q.zbitaT ? -q.ciemno * hemi.intensity : !q.wlacz || q.wlacz() ? lerp(q.dzien, q.noc, night) * (q.moc ? q.moc() : 1) : 0;
+  const NOCNE = .42;      // nocą lampy tylko lekko rozjaśniają półmrok
+  const moc = q => q.zbitaT ? -q.ciemno * hemi.intensity : !q.wlacz || q.wlacz() ? lerp(q.dzien, q.noc * NOCNE, night) * (q.moc ? q.moc() : 1) : 0;
   function krok(dt) {
     // awaria zasilania: lampy gasną, a jedno ze świateł staje się lampką na hełmie gracza
     const c = Akcje.ciemno; if (c > .02) { for (const q of cur.lampy || []) wyglad(q); const s = Akcje.h.me(), l = miejsca[0].l; for (const m of miejsca) { m.lampa = null; m.k = 0; m.l.intensity = 0; } l.position.set(s.p.x, s.p.y + 2.5, s.p.z); l.color.set('#fff1c9'); l.decay = .6; l.distance = AKCJE.awaria.widok + 2; l.intensity = 5.5 * c; skok = true; return; }

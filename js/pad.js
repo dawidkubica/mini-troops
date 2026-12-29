@@ -6,7 +6,7 @@ const Pad = (() => {
   // akcje: nazwa w ustawieniach i przycisk na start
   const AKCJE = {
     strzal: ['Strzał', 7], celuj: ['Celowanie', 6], skok: ['Skok, wspinanie, spadochron', 0], wslizg: ['Wślizg i nurkowanie', 1], laduj: ['Ładowanie', 2], wolny: ['Uwolnij siebie lub kolegę', 3],
-    dym: ['Zasłona dymna', 4], bronP: ['Następna broń', 5], bronM: ['Poprzednia broń', 14], bieg: ['Bieg', 10], wyniki: ['Tabela wyników', 8], pauza: ['Pauza', 9],
+    dym: ['Zasłona dymna', 4], dron: ['Wezwanie drona', 13], bronP: ['Następna broń', 5], bronM: ['Poprzednia broń', 14], bieg: ['Bieg', 10], wyniki: ['Tabela wyników', 8], pauza: ['Pauza', 9],
   };
   const XBOX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Lewa gałka', 'Prawa gałka', 'Krzyżak ↑', 'Krzyżak ↓', 'Krzyżak ←', 'Krzyżak →', 'Xbox', 'Share'];
   const NAZWY = {
@@ -18,7 +18,8 @@ const Pad = (() => {
   const MARTWA = .16, PROG = .4, fabryczne = () => Object.fromEntries(Object.entries(AKCJE).map(([k, a]) => [k, a[1]]));
   const U = { mapa: fabryczne(), czulosc: 5, odwroc: false, zamien: false, autobieg: true, pomoc: true, wibracje: true };
   try {
-    const o = JSON.parse(localStorage.getItem(KLUCZ) || '{}'), m = o.mapa || {}, v = Object.keys(AKCJE).map(k => m[k]);
+    const o = JSON.parse(localStorage.getItem(KLUCZ) || '{}'), m = o.mapa || {}; if (o.mapa) for (const k in AKCJE) if (m[k] === undefined) { let n = AKCJE[k][1]; for (const z of [n, 12, 13, 15, 11, 14, 16, 17]) if (!Object.values(m).includes(z)) { n = z; break; } m[k] = n; }      // nowa czynność w starych ustawieniach dostaje wolny przycisk
+    const v = Object.keys(AKCJE).map(k => m[k]);
     if (v.every(n => Number.isInteger(n) && n >= 0 && n < 32) && new Set(v).size === v.length) for (const k in AKCJE) U.mapa[k] = m[k];
     if (o.czulosc >= 1 && o.czulosc <= 10) U.czulosc = +o.czulosc; for (const k of ['odwroc', 'zamien', 'autobieg', 'pomoc', 'wibracje']) if (typeof o[k] === 'boolean') U[k] = o[k];
   } catch (e) {}
@@ -88,7 +89,7 @@ const Pad = (() => {
     if (wzrok[2]) { const k = wzrok[2] * U.czulosc / 5 * (U.pomoc && gra.naCelu() ? .5 : 1) * dt; gra.obroc(wzrok[0] * k * 3.4, wzrok[1] * k * 2.1 * (U.odwroc ? -1 : 1)); }
     for (const k of ['strzal', 'celuj']) { const v = jest(k); if (v !== !!api[k]) { api[k] = v; gra[k](v); } }
     for (const k of ['skok', 'wslizg', 'wolny', 'wyniki']) api[k] = jest(k);
-    if (nowy('laduj')) gra.laduj(); if (nowy('dym')) gra.dym(); if (nowy('bronP')) gra.bron(1); if (nowy('bronM')) gra.bron(4); if (nowy('pauza')) gra.pauza();
+    if (nowy('laduj')) gra.laduj(); if (nowy('dym')) gra.dym(); if (nowy('dron')) gra.dron(); if (nowy('bronP')) gra.bron(1); if (nowy('bronM')) gra.bron(4); if (nowy('pauza')) gra.pauza();
   }
 
   // ---------- chodzenie po menu ----------

@@ -58,6 +58,7 @@ const Snd = {
   radio() { this.noise(1800, .6, .5, .5, null); this.noise(3200, 1.5, .35, .3, null, .4); [880, 1175, 880].forEach((f, i) => this.tone(f, f, .11, 'square', .13, null, .8 + i * .15)); this.noise(1600, .7, .4, .4, null, 1.3); },
   syrena() { for (let i = 0; i < 3; i++) { this.tone(420, 860, .5, 'sawtooth', .13, null, i * 1); this.tone(860, 420, .5, 'sawtooth', .13, null, i * 1 + .5); this.tone(424, 868, .5, 'triangle', .16, null, i * 1); } },
   ulewa() { this.noise(2600, .4, .9, .2, null); this.noise(700, .5, .9, .14, null, .1); },
+  wiatr() { this.noise(520, .8, .9, .13, null); this.noise(1500, 1.4, .8, .04, null, .15); },
   chlup(p) { this.noise(900, .9, .14, .35, p); this.tone(260, 140, .1, 'sine', .2, p); },
   wentylator(p) { this.noise(260, .8, .5, .5, p); this.noise(900, .6, .45, .16, p, .1); },
   swist(p) { this.tone(1900, 600, .75, 'sine', .22, p); },

@@ -22,7 +22,7 @@ const Dron = {
     return [p.x, p.z];
   },
   // punkt zaczepu na plecach leżącego albo niesionego żołnierzyka
-  grip(s, out) { const c = Math.cos(s.lie), n = Math.sin(s.lie), y = 1.2 * c - .4 * n, z = 1.2 * n + .4 * c, r = s.m.ry; return out.set(s.p.x + z * Math.sin(r), s.p.y + y + .98, s.p.z + z * Math.cos(r)); },
+  grip(s, out) { const l = s.coc ? 0 : s.lie, c = Math.cos(l), n = Math.sin(l), y = 1.2 * c - .4 * n, z = s.coc ? 0 : 1.2 * n + .4 * c, r = s.m.ry; return out.set(s.p.x + z * Math.sin(r), s.p.y + y + .98, s.p.z + z * Math.cos(r)); },
   start(s) {
     s.ko = { t: 0, faza: 'lezy', from: null, path: null, T: 0 }; s.lie = 0; s.carried = 0; s.back = DRON.przylot + DRON.chwyt + 2.5; s.dron.on = false; s.dron.g.visible = false;
   },

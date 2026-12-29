@@ -36,6 +36,11 @@ const Sprzet = {
     const e = (k, d, c, o) => m.add(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2, curveSegments: 10 }), c, xf(0, 0, o, 0, 0, 0, k, k, 1)); e(1, .16, '#ffffff', -.08); e(.8, .26, '#35a7e8', -.13); for (const q of [-1, 1]) m.add(G.sph, '#ffd23f', xf(0, .06, q * .2, 0, 0, 0, .22, .22, .08));
     const o = m.mesh(mat({ vertexColors: true, roughness: .2, emissive: '#1c6cb0', emissiveIntensity: .45 }, .9)); o.position.set(x, y + 1, z); root.add(o); return { type: 'tarcza', x, y, z, m: o, off: 0 };
   },
+  // rzadka znajdźka w trybie „Do ostatniego”: mały dron, który daje jedno wezwanie
+  dronModel() {
+    const q = new Merge(); q.add(rbox(.8, .34, .66, .14), '#fffaf0', xf(0, 0, 0)); q.add(rbox(.84, .12, .7, .06), '#8f6bff', xf(0, -.02, 0)); q.add(G.sph, '#ffd23f', xf(0, .18, 0, 0, 0, 0, .24, .16, .24)); for (const x of [-1, 1]) for (const z of [-1, 1]) { q.add(limb([x * .26, .02, z * .22], [x * .66, .14, z * .56], .06), '#5a3fc0'); q.add(G.cyl, '#ffffff', xf(x * .66, .22, z * .56, 0, 0, 0, .34, .035, .34)); } for (const s of [-1, 1]) q.add(G.sphL, '#20242f', xf(s * .16, .04, -.34, 0, 0, 0, .08, .1, .05));
+    const o = q.mesh(mat({ vertexColors: true, roughness: .2, emissive: '#5a3fc0', emissiveIntensity: .35 }, .9)); o.scale.setScalar(1.15); o.visible = false; root.add(o); return { type: 'dron', x: 0, y: 0, z: 0, m: o, off: 1e9 };
+  },
   place() {      // raz na mapę: dostępne miejsca z dala od siebie i od innych znajdziek
     if (cur.tarcze) return; cur.tarcze = true; let P = [];
     if (cur.graph) P = [[-9, -34, 13], [9, 34, 13], [5.4, -3.6, 18]];
@@ -43,7 +48,7 @@ const Sprzet = {
       const S = Tryb.spots(), K = []; for (let k = 0; k < NX * NZ; k++) { const x = cellX(k % NX), z = cellZ((k / NX) | 0); if (grid[k] || Math.abs(x) > 38 || Math.abs(z) > 30 || depthAt(x, z) > 0 || floorBlocked(x, z, 1.2)) continue; if (powerups.some(p => Math.hypot(p.x - x, p.z - z) < 7) || S.base.some(b => Math.hypot(b[0] - x, b[1] - z) < 12) || S.oven.some(b => Math.hypot(b[0] - x, b[1] - z) < 7)) continue; const p = findPath(S.base[0][0], S.base[0][1], x, z), e = p[p.length - 1]; if (e && Math.hypot(e.x - x, e.z - z) < .5) K.push([x, z, groundY(x, z)]); }
       K.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1])); if (K.length) P.push(K[0]); while (P.length < 4 && K.length) P.push(K.reduce((a, b) => { const f = q => Math.min(...P.map(p => Math.hypot(p[0] - q[0], p[1] - q[1]))); return f(b) > f(a) ? b : a; }));
     }
-    for (const [x, z, y] of P) powerups.push(this.shieldModel(x, y, z));
+    for (const [x, z, y] of P) powerups.push(this.shieldModel(x, y, z)); powerups.push(this.dronModel());
   },
   // ile tarczy zabiera trafienie: mocna sieć z bliska dużo, słaba z daleka mało
   wear(d, dist) { const t = SPRZET.tarcza; return d * lerp(t.blisko, t.daleko, clamp(dist / t.zasieg, 0, 1)); },

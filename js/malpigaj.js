@@ -109,8 +109,8 @@ function buildMonkey(map) {
   { const x = -4.6, z = -4.4; solid(x, 18, z, 1.6, 2.2, 1.6, '#8f6bff', { m: 'plastic', lightSwitch: true, yaw: .8 }); P().add(G.sph, '#ffd23f', xf(x, 20.7, z, 0, 0, 0, .55)); switchKnob = new THREE.Mesh(rbox(.3, .9, .3, .08), mat({ color: '#ffd23f', roughness: .3 })); switchKnob.position.set(x + .75, 19.2, z + .75); root.add(switchKnob); }
   const wl = { climb: false, noRay: true, nav: false }; colBox(-62, 40, 0, 2, 120, 110, 0, wl); colBox(62, 40, 0, 2, 120, 110, 0, wl); colBox(0, 40, -47, 126, 120, 2, 0, wl); colBox(0, 40, 47, 126, 120, 2, 0, wl);
   // lampy: jedna pod dachem wieży, po jednej na słupku przy bazach
-  Swiatla.wisi(0, 26.1, 0, 27.4, .5, '#ff5a5f', { noc: 170, zas: 70, blisko: 200, r: 1 });
-  for (const s of [-1, 1]) { const x = -54.4 * s; P().add(limb([x, 14, 0], [x, 19.6, 0], .2, .14), '#3f6fb8'); P().add(new THREE.ConeGeometry(1, .6, 16), '#3f6fb8', xf(x, 20.75, 0)); Swiatla.dodaj({ x, y: 20.1, z: 0, skala: .55, r: 1, noc: 170, zas: 70, blisko: 200 }); }
+  Swiatla.wisi(0, 26.1, 0, 27.4, .5, '#ff5a5f', { noc: 75, zas: 70, blisko: 200, r: 1 });
+  for (const s of [-1, 1]) { const x = -54.4 * s; P().add(limb([x, 14, 0], [x, 19.6, 0], .2, .14), '#3f6fb8'); P().add(new THREE.ConeGeometry(1, .6, 16), '#3f6fb8', xf(x, 20.75, 0)); Swiatla.dodaj({ x, y: 20.1, z: 0, skala: .55, r: 1, noc: 75, zas: 70, blisko: 200 }); }
   ball(-10, 1.8, 14, 1.8, ['#ff5a5f', '#ffffff', '#3a9bff', '#ffffff', '#ffd23f', '#ffffff']); ball(12, 1.6, -15, 1.6, ['#5fd068', '#ffffff', '#5fd068', '#ffffff']);
   const pw = (type, x, z, y) => powerups.push(makePower(type, x, y, z)); for (const s of [1, -1]) { pw('bateria', -25 * s, 0, 15); pw('bateria', -48 * s, 30 * s, 10); pw('bateria', -23 * s, 26 * s, 16); pw('gwiazda', 1 * s, -35 * s, 20); pw('gwiazda', -52 * s, -35 * s, 18); pw('bateria', -22 * s, -27 * s, 12); } pw('gwiazda', 0, 0, 23);
   map.upd = (dt, t) => { for (const f of upd) f(dt, t); };

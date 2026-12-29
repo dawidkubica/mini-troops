@@ -18,7 +18,11 @@ Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przycis
 
 ## Losowe akcje
 
-W trakcie meczu co jakiś czas dzieje się coś niespodziewanego: ulewa z kałużami, rozlany sok, niska grawitacja albo wentylator, zrzut super broni, awaria zasilania, deszcz świec dymnych, magnetyczne sieci, cukier puder i godziny szczytu. Zawsze trwa najwyżej jedna akcja, a 4 sekundy wcześniej pojawia się baner i dźwięk. Częstość wybiera się w menu: Wyłączone, Rzadkie albo Częste.
+W trakcie meczu co jakiś czas dzieje się coś niespodziewanego: śnieżyca (woda zamarza i jest ślisko), ulewa z kałużami, rozlany sok, niska grawitacja albo wentylator, zrzut super broni, awaria zasilania, deszcz świec dymnych, magnetyczne sieci, cukier puder i godziny szczytu. Zawsze trwa najwyżej jedna akcja, a 4 sekundy wcześniej pojawia się duży napis z obrazkiem i dźwięk. Pierwsza przychodzi zaraz na początku meczu i jest to śnieżyca, ulewa, cukier puder albo awaria zasilania; te cztery trwają najdłużej. Częstość wybiera się w menu: Wyłączone, Rzadkie albo Częste.
+
+## Dzień i noc
+
+Pora dnia jest losowana na początku meczu i nie zmienia się do końca.
 
 ## Aktualizacje
 
@@ -40,14 +44,14 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 
 - `js/procgeo.js`: kształty z przepisu (głazy, teren, sklejanie siatek, trzy poziomy szczegółów)
 - `js/pbr.js`: faktury PBR liczone przy starcie; `Pbr.podmien()` pozwala wstawić gotowe pliki
-- `js/niebo.js`: niebo z rozpraszaniem światła i wędrówka słońca w trakcie meczu
+- `js/niebo.js`: niebo z rozpraszaniem światła i wysokość słońca losowana na mecz
 - `js/czastki.js`: iskry, kurz i krople liczone na karcie graficznej
 - `js/akcje.js`: losowe akcje w trakcie meczu (czasy, częstość i siła na górze pliku)
 - `js/sieci.js`: wyrzutnie, lot sieci i kokony złapanych żołnierzyków
 - `js/dron.js`: nokaut i dron ratunkowy (czasy na górze pliku)
 - `js/mozg.js`: zachowanie botów (liczby `MOZG` sprawdzone w meczach bot kontra bot) i `Slady`, czyli różne drogi, cele i miejsca powrotu
 - `js/sprzet.js`: zasłona dymna, tarcze i zasady uwalniania (czasy na górze pliku)
-- `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka w strefach ochronnych, czołganie na zasilaniu awaryjnym (czasy na górze pliku)
+- `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka w strefach ochronnych, czołganie na zasilaniu awaryjnym, wezwanie drona (czasy na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga, pieczenie ciasta), limity i czasy na górze pliku
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
 - `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”

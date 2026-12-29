@@ -3,7 +3,7 @@
 const TRYBY = {
   lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Nokautuj przeciwników laserem. Dron zabierze ich na start. Wygrywa drużyna, która pierwsza zrobi 30 nokautów.' } },
   flaga: { name: 'Słodka flaga', limit: 3, czas: 420, opis: 'Zabierz przeciwnikom ich smakołyk i zanieś go do swojej bazy. Wygrywają trzy dostawy.' },
-  ratunek: { name: 'Do ostatniego', limit: 5, czas: 480, opis: { laser: 'Komu wyczerpie się bateria, ten jeszcze przez minutę się czołga. Podejdź, a weźmiesz go na ramię i zaniesiesz do ładowarki. Wygrywa drużyna, w której ktoś jeszcze stoi.', siec: 'Kto się zaplącze, ten jeszcze przez minutę powoli kica. Podejdź, a weźmiesz go na ramię i zaniesiesz do rozplątywarki. Wygrywa drużyna, w której ktoś jeszcze stoi.' } },
+  ratunek: { name: 'Do ostatniego', limit: 5, czas: 480, opis: { laser: 'Komu wyczerpie się bateria, ten jeszcze przez minutę się czołga. Podejdź, a weźmiesz go na ramię i zaniesiesz do ładowarki. Raz w meczu możesz wezwać drona. Wygrywa drużyna, w której ktoś jeszcze stoi.', siec: 'Kto się zaplącze, ten jeszcze przez minutę powoli kica. Podejdź, a weźmiesz go na ramię i zaniesiesz do rozplątywarki. Raz w meczu możesz wezwać drona. Wygrywa drużyna, w której ktoś jeszcze stoi.' } },
   ciasto: { name: 'Pieczenie ciasta', limit: 3, czas: 80, piecz: 18, wyjmij: 5, pilnowane: .3, opis: 'Zanieście ciasto do piekarnika i pilnujcie, żeby się upiekło. Potem drużyny zamieniają się rolami. Wygrywają trzy punkty.' },
 };
 

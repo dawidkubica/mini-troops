@@ -164,6 +164,6 @@ function stepFx(dt) {
   for (const q of beams) if (q.t > 0) { q.t -= dt; const k = Math.max(0, q.t / q.T); q.o.scale.x = q.o.scale.y = q.w * (.5 + k); q.k.scale.x = q.k.scale.y = q.w * .42 * k; q.o.material.opacity = .8 * k; q.k.material.opacity = k; if (q.t <= 0) q.o.visible = q.k.visible = false; }
   for (const q of rings) if (q.t > 0) { q.t -= dt; const k = 1 - Math.max(0, q.t / q.T); q.s.scale.setScalar(q.size * (.25 + k)); q.s.material.opacity = 1 - k; if (q.t <= 0) q.s.visible = false; }
   for (const q of ripples) if (q.t > 0) { q.t -= dt; const k = 1 - Math.max(0, q.t) / 1.1; q.m.scale.setScalar(.6 + k * 2); q.m.material.opacity = (1 - k) * .7; if (q.t <= 0) q.m.visible = false; }
-  for (const q of flashes) { q.t -= dt; q.l.intensity = q.t > 0 ? q.pow * (1 + night * 1.6) * q.t / q.T : 0; }
+  for (const q of flashes) { q.t -= dt; q.l.intensity = q.t > 0 ? q.pow * (1 - night * .25) * q.t / q.T : 0; }
   let any = false; for (let i = 0; i < BITS; i++) { const b = bitS[i]; if (b.t <= 0) continue; any = true; b.t -= dt; b.v.y -= 16 * dt; b.p.addScaledVector(b.v, dt); const fl = World.terrain ? groundY(b.p.x, b.p.z) + .08 : .08; if (b.p.y < fl && b.v.y < 0) { b.p.y = fl; b.v.y *= -.35; b.v.x *= .6; b.v.z *= .6; b.w.multiplyScalar(.5); } b.r.addScaledVector(b.w, dt); _s.setScalar(b.t > 0 ? b.s * Math.min(1, b.t * 3) : 0); _mx.compose(b.p, _q.setFromEuler(_e.set(b.r.x, b.r.y, b.r.z)), _s); bits.setMatrixAt(i, _mx); } if (any) bits.instanceMatrix.needsUpdate = true;
 }

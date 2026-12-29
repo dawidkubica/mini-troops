@@ -1,7 +1,7 @@
 // Niebo i słońce: rozpraszanie światła w powietrzu (Rayleigh i Mie) połączone z barwami każdej mapy.
-// W trakcie meczu słońce powoli schodzi od południa ku popołudniu, a cienie i barwa światła idą za nim.
+// Pora dnia jest losowana na początku meczu i nie zmienia się do jego końca.
 const Niebo = {
-  // wysokość słońca w stopniach na początku i na końcu meczu
+  // najwyższe i najniższe położenie słońca w stopniach
   gora: 55, dol: 27,
   // metnosc - ile pyłu w powietrzu, moc - ile fizycznego nieba w obrazie mapy (reszta to jej własne barwy)
   MAPY: { wulkan: { metnosc: 4, moc: .36 }, osiedle: { metnosc: 1.6, moc: .4 }, malpi: { metnosc: 1.5, moc: .4 }, jezioro: { metnosc: 1.8, moc: .4 }, basn: { metnosc: 3.2, moc: .2 } },
@@ -39,7 +39,7 @@ const Niebo = {
     const o = this.MAPY[cur.id], [r, g, b] = this.swiatlo(SUN.y, o ? o.metnosc : 2); this.barwa.copy(this.ziemia); if (o && this.czynne()) { this.barwa.r *= lerp(1, r, .55); this.barwa.g *= lerp(1, g, .55); this.barwa.b *= lerp(1, b, .55); this.U.uMet.value = o.metnosc; this.U.uMoc.value = o.moc; }
   },
   czynne() { return !!Graf.q.niebo && !!cur.nieba; },
-  // postep: 0 - początek meczu, 1 - koniec. Słońce przesuwa się małymi krokami, żeby cienie nie migotały.
+  // postep: 0 - południe, 1 - późne popołudnie
   krok(postep) {
     const k = this.czynne() ? this.gora + (this.dol - this.gora) * clamp(postep, 0, 1) : this.gora; if (Math.abs(k - this.kat) < .3 && this.mapa === cur) return;
     const nowa = this.mapa !== cur; this.mapa = cur; this.ustaw(k); if (cur.nieba) World.sky.material = cur.nieba[+this.czynne()]; applyNight(night); if (nowa || Math.abs(k - (this.katEnv ?? 99)) > 7) this.odbij();

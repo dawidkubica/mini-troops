@@ -29,7 +29,7 @@ const Dyskoteka = {
 };
 
 function buildLake(map) {
-  const upd = [], P = () => deco.plastic, F = () => deco.matte, W = '#fffaf0', N = Math.PI / 2, pickS = a => a[srnd(a.length) | 0]; map.perches = [];
+  const upd = [], wod = [], P = () => deco.plastic, F = () => deco.matte, W = '#fffaf0', N = Math.PI / 2, pickS = a => a[srnd(a.length) | 0]; map.perches = [];
   const at = (x, z, a, b, yaw) => [x + a * Math.cos(yaw) + b * Math.sin(yaw), z - a * Math.sin(yaw) + b * Math.cos(yaw)];
 
   // ---------- teren ----------
@@ -61,7 +61,7 @@ function buildLake(map) {
   // ---------- woda i piana przy brzegu ----------
   const wt = tex(512, 512, c => { c.fillStyle = '#2cb6dd'; c.fillRect(0, 0, 512, 512); c.lineCap = 'round'; for (let i = 0; i < 46; i++) { c.strokeStyle = i % 2 ? 'rgba(190,245,255,.5)' : 'rgba(10,120,185,.3)'; c.lineWidth = srnd(3, 7); const x = srnd(512), y = srnd(512), l = srnd(24, 60); for (const u of [-512, 0, 512]) for (const o of [-512, 0, 512]) { c.beginPath(); c.moveTo(x - l + o, y + u); c.quadraticCurveTo(x - l / 2 + o, y - 12 + u, x + o, y + u); c.quadraticCurveTo(x + l / 2 + o, y + 12 + u, x + l + o, y + u); c.stroke(); } } }, true); wt.repeat.set(6, 4.5);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(82, 60), mat({ map: wt, roughness: .1, transparent: true, opacity: .5 }, 1.1)); water.rotation.x = -N; water.position.y = -.08; water.receiveShadow = true; root.add(water);
-  const foam = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .6, depthWrite: false }); { const p = [], id = [], n = 160; for (let i = 0; i <= n; i++) { const q = i / n * 6.2832, r = shoreR(q); for (const o of [-.75 - Math.sin(q * 23) * .2, -.2 + Math.sin(q * 31) * .12]) p.push(Math.cos(q) * (r + o), -.03, Math.sin(q) * (r + o)); if (i < n) id.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setIndex(id); foam.side = THREE.DoubleSide; const m = new THREE.Mesh(q, foam); root.add(m); upd.push((dt, t) => { wt.offset.set(Math.sin(t * .12) * .06, t * .012); foam.opacity = (.45 + Math.sin(t * 1.3) * .2) * lerp(1, .35, night); m.scale.setScalar(1 + Math.sin(t * 1.3) * .006); m.scale.y = 1; }); }
+  const foam = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .6, depthWrite: false }); { const p = [], id = [], n = 160; for (let i = 0; i <= n; i++) { const q = i / n * 6.2832, r = shoreR(q); for (const o of [-.75 - Math.sin(q * 23) * .2, -.2 + Math.sin(q * 31) * .12]) p.push(Math.cos(q) * (r + o), -.03, Math.sin(q) * (r + o)); if (i < n) id.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setIndex(id); foam.side = THREE.DoubleSide; const m = new THREE.Mesh(q, foam); root.add(m); wod.push((dt, t) => { m.visible = !zamarzniete; wt.offset.set(Math.sin(t * .12) * .06, t * .012); foam.opacity = (.45 + Math.sin(t * 1.3) * .2) * lerp(1, .35, night); m.scale.setScalar(1 + Math.sin(t * 1.3) * .006); m.scale.y = 1; }); }
 
   // ---------- niebo ----------
   const st = tex(16, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#2f8ff0'); q.addColorStop(.32, '#74c4ff'); q.addColorStop(.49, '#e4f6ff'); q.addColorStop(1, '#bfe9d0'); c.fillStyle = q; c.fillRect(0, 0, w, h); });
@@ -90,7 +90,7 @@ function buildLake(map) {
   const horn = m => { let last = -9; return (a, mine) => { if (map.now - last > .5 || map.now < last) { last = map.now; m(a, mine); } }; };
   const floatOn = (q, L, w, top, path, o = {}) => {
     const m = q.mesh(M.plastic); root.add(m); const extra = o.fn ? { fn: o.fn } : {}, c = colBox(0, top - .45, 0, L, .9, w, 0, { kin: true, nav: false, ...extra }), mast = o.mast ? colCyl(0, top, 0, .14, o.mast[1], { nav: false, climb: false }) : null;
-    const go = (dt, t) => { c.px = c.x; c.pz = c.z; c.pa = c.yaw; const [x, z, yaw] = path(t), y = Math.sin(t * 1.3 + x) * .05; c.x = x; c.z = z; c.y = top - .45 + y; setYaw(c, yaw); m.position.set(x, y, z); m.rotation.set(Math.sin(t * 1.1 + z) * (o.rock || .025), yaw, Math.sin(t * .8 + x) * .02, 'YXZ'); if (mast) [mast.x, mast.z] = at(x, z, o.mast[0], 0, yaw); if (o.each) o.each(dt, t, x, z, yaw); }; go(0, 0); go(0, 0); upd.push(go); return m;
+    const go = (dt, t) => { c.px = c.x; c.pz = c.z; c.pa = c.yaw; const [x, z, yaw] = path(t), y = Math.sin(t * 1.3 + x) * .05; c.x = x; c.z = z; c.y = top - .45 + y; setYaw(c, yaw); m.position.set(x, y, z); m.rotation.set(Math.sin(t * 1.1 + z) * (o.rock || .025), yaw, Math.sin(t * .8 + x) * .02, 'YXZ'); if (mast) [mast.x, mast.z] = at(x, z, o.mast[0], 0, yaw); if (o.each) o.each(dt, t, x, z, yaw); }; go(0, 0); go(0, 0); c.lodz = true; wod.push(go); return m;
   };
   const oval = (cx, cz, A, B, w, ph) => t => { const a = ph + t * w; return [cx + Math.cos(a) * A, cz + Math.sin(a) * B, Math.atan2(-B * Math.cos(a) * w, -A * Math.sin(a) * w)]; };
   const drift = (cx, cz, yaw) => t => [cx + Math.sin(t * .21 + cx) * .8, cz + Math.cos(t * .17 + cz) * .7, yaw + Math.sin(t * .13 + cx) * .3];
@@ -116,9 +116,9 @@ function buildLake(map) {
   raft(drift(7.4, 17.6, .2), '#ff5a5f', q => { q.add(G.cyl, '#d9483f', xf(-1.7, .9, -1.4, 0, 0, 0, .45, .8, .45)); q.add(G.cyl, '#ffd23f', xf(-1.7, .9, -1.4, 0, 0, 0, .47, .14, .47)); duckie(q, .6, .5, -1.2, .7); });
   raft(drift(20.5, -7.5, 0), '#3a9bff', q => { q.add(rbox(1, .8, 1, .1), '#e0ad72', xf(-1.6, .9, 1.2)); q.add(rbox(1.06, .16, 1.06, .04), '#a8703a', xf(-1.6, .9, 1.2)); });
   // kaczuszki
-  for (let i = 0; i < 4; i++) { const q = new Merge(); duckie(q, 0, -.1, 0, 1.1); const m = q.mesh(M.plastic); root.add(m); const c = colSph(0, .4, 0, .7, { duck: true, nav: false, climb: false }), pa = [[-28, 10.6, 1.2, 1.2], [28, 10.6, 1.2, 1.2], [-13, -14.5, 2, 1.6], [13.5, -15, 2, 1.6]][i], o = oval(...pa, .35, i); upd.push((dt, t) => { const [x, z, y] = o(t); m.position.set(x, Math.sin(t * 2 + i) * .06, z); m.rotation.y = y; c.x = x; c.z = z; }); }
+  for (let i = 0; i < 4; i++) { const q = new Merge(); duckie(q, 0, -.1, 0, 1.1); const m = q.mesh(M.plastic); root.add(m); const c = colSph(0, .4, 0, .7, { duck: true, nav: false, climb: false }), pa = [[-28, 10.6, 1.2, 1.2], [28, 10.6, 1.2, 1.2], [-13, -14.5, 2, 1.6], [13.5, -15, 2, 1.6]][i], o = oval(...pa, .35, i); wod.push((dt, t) => { const [x, z, y] = o(t); m.position.set(x, Math.sin(t * 2 + i) * .06, z); m.rotation.y = y; c.x = x; c.z = z; }); }
   // boje przy brzegu
-  for (let i = 0; i < 26; i++) { const q = i / 26 * 6.2832, r = shoreR(q) - 2.4, x = Math.cos(q) * r, z = Math.sin(q) * r; if (Math.abs(x) < 4.5 && z < 0) continue; const m = new THREE.Mesh(G.sphL, boja[i % 2]); m.scale.set(.32, .28, .32); root.add(m); upd.push((dt, t) => m.position.set(x, Math.sin(t * 1.6 + i) * .06, z)); }
+  for (let i = 0; i < 26; i++) { const q = i / 26 * 6.2832, r = shoreR(q) - 2.4, x = Math.cos(q) * r, z = Math.sin(q) * r; if (Math.abs(x) < 4.5 && z < 0) continue; const m = new THREE.Mesh(G.sphL, boja[i % 2]); m.scale.set(.32, .28, .32); root.add(m); wod.push((dt, t) => m.position.set(x, Math.sin(t * 1.6 + i) * .06, z)); }
 
   // ---------- rybki ----------
   { const q = new Merge(); q.add(G.sphL, '#ffffff', xf(0, 0, 0, 0, 0, 0, .5, .3, .17)); q.add(new THREE.ConeGeometry(.3, .42, 4), '#dddddd', xf(-.6, 0, 0, 0, 0, -N, 1, 1, .3)); q.add(new THREE.ConeGeometry(.14, .3, 4), '#dddddd', xf(-.02, .32, 0, 0, 0, .5, 1, 1, .3)); for (const s of [-1, 1]) { q.add(G.sphL, '#ffffff', xf(.3, .07, s * .13, 0, 0, 0, .08)); q.add(G.sphL, '#20242e', xf(.34, .07, s * .18, 0, 0, 0, .045)); }
@@ -128,7 +128,7 @@ function buildLake(map) {
     upd.push((dt, t) => { for (let i = 0; i < n; i++) { const f = F0[i], a = f.p + t * f.w, z = f.c[1] + Math.sin(a) * f.r * .7, x = f.c[0] + Math.cos(a) * f.r; E.set(0, Math.atan2(-Math.cos(a) * .7 * f.w, -Math.sin(a) * f.w) + Math.sin(t * 9 + i) * .22, 0); M4.compose(p.set(x, f.y + Math.sin(t * .9 + i) * .15, z), Q.setFromEuler(E), sc.setScalar(f.s)); m.setMatrixAt(i, M4); } m.instanceMatrix.needsUpdate = true; });
     // co chwilę któraś rybka wyskakuje nad wodę
     const jump = [0, 1, 2].map(i => { const k = new THREE.Mesh(geo, mat({ color: C[i], vertexColors: true, roughness: .3 }, .9)); k.scale.setScalar(1.7); k.visible = false; k.castShadow = true; root.add(k); return { k, t: -1 - i * 1.7 }; });
-    upd.push(dt => { for (const j of jump) { j.t += dt; if (j.t >= 0 && !j.k.visible) { j.k.visible = true; j.t = 0; const c = pick(F0).c; j.x = c[0] + rnd(-3, 3); j.z = c[1] + rnd(-2, 2); j.a = rnd(6.28); drop(j.x, j.z); } if (!j.k.visible) continue; const k = j.t / .95; if (k >= 1) { j.k.visible = false; j.t = -rnd(1.5, 5); drop(j.k.position.x, j.k.position.z); continue; } j.k.position.set(j.x + Math.cos(j.a) * k * 3, Math.sin(k * Math.PI) * 1.9 - .15, j.z - Math.sin(j.a) * k * 3); j.k.rotation.set(0, j.a, Math.cos(k * Math.PI) * 1.05, 'YXZ'); } });
+    wod.push(dt => { for (const j of jump) { if (zamarzniete) { j.k.visible = false; j.t = Math.min(j.t, -1); continue; } j.t += dt; if (j.t >= 0 && !j.k.visible) { j.k.visible = true; j.t = 0; const c = pick(F0).c; j.x = c[0] + rnd(-3, 3); j.z = c[1] + rnd(-2, 2); j.a = rnd(6.28); drop(j.x, j.z); } if (!j.k.visible) continue; const k = j.t / .95; if (k >= 1) { j.k.visible = false; j.t = -rnd(1.5, 5); drop(j.k.position.x, j.k.position.z); continue; } j.k.position.set(j.x + Math.cos(j.a) * k * 3, Math.sin(k * Math.PI) * 1.9 - .15, j.z - Math.sin(j.a) * k * 3); j.k.rotation.set(0, j.a, Math.cos(k * Math.PI) * 1.05, 'YXZ'); } });
     const drop = (x, z) => { burst(tmpL.set(x, .05, z), World.liquid, 7, 3.2, .16, .6, .3); ripple(x, z); Snd.tone(420, 160, .12, 'sine', .16, { x, y: 0, z }); };
   }
 
@@ -269,6 +269,6 @@ function buildLake(map) {
   // boty wolą brzeg i molo niż pływanie
   map.brod = 1.9; map.suche = (x, z) => (Math.abs(Math.abs(x) - 7) < 1.6 && z > -3 && z < 6) || (Math.abs(x) < 2.4 && z < -2 && z > -30) || (Math.abs(x) < 9 && z > -7 && z < -2);
   colBox(0, 0, -23.5, 11.4, .1, 5, N, { ghost: true, noRay: true, nav: false, bridge: true });
-  map.now = 0; map.upd = (dt, t) => { map.now = t; for (const f of upd) f(dt, t); };
+  upd.push(naWodzie(wod)); map.now = 0; map.upd = (dt, t) => { map.now = t; for (const f of upd) f(dt, t); };
 }
 const boja = ['#ff5a5f', '#ffffff'].map(c => mat({ color: c, roughness: .3 }, .8));

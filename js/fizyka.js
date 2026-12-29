@@ -5,8 +5,12 @@ let cols = [];
 // jezioro: elipsa z misą głębokości d; < 1 oznacza wnętrze
 const lakeE = (x, z) => { const L = World.lake; return L ? ((x - L.x) / L.a) ** 2 + ((z - L.z) / L.b) ** 2 : 9; };
 // wysokość podłoża i głębokość płynu (karmel albo morze) w danym miejscu
-const groundY = (x, z) => { if (World.terrain) return World.terrain.at(x, z); const e = lakeE(x, z); return e < 1 ? -World.lake.d * (1 - e) : 0; };
-const depthAt = (x, z) => World.terrain || World.lake ? Math.max(0, -groundY(x, z)) : 0;
+let zamarzniete = false;      // śnieżyca: woda na mapach z terenem zmienia się w lód
+const naLodzie = (x, z) => zamarzniete && !!World.terrain && World.terrain.at(x, z) < (World.level ?? 0) - .02;
+// rzeczy pływające po wodzie: ich czas staje, gdy woda zamarza, i rusza dalej z tego samego miejsca
+const naWodzie = lista => { let stoi = 0; return (dt, t) => { if (zamarzniete) stoi += dt; for (const f of lista) f(zamarzniete ? 0 : dt, t - stoi); }; };
+const groundY = (x, z) => { if (World.terrain) return zamarzniete ? Math.max(World.terrain.at(x, z), World.level ?? 0) : World.terrain.at(x, z); const e = lakeE(x, z); return e < 1 ? -World.lake.d * (1 - e) : 0; };
+const depthAt = (x, z) => zamarzniete ? 0 : World.terrain || World.lake ? Math.max(0, -groundY(x, z)) : 0;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
