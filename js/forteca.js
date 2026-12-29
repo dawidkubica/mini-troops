@@ -27,6 +27,42 @@ class Zlep {
   siatka(material) { const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setIndex(this.i); const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; root.add(m); return m; }
 }
 
+// tekstura razem z wypukłościami rysowana tym samym przepisem
+const obie = (w, h, draw) => { const map = tex(w, h, c => draw(c, false), true), bumpMap = tex(w, h, c => draw(c, true), true); bumpMap.colorSpace = THREE.NoColorSpace; return { map, bumpMap }; };
+// malowane drewno: słoje z tekstury, kolor z wierzchołków
+let drewnoM_ = null;
+function drewnianyMat() {
+  if (drewnoM_) return drewnoM_;
+  const drewnoT = obie(512, 512, (c, b) => { c.fillStyle = b ? '#aaa' : '#fff'; c.fillRect(0, 0, 512, 512); const z = seed; seed = 91; for (let i = 0; i < 90; i++) { const y = srnd(512), a = srnd(2, 9), v = srnd(.05, .3); c.strokeStyle = b ? `rgba(40,40,40,${v})` : `rgba(150,88,36,${v})`; c.lineWidth = srnd(1, 4); for (const o of [-512, 0, 512]) { c.beginPath(); for (let x = 0; x <= 512; x += 16) c.lineTo(x, y + o + Math.sin(x / 512 * 6.2832) * a + Math.sin(x / 512 * 12.566 + i) * a * .4); c.stroke(); } } for (let i = 0; i < 3; i++) { const x = srnd(60, 450), y = srnd(60, 450); for (let r = 14; r > 2; r -= 3) { c.strokeStyle = b ? 'rgba(30,30,30,.4)' : 'rgba(130,70,26,.35)'; c.beginPath(); c.ellipse(x, y, r * 1.9, r, 0, 0, 7); c.stroke(); } } seed = z; });
+  return drewnoM_ = mat({ ...drewnoT, bumpScale: 1.2, roughness: .62, vertexColors: true }, .5);
+}
+function drabinka(dr, x, Y, z, h, a) { const C = Math.cos(a), s = Math.sin(a); for (const e of [-.62, .62]) dr.box(.18, h + .4, .18, '#f3cd9c', xf(x + e * C, Y + h / 2 + .2, z - e * s, 0, a)); for (let y = .45; y < h; y += .55) dr.box(1.2, .14, .14, '#f3cd9c', xf(x, Y + y, z, 0, a)); colBox(x, Y + h / 2, z, 1.4, h, .24, a, { ladder: true, nav: false }); }
+
+// pokój dziecięcy z oknem wokół mapy, która stoi na podłodze; kostki do gry i szklane kulki leżą tam, gdzie wskaże mapa
+function pokojZabaw(dr, kostki, kulki) {
+  const N = Math.PI / 2, W = '#fffaf0', P = () => deco.plastic;
+  const X = 84, Z0 = -62, Z1 = 74, HP = 64, dl = Z1 - Z0;
+  const pod = tex(1024, 1024, (c, w) => { const t = ['#c98f58', '#bf8450', '#d29a64', '#c48a55']; for (let r = 0; r < 8; r++) for (let k = -1; k < 3; k++) { const x = k * 512 + r % 2 * 256, y = r * 128; c.fillStyle = t[(r * 3 + k + 4) % 4]; c.fillRect(x, y, 512, 128); c.strokeStyle = 'rgba(110,62,24,.25)'; c.lineWidth = 2; for (let q = 0; q < 6; q++) { const v = y + 12 + q * 20; c.beginPath(); c.moveTo(x + 6, v); c.bezierCurveTo(x + 170, v + srnd(-10, 10), x + 330, v + srnd(-10, 10), x + 506, v); c.stroke(); } c.strokeStyle = 'rgba(84,44,16,.6)'; c.lineWidth = 3; c.strokeRect(x, y, 512, 128); } }, true);
+  sheet(X * 2, dl, pod, { roughness: .5 }, 0, 0, (Z0 + Z1) / 2, -N, 0, 44);
+  const tap = tex(512, 512, (c, w) => { c.fillStyle = '#bfe0ea'; c.fillRect(0, 0, w, w); c.fillStyle = '#c9e7ef'; for (let i = 0; i < 4; i++) c.fillRect(i * 128, 0, 64, w); c.fillStyle = '#fff'; cloud(c, 130, 130, 30); cloud(c, 390, 380, 36); c.fillStyle = '#ffe9a0'; star(c, 380, 120, 18); star(c, 120, 380, 15); }, true), sc = mat({ map: tap, roughness: .95 }, .8);
+  sheet(dl, HP, sc, 0, -X, HP / 2, (Z0 + Z1) / 2, 0, N, 26); sheet(dl, HP, sc, 0, X, HP / 2, (Z0 + Z1) / 2, 0, -N, 26); sheet(X * 2, HP, sc, 0, 0, HP / 2, Z1, 0, Math.PI, 26);
+  const o0 = -30, o1 = 42, y0 = 15, y1 = 50; for (const [a, b, c, d] of [[-X, o0, 0, HP], [o1, X, 0, HP], [o0, o1, 0, y0], [o0, o1, y1, HP]]) sheet(b - a, d - c, sc, 0, (a + b) / 2, (c + d) / 2, Z0, 0, 0, 26, a, c);
+  sheet(X * 2, dl, mat({ color: '#fffaf0', roughness: 1 }, .9), 0, 0, HP, (Z0 + Z1) / 2, N);
+  for (const [x, z, a] of [[-X + .4, 6, N], [X - .4, 6, N], [0, Z1 - .4, 0], [0, Z0 + .4, 0]]) deco.matte.add(G.box, '#ffffff', xf(x, 1.8, z, 0, a, 0, a ? dl : X * 2, 3.6, .8));
+  const w = { climb: false, nav: false, wallpaper: true }; colBox(-X - 1, 32, 6, 2, 64, dl, 0, w); colBox(X + 1, 32, 6, 2, 64, dl, 0, w); colBox(0, 32, Z1 + 1, X * 2, 64, 2, 0, w); colBox(0, y0 / 2, Z0 - 1, X * 2, y0, 2, 0, w);
+  // okno i widok za nim
+  for (const x of [o0, (o0 + o1) / 2, o1]) P().add(rbox(2.2, y1 - y0, 1.8, .3), W, xf(x, (y0 + y1) / 2, Z0 + .3)); for (const y of [y0, (y0 + y1) / 2 + 4, y1]) P().add(rbox(o1 - o0 + 2, 2, 1.8, .3), W, xf((o0 + o1) / 2, y, Z0 + .3)); P().add(rbox(o1 - o0 + 8, 1.4, 6, .4), W, xf((o0 + o1) / 2, y0 - 1.2, Z0 + 2.6));
+  const sk = tex(1024, 768, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#6fc6ff'); q.addColorStop(.6, '#dff5ff'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; cloud(c, 230, 150, 50); cloud(c, 700, 220, 44); for (let i = 0; i < 260; i++) { const x = srnd(w), y = 330 + Math.abs(srnd(-1, 1)) * 330 + Math.sin(x / 130) * 50; c.fillStyle = ['rgba(120,196,92,.8)', 'rgba(160,220,120,.8)', 'rgba(92,170,80,.8)', 'rgba(196,236,150,.7)'][i % 4]; c.beginPath(); c.arc(x, y, srnd(24, 64), 0, 7); c.fill(); } });
+  World.sky = new THREE.Mesh(new THREE.PlaneGeometry(150, 100), new THREE.MeshBasicMaterial({ map: sk })); World.sky.position.set(6, 34, Z0 - 30); root.add(World.sky);
+  // zabawki poza areną: szafka, miś, puzzle piankowe, kostki i szklane kulki
+  dr.box(34, 1.6, 15, '#e8bd88', xf(58, 24, 62)); for (const x of [42, 74]) dr.box(1.8, 23, 15, '#e8bd88', xf(x, 11.7, 62)); for (const [x, k] of [[50.5, '#f3ead8'], [65.8, '#ffd7e4']]) { deco.fuzzy.add(rbox(14, 14, 13, .8), k, xf(x, 7.4, 62)); P().add(rbox(4, 1.4, .3, .1), '#59627a', xf(x, 11, 55.4)); }
+  plush(-56, 0, 50, 2.3, 1.25, '#c98a4b', '#f6d9a8', 'mis'); plush(66, 0, -40, -1, .8, '#d9b8ff', '#fff0fb', 'krolik');
+  const PU = ['#f0584f', '#ffcf3a', '#3f9be0', '#5cc46a']; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = -20 + i * 11, z = 45.6 + j * 11, k = PU[(i + j * 2) % 4]; deco.fuzzy.add(rbox(10.7, .7, 10.7, .2), k, xf(x, .36, z)); for (const s of [-3, 0, 3]) { deco.fuzzy.add(G.cyl, k, xf(x + s, .36, z - 5.6, 0, 0, 0, .8, .68, .8)); deco.fuzzy.add(G.cyl, k, xf(x + 5.6, .37, z + s, 0, 0, 0, .8, .68, .8)); } deco.fuzzy.add(new THREE.TorusGeometry(2.4, .7, 6, 24, i % 2 ? 6.28 : 4.4), PU[(i + j * 2 + 1) % 4], xf(x, .5, z, N, 0, i, 1, 1, .5)); }
+  const kos = (x, z, s, k, a) => { P().add(rbox(s, s, s, s * .12), k, xf(x, s / 2, z, 0, a)); const C = Math.cos(a), q = Math.sin(a); for (const [u, v] of [[-.25, -.25], [.25, .25], [0, 0], [.25, -.25], [-.25, .25]]) { P().add(G.sphL, W === k ? '#262a3a' : W, xf(x + (u * C + v * q) * s, s, z + (-u * q + v * C) * s, 0, 0, 0, s * .09, s * .03, s * .09)); P().add(G.sphL, W === k ? '#262a3a' : W, xf(x + (u * C + .5 * q) * s, s / 2 + v * s, z + (-u * q + .5 * C) * s, 0, a, 0, s * .09, s * .09, s * .03)); } };
+  for (const k of kostki) kos(...k);
+  const szkl = mat({ color: '#e8fbff', roughness: .05, transparent: true, opacity: .4, depthWrite: false }, 1.6); kulki.forEach(([x, z], i) => { const m = new THREE.Mesh(G.sph, szkl); m.scale.setScalar(1.5); m.position.set(x, 1.5, z); root.add(m); P().add(new THREE.TorusGeometry(.7, .22, 6, 18, 3.6), RAINBOW[i % 8], xf(x, 1.5, z, i, i * 2, 0)); P().add(new THREE.TorusGeometry(.5, .16, 6, 18, 3.2), W, xf(x, 1.5, z, i + 1.4, i, 0)); });
+}
+
 function buildToyboxDust(map) {
   const Y = FORTECA.blat, B = FORTECA.bok, S = FORTECA.piasek, W = '#fffaf0', N = Math.PI / 2, Q = Math.PI / 4, P = () => deco.plastic, D = '#ecc08a', K = '#cf9d66';
   const wys = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 37 ? 0 : Y * clamp((Math.max(Math.abs(x), Math.abs(z)) - S + 1.4) / 1.4, 0, 1);
@@ -37,11 +73,9 @@ function buildToyboxDust(map) {
 
   // ---------- tekstury ----------
   const szumT = (c, w, h, n, f) => { for (let i = 0; i < n; i++) f(srnd(w), srnd(h), srnd()); };
-  const obie = (w, h, draw) => { const map = tex(w, h, c => draw(c, false), true), bumpMap = tex(w, h, c => draw(c, true), true); bumpMap.colorSpace = THREE.NoColorSpace; return { map, bumpMap }; };
-  const drewnoT = obie(512, 512, (c, b) => { c.fillStyle = b ? '#aaa' : '#fff'; c.fillRect(0, 0, 512, 512); const z = seed; seed = 91; for (let i = 0; i < 90; i++) { const y = srnd(512), a = srnd(2, 9), v = srnd(.05, .3); c.strokeStyle = b ? `rgba(40,40,40,${v})` : `rgba(150,88,36,${v})`; c.lineWidth = srnd(1, 4); for (const o of [-512, 0, 512]) { c.beginPath(); for (let x = 0; x <= 512; x += 16) c.lineTo(x, y + o + Math.sin(x / 512 * 6.2832) * a + Math.sin(x / 512 * 12.566 + i) * a * .4); c.stroke(); } } for (let i = 0; i < 3; i++) { const x = srnd(60, 450), y = srnd(60, 450); for (let r = 14; r > 2; r -= 3) { c.strokeStyle = b ? 'rgba(30,30,30,.4)' : 'rgba(130,70,26,.35)'; c.beginPath(); c.ellipse(x, y, r * 1.9, r, 0, 0, 7); c.stroke(); } } seed = z; });
   const kartonT = obie(256, 256, (c, b) => { c.fillStyle = b ? '#999' : '#fff'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 8) { c.fillStyle = b ? 'rgba(0,0,0,.18)' : 'rgba(120,74,30,.06)'; c.fillRect(0, y, 256, 3); } szumT(c, 256, 256, 500, (x, y, v) => { c.fillStyle = v > .5 ? 'rgba(255,240,210,.35)' : 'rgba(110,66,26,.2)'; c.fillRect(x, y, 2 + v * 9, 1); }); });
   const piasekT = obie(512, 512, (c, b) => { c.fillStyle = b ? '#888' : '#f3d9a4'; c.fillRect(0, 0, 512, 512); const z = seed; seed = 37; for (let i = 0; i < 16; i++) { const y = i * 32; for (const [o, f] of [[0, b ? 'rgba(255,255,255,.5)' : 'rgba(255,240,204,.5)'], [13, b ? 'rgba(0,0,0,.4)' : 'rgba(214,170,106,.28)']]) { c.strokeStyle = f; c.lineWidth = 9; c.beginPath(); for (let x = -8; x <= 520; x += 8) c.lineTo(x, y + o + Math.sin(x / 512 * 6.2832 + Math.sin(i * .7854) * 1.2) * 9 + Math.sin(x / 512 * 18.85 + i * 1.571) * 3); c.stroke(); } } szumT(c, 512, 512, 9000, (x, y, v) => { c.fillStyle = v > .5 ? 'rgba(255,250,228,.7)' : 'rgba(176,124,62,.5)'; c.fillRect(x, y, 1.6, 1.6); }); seed = z; });
-  const wm = (t, r, b) => mat({ ...t, bumpScale: b, roughness: r, vertexColors: true }, .5), drewnoM = wm(drewnoT, .62, 1.2), kartonM = wm(kartonT, .92, .8), piasekM = wm(piasekT, .97, 3);
+  const wm = (t, r, b) => mat({ ...t, bumpScale: b, roughness: r, vertexColors: true }, .5), drewnoM = drewnianyMat(), kartonM = wm(kartonT, .92, .8), piasekM = wm(piasekT, .97, 3);
   const dr = new Zlep(6), ka = new Zlep(3), pi = new Zlep(6);
   // bryły: widok trafia do jednej siatki, a obok powstaje jedna prosta kolizja
   const klocek = (z, x, y, q, w, h, d, kolor, a = 0, o = {}) => { z.box(w, h, d, kolor, xf(x, y + h / 2, q, 0, a)); return o.col === false ? null : colBox(x, y + h / 2, q, w, h, d, a, o); };
@@ -102,7 +136,7 @@ function buildToyboxDust(map) {
   klocek(ka, 18, Y + H, -18, 12, .3, 12, '#d8a970', 0, { climb: true }); dr.box(1, H, 1, D, xf(18, Y + H / 2, -18)); colBox(18, Y + H / 2, -18, 1, H, 1, 0, { climb: false });
   // dwie baszty; po drabince z ołówków wchodzi się na bliższą środka
   for (const [o, h] of [[12.8, 6.3], [23.4, 7.2]]) { klocek(ka, o, Y, -o, 3.4, h, 3.4, K, 0, { climb: true }); ka.box(3.9, .35, 3.9, '#dcae76', xf(o, Y + h - .1, -o)); for (const s of [-1, 1]) { zeby(o + s * 1.7, -o, 3.9, Y + h, N, .45); zeby(o, -o + s * 1.7, 3.9, Y + h, 0, .45); for (const [a, b, r] of [[s * 1.71, 0, N], [0, s * 1.71, 0]]) { P().add(G.box, '#6b4524', xf(o + a, Y + h - 1.7, -o + b, 0, r, 0, .8, .9, .04)); P().add(G.cyl, '#6b4524', xf(o + a, Y + h - 1.25, -o + b, N, 0, r, .4, .04, .4)); } } }
-  const drab = (x, z, h, a) => { const C = Math.cos(a), s = Math.sin(a); for (const e of [-.62, .62]) dr.box(.18, h + .4, .18, '#f3cd9c', xf(x + e * C, Y + h / 2 + .2, z - e * s, 0, a)); for (let y = .45; y < h; y += .55) dr.box(1.2, .14, .14, '#f3cd9c', xf(x, Y + y, z, 0, a)); colBox(x, Y + h / 2, z, 1.4, h, .24, a, { ladder: true, nav: false }); };
+  const drab = (x, z, h, a) => drabinka(dr, x, Y, z, h, a);
   para(T => { const [u, v, a] = T(10.95, -12.8, N); drab(u, v, 6.3, a); });
 
   // ---------- wieże z książek i mosty z linijek ----------
@@ -148,27 +182,8 @@ function buildToyboxDust(map) {
   Swiatla.wisi(16, Y + 2.7, -15, Y + H, .28, '#ff8fb8', { noc: 12, dzien: 5, zas: 18, ciemno: .7, zasC: 9, blisko: 60, r: .6 }); Swiatla.wisi(21, Y + 2.7, -20, Y + H, .28, '#2f7fe0', { noc: 12, dzien: 5, zas: 18, ciemno: .7, zasC: 9, blisko: 60, r: .6 });
 
   // ---------- pokój dookoła ----------
-  { const X = 84, Z0 = -62, Z1 = 74, HP = 64, dl = Z1 - Z0;
-    const pod = tex(1024, 1024, (c, w) => { const t = ['#c98f58', '#bf8450', '#d29a64', '#c48a55']; for (let r = 0; r < 8; r++) for (let k = -1; k < 3; k++) { const x = k * 512 + r % 2 * 256, y = r * 128; c.fillStyle = t[(r * 3 + k + 4) % 4]; c.fillRect(x, y, 512, 128); c.strokeStyle = 'rgba(110,62,24,.25)'; c.lineWidth = 2; for (let q = 0; q < 6; q++) { const v = y + 12 + q * 20; c.beginPath(); c.moveTo(x + 6, v); c.bezierCurveTo(x + 170, v + srnd(-10, 10), x + 330, v + srnd(-10, 10), x + 506, v); c.stroke(); } c.strokeStyle = 'rgba(84,44,16,.6)'; c.lineWidth = 3; c.strokeRect(x, y, 512, 128); } }, true);
-    sheet(X * 2, dl, pod, { roughness: .5 }, 0, 0, (Z0 + Z1) / 2, -N, 0, 44);
-    const tap = tex(512, 512, (c, w) => { c.fillStyle = '#bfe0ea'; c.fillRect(0, 0, w, w); c.fillStyle = '#c9e7ef'; for (let i = 0; i < 4; i++) c.fillRect(i * 128, 0, 64, w); c.fillStyle = '#fff'; cloud(c, 130, 130, 30); cloud(c, 390, 380, 36); c.fillStyle = '#ffe9a0'; star(c, 380, 120, 18); star(c, 120, 380, 15); }, true), sc = mat({ map: tap, roughness: .95 }, .8);
-    sheet(dl, HP, sc, 0, -X, HP / 2, (Z0 + Z1) / 2, 0, N, 26); sheet(dl, HP, sc, 0, X, HP / 2, (Z0 + Z1) / 2, 0, -N, 26); sheet(X * 2, HP, sc, 0, 0, HP / 2, Z1, 0, Math.PI, 26);
-    const o0 = -30, o1 = 42, y0 = 15, y1 = 50; for (const [a, b, c, d] of [[-X, o0, 0, HP], [o1, X, 0, HP], [o0, o1, 0, y0], [o0, o1, y1, HP]]) sheet(b - a, d - c, sc, 0, (a + b) / 2, (c + d) / 2, Z0, 0, 0, 26, a, c);
-    sheet(X * 2, dl, mat({ color: '#fffaf0', roughness: 1 }, .9), 0, 0, HP, (Z0 + Z1) / 2, N);
-    for (const [x, z, a] of [[-X + .4, 6, N], [X - .4, 6, N], [0, Z1 - .4, 0], [0, Z0 + .4, 0]]) deco.matte.add(G.box, '#ffffff', xf(x, 1.8, z, 0, a, 0, a ? dl : X * 2, 3.6, .8));
-    const w = { climb: false, nav: false, wallpaper: true }; colBox(-X - 1, 32, 6, 2, 64, dl, 0, w); colBox(X + 1, 32, 6, 2, 64, dl, 0, w); colBox(0, 32, Z1 + 1, X * 2, 64, 2, 0, w); colBox(0, y0 / 2, Z0 - 1, X * 2, y0, 2, 0, w);
-    // okno i widok za nim
-    for (const x of [o0, (o0 + o1) / 2, o1]) P().add(rbox(2.2, y1 - y0, 1.8, .3), W, xf(x, (y0 + y1) / 2, Z0 + .3)); for (const y of [y0, (y0 + y1) / 2 + 4, y1]) P().add(rbox(o1 - o0 + 2, 2, 1.8, .3), W, xf((o0 + o1) / 2, y, Z0 + .3)); P().add(rbox(o1 - o0 + 8, 1.4, 6, .4), W, xf((o0 + o1) / 2, y0 - 1.2, Z0 + 2.6));
-    const sk = tex(1024, 768, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#6fc6ff'); q.addColorStop(.6, '#dff5ff'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; cloud(c, 230, 150, 50); cloud(c, 700, 220, 44); for (let i = 0; i < 260; i++) { const x = srnd(w), y = 330 + Math.abs(srnd(-1, 1)) * 330 + Math.sin(x / 130) * 50; c.fillStyle = ['rgba(120,196,92,.8)', 'rgba(160,220,120,.8)', 'rgba(92,170,80,.8)', 'rgba(196,236,150,.7)'][i % 4]; c.beginPath(); c.arc(x, y, srnd(24, 64), 0, 7); c.fill(); } });
-    World.sky = new THREE.Mesh(new THREE.PlaneGeometry(150, 100), new THREE.MeshBasicMaterial({ map: sk })); World.sky.position.set(6, 34, Z0 - 30); root.add(World.sky);
-    // zabawki poza areną: szafka, miś, puzzle piankowe, kostki i szklane kulki
-    dr.box(34, 1.6, 15, '#e8bd88', xf(58, 24, 62)); for (const x of [42, 74]) dr.box(1.8, 23, 15, '#e8bd88', xf(x, 11.7, 62)); for (const [x, k] of [[50.5, '#f3ead8'], [65.8, '#ffd7e4']]) { deco.fuzzy.add(rbox(14, 14, 13, .8), k, xf(x, 7.4, 62)); P().add(rbox(4, 1.4, .3, .1), '#59627a', xf(x, 11, 55.4)); }
-    plush(-56, 0, 50, 2.3, 1.25, '#c98a4b', '#f6d9a8', 'mis'); plush(66, 0, -40, -1, .8, '#d9b8ff', '#fff0fb', 'krolik');
-    const PU = ['#f0584f', '#ffcf3a', '#3f9be0', '#5cc46a']; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = -20 + i * 11, z = 45.6 + j * 11, k = PU[(i + j * 2) % 4]; deco.fuzzy.add(rbox(10.7, .7, 10.7, .2), k, xf(x, .36, z)); for (const s of [-3, 0, 3]) { deco.fuzzy.add(G.cyl, k, xf(x + s, .36, z - 5.6, 0, 0, 0, .8, .68, .8)); deco.fuzzy.add(G.cyl, k, xf(x + 5.6, .37, z + s, 0, 0, 0, .8, .68, .8)); } deco.fuzzy.add(new THREE.TorusGeometry(2.4, .7, 6, 24, i % 2 ? 6.28 : 4.4), PU[(i + j * 2 + 1) % 4], xf(x, .5, z, N, 0, i, 1, 1, .5)); }
-    const kos = (x, z, s, k, a) => { P().add(rbox(s, s, s, s * .12), k, xf(x, s / 2, z, 0, a)); const C = Math.cos(a), q = Math.sin(a); for (const [u, v] of [[-.25, -.25], [.25, .25], [0, 0], [.25, -.25], [-.25, .25]]) { P().add(G.sphL, W === k ? '#262a3a' : W, xf(x + (u * C + v * q) * s, s, z + (-u * q + v * C) * s, 0, 0, 0, s * .09, s * .03, s * .09)); P().add(G.sphL, W === k ? '#262a3a' : W, xf(x + (u * C + .5 * q) * s, s / 2 + v * s, z + (-u * q + .5 * C) * s, 0, a, 0, s * .09, s * .09, s * .03)); } };
-    kos(-47, -20, 4, '#2f7fe0', .4); kos(-52, -8, 3.6, '#ffcf24', .9); kos(-20, -48, 3.4, '#f23b34', .3); kos(-12, -51, 3.2, '#2f7fe0', 1); kos(45, 34, 3.6, W, .5); kos(50, 27, 3.4, W, 1.2);
-    const szkl = mat({ color: '#e8fbff', roughness: .05, transparent: true, opacity: .4, depthWrite: false }, 1.6); [[-42, 8], [-46, 14], [44, -8], [49, -2], [42, 12], [14, -46], [-30, 45], [-6, -43]].forEach(([x, z], i) => { const m = new THREE.Mesh(G.sph, szkl); m.scale.setScalar(1.5); m.position.set(x, 1.5, z); root.add(m); P().add(new THREE.TorusGeometry(.7, .22, 6, 18, 3.6), LEGO[i % 4], xf(x, 1.5, z, i, i * 2, 0)); P().add(new THREE.TorusGeometry(.5, .16, 6, 18, 3.2), W, xf(x, 1.5, z, i + 1.4, i, 0)); });
-  }
+  pokojZabaw(dr, [[-47, -20, 4, '#2f7fe0', .4], [-52, -8, 3.6, '#ffcf24', .9], [-20, -48, 3.4, '#f23b34', .3], [-12, -51, 3.2, '#2f7fe0', 1], [45, 34, 3.6, W, .5], [50, 27, 3.4, W, 1.2]],
+    [[-42, 8], [-46, 14], [44, -8], [49, -2], [42, 12], [14, -46], [-30, 45], [-6, -43]]);
   dr.siatka(drewnoM); ka.siatka(kartonM); pi.siatka(piasekM).castShadow = false;
 
   // ---------- ruchome zabawki i premie ----------

@@ -501,6 +501,7 @@ function buildWorld() {
   buildMap(JEZIORO, buildLake);
   buildMap(BASN, buildFairy);
   buildMap(FORTECA, buildToyboxDust);
+  buildMap(DYWAN, buildDywan);
 }
 
 // ---------- krok świata ----------
