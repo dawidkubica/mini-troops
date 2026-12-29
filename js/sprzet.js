@@ -1,7 +1,7 @@
 // Sprzęt dodatkowy: zasłona dymna (klawisz G) i tarcze do znalezienia na mapie.
 
 const SPRZET = {
-  dym: { rzadki: 2.4, ile: 2, odnowa: 18, czas: 8, r: 4.4, granaty: 12, deszcz: 72 },   // ładunki, co ile sekund wraca jeden, jak długo wisi, promień, ile chmur naraz z granatów i z deszczu dymu
+  dym: { rzadki: 1.5, ile: 2, odnowa: 18, czas: 8, r: 4.4, granaty: 12, deszcz: 72 },   // ładunki, co ile sekund wraca jeden, jak długo wisi, promień, ile chmur naraz z granatów i z deszczu dymu
   tarcza: { sila: 200, blisko: 1.6, daleko: .6, zasieg: 25 },   // zużycie = siła sieci razy mnożnik zależny od odległości rzucającego
 };
 const ZWIAZANY = { min: 3, ochrona: 5, tempo: .25, zasieg: 2.8, bot: [7, 11] };   // po ilu sekundach można uwolnić, ochrona potem, prędkość, zasięg klawisza E, kiedy bot uwalnia się sam
@@ -34,7 +34,7 @@ const Sprzet = {
       fragmentShader: `uniform sampler2D uSzum; uniform float uG, uJ, uT, uRz; uniform vec3 uS, uFK, uP, uPion; uniform vec2 uF; varying vec2 vU, vP; varying vec3 vC, vK, vO; varying float vR, vN;
         void main() { float d = length(vU); if (d > 1.) discard; vec2 q = vU * .17 + vN * vec2(.37, .71); vec4 a = texture2D(uSzum, q + uT * .005), b = texture2D(uSzum, q * 2.3 - uT * .008); float n = a.r * .6 + b.a * .4, h = sqrt(max(0., 1. - d * d)), z = vC.z + h * vR, alfa = 2.;
           #ifdef MIEKKI
-          alfa = smoothstep(1., .42, d + (n - .5) * .8) * smoothstep(1., .75, d) * .94; if (uG > 0.) { vec3 X = vec3(vC.xy + vU * vR, vC.z); float D = distance(X, uP), k = smoothstep(.3, uRz + 1.6, D); alfa *= mix(smoothstep(-.9, .5, dot(X - vO, uPion)), 1., smoothstep(5., 9., D)) * k * k * smoothstep(-3.2, .8, -vC.z - uG) * smoothstep(.4, 1.8, -vC.z); } if (alfa < .01) discard;
+          alfa = smoothstep(1., .42, d + (n - .5) * .8) * smoothstep(1., .75, d) * .94; if (uG > 0.) { vec3 X = vec3(vC.xy + vU * vR, vC.z); float D = distance(X, uP), k = smoothstep(-.6, uRz + .9, D); alfa *= mix(smoothstep(-.9, .5, dot(X - vO, uPion)), 1., smoothstep(5., 9., D)) * k * mix(.13, 1., smoothstep(-.5, 1.1, -vC.z - uG)) * smoothstep(.4, 1.8, -vC.z); } if (alfa < .01) discard;
           #else
           if (uG > 0.) { vec2 e = (vC.xy + vU * vR) * (uG + 1.) / -vC.z - uP.xy; float g = uG + .3 + (uRz - .3) * exp(-dot(e, e) * .06); if (-(vC.z - h * vR) < g) discard; z = min(z, -g); } z = min(z, -.12);
           #endif
@@ -60,7 +60,7 @@ const Sprzet = {
   wChmurze(q, x, y, z) { const R = SPRZET.dym.r * .92 * q.k; return R < .5 ? -1 : 1 - Math.sqrt((x - q.p.x) ** 2 + ((y - q.p.y - 1.6) * 1.35) ** 2 + (z - q.p.z) ** 2) / R; },
   // czy dym zasłania odcinek a-b; tak samo dla botów i dla gracza. Z bardzo bliska widać mimo dymu
   hides(a, b) {
-    for (const q of this.clouds) { if (q.t <= 0 || q.k < .3) continue; const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, L = x * x + y * y + z * z; if (L < 6) return false; const cy = q.p.y + 1.6, k = clamp(((q.p.x - a.x) * x + (cy - a.y) * y + (q.p.z - a.z) * z) / L, 0, 1); if (this.wChmurze(q, a.x + x * k, a.y + y * k, a.z + z * k) > .06) return true; } return false;
+    for (const q of this.clouds) { if (q.t <= 0 || q.k < .3) continue; const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, L = x * x + y * y + z * z; if (L < 4) return false; const cy = q.p.y + 1.6, k = clamp(((q.p.x - a.x) * x + (cy - a.y) * y + (q.p.z - a.z) * z) / L, 0, 1); if (this.wChmurze(q, a.x + x * k, a.y + y * k, a.z + z * k) > .06) return true; } return false;
   },
   step(dt, time, soldiers) {
     for (const s of soldiers) { s.smokeCd = Math.max(0, (s.smokeCd || 0) - dt); if (s.smoke < SPRZET.dym.ile && !this.naMecz) s.smoke = Math.min(SPRZET.dym.ile, s.smoke + dt / SPRZET.dym.odnowa); }
