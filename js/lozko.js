@@ -1,7 +1,7 @@
 // Dwunasta mapa: „Bitwa na łóżku”. Układ policzony ze zdjęcia: łóżko 80 x 72, noga po stronie zielonych, wezgłowie po stronie pomarańczowych.
 // Pośrodku miś w świecącym kręgu, po bokach wieże z poduszek, koce-pochylnie i zamek przy wezgłowiu. Granica gry biegnie dokładnie krawędzią łóżka.
 
-const LOZKO = { id: 'lozko', name: 'Bitwa na łóżku', opis: 'Poduszki, koce i miś', light: .68, dach: true,
+const LOZKO = { id: 'lozko', name: 'Bitwa na łóżku', opis: 'Poduszki, koce i miś', light: .68, dach: true, pulap: 40, skraj: [40, 36],      // pulap: powyżej jest sufit, skraj: tu kończy się materac, więc woda nie sięga dalej
   x: 40, z: 36,      // połowa długości i szerokości łóżka: tu kończy się mapa
   base: [[[-32, -10.4], [-24, -17.6], [-36.4, -10.4], [-24, 3], [-29, 13.6]], [[26, 30.4], [32, 25], [24, 23.4], [29, 33.6], [21, 33]]],
   spawns: [[-36, -10], [34, 34], [-37, -32], [29, 24], [-36, 18], [36, -25], [-24, 32], [20, 33], [3, -28], [2, 31], [-22, -4], [27, -2], [-31, 26], [15, 9]],

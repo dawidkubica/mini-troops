@@ -7,10 +7,12 @@ const POGODA = {
   cukier: { mgla: 32 },
   mglaZnika: 75, bot: .85,      // ile sekund rozchodzi się mgła; boty widzą tylko taką część zasięgu mgły
   // do: najwyższy poziom wody, od: poziom na początku (gdy na mapie nie ma jeziora), nier: nierówności, przez które płaska ziemia zalewa się po kawałku
-  mapy: { wulkan: { do: .95, nier: .1 }, osiedle: { do: .6, nier: .34 }, jezioro: { do: .8, nier: .14 }, basn: { od: -.05, do: .6, nier: .34 }, forteca: { od: -.05, do: 1.02, nier: .22 }, wanna: { do: .65, nier: .1 }, ogrod: { do: .5, nier: .3 } },
+  mapy: { wulkan: { do: .95, nier: .1 }, osiedle: { do: .6, nier: .34 }, jezioro: { do: .8, nier: .14 }, basn: { od: -.05, do: .6, nier: .34 }, forteca: { od: -.05, do: 1.02, nier: .22 }, wanna: { do: .65, nier: .1 }, ogrod: { do: .5, nier: .3 },
+    pokoj: { od: -.05, do: .6, nier: .34 }, sklep: { od: -.25, do: .55, nier: .3 }, dywan: { od: -.05, do: .55, nier: .34 }, lozko: { od: -.05, do: .6, nier: .26 } },
 };
 
 const Pogoda = (() => {
+  const ziemia = (x, z) => World.terrain ? World.terrain.at(x, z) : groundY(x, z);      // pokój i sklep mają płaską podłogę zamiast terenu
   const X0 = -64, X1 = 64, Z0 = -56, Z1 = 50, PX = 136, PZ = 112, SN = 544, SM = 448;      // siatka pola i mapa śladów (kratka 25 cm)
   const slad = new Uint8Array(SN * SM); let sladT = null, brudny = false, sladC = 0, zasyp = 0, koszt = 0, P = null, mgT = null;
   const U = { uGr: { value: 0 }, tSlad: { value: null }, uL: { value: -99 }, uP: { value: 0 }, uKal: { value: POGODA.ulewa.kaluza } };
@@ -57,20 +59,20 @@ const Pogoda = (() => {
 
   // ---------- pole mapy: liczone raz, na początku meczu ----------
   function przygotuj() {
-    if (P && P.map === cur) return; zwolnij(); if (cur.wnetrze) return; const kr = Graf.q.pbr ? .4 : Graf.q.detal ? .5 : .8; P = { map: cur };
+    if (P && P.map === cur) return; zwolnij(); const kr = Graf.q.pbr ? .4 : Graf.q.detal ? .5 : .8; P = { map: cur };
     if (!sladT) { sladT = new THREE.DataTexture(slad, SN, SM, THREE.RedFormat); sladT.magFilter = sladT.minFilter = THREE.LinearFilter; sladT.unpackAlignment = 1; sladT.needsUpdate = true; U.tSlad.value = Graf.jednostki.tSlad.value = sladT; }
     const H = Graf.wysokosci(true), h = (x, z) => H(x, z), poziom = World.terrain && World.level != null ? World.level : -99;
     // śnieg: leży na wszystkim, co z góry jest w miarę równe, a przy krawędziach robi się cieńszy
     { const xs = ciag(X0, X1, kr), zs = ciag(Z0, Z1, kr), n = xs.length, m = zs.length, T = new Float32Array(n * m), F = new Float32Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) T[j * n + i] = h(xs[i], zs[j]);
-      for (let j = 1; j < m - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i, a = T[k], x = xs[i], z = zs[j]; if (World.terrain && World.terrain.at(x, z) < poziom - .02 && a < poziom + .3 || World.lava && World.lava(x, z) < 1.25 && a < groundY(x, z) + .5) continue; const d = Math.max(Math.abs(a - T[k - 1]), Math.abs(a - T[k + 1]), Math.abs(a - T[k - n]), Math.abs(a - T[k + n]), Math.abs(a - T[k - n - 1]) * .7, Math.abs(a - T[k - n + 1]) * .7, Math.abs(a - T[k + n - 1]) * .7, Math.abs(a - T[k + n + 1]) * .7) / kr; F[k] = a < -50 || cur.graph && a < .5 ? 0 : 1 - gladko(.5, .95, d); }
+      for (let j = 1; j < m - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i, a = T[k], x = xs[i], z = zs[j]; if (World.terrain && World.terrain.at(x, z) < poziom - .02 && a < poziom + .3 || !World.terrain && World.lake && groundY(x, z) < -.05 && a < .1 || World.lava && World.lava(x, z) < 1.25 && a < groundY(x, z) + .5) continue; const d = Math.max(Math.abs(a - T[k - 1]), Math.abs(a - T[k + 1]), Math.abs(a - T[k - n]), Math.abs(a - T[k + n]), Math.abs(a - T[k - n - 1]) * .7, Math.abs(a - T[k - n + 1]) * .7, Math.abs(a - T[k + n - 1]) * .7, Math.abs(a - T[k + n + 1]) * .7) / kr; F[k] = a < -50 || cur.graph && a < .5 ? 0 : 1 - gladko(.5, .95, d); }
       const s = siatka(xs, zs, (x, z, k) => { const i = k % n, j = (k / n) | 0; if (!i || !j || i === n - 1 || j === m - 1) return [T[k], 0, 0]; const f = Math.min(F[k], (F[k] * 2 + F[k - 1] + F[k + 1] + F[k - n] + F[k + n]) / 5, (F[k - 1 - n] + F[k + 1 - n] + F[k - 1 + n] + F[k + 1 + n]) / 3); return [T[k], f * (.55 + .85 * gladko(.25, .75, szum(x, z, .11))), 0]; });
       s.g.computeVertexNormals(); const o = new THREE.Mesh(s.g, matSniegu()); o.receiveShadow = true; o.frustumCulled = false; o.visible = false; scene.add(o); P.s = { ...s, o, kr: (X1 - X0) / (n - 1), krz: (Z1 - Z0) / (m - 1) }; }
     // woda: poziom rośnie od najniższych miejsc, a osobno rozlewają się kałuże
     { const o = POGODA.mapy[cur.id], kal = (cur.kaluze ? cur.kaluze.map(p => ({ ...p })) : Akcje.miejsca(cur.graph ? 18 : 30, 2.8, 6)), sk = cur.graph ? [] : [90, 140, 350], xs = [...sk.map(v => -v).reverse(), ...ciag(X0, X1, kr * 1.2), ...sk], zs = [...sk.map(v => -v).reverse(), ...ciag(Z0, Z1, kr * 1.2), ...sk];
-      const g = cur.graph ? h : (x, z) => World.terrain.at(x, z), n = xs.length, m = zs.length, D = new Float32Array(n * m).fill(1e3); if (poziom > -9) { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (g(xs[i], zs[j]) < poziom) D[j * n + i] = 0; const kk = (X1 - X0) / Math.round((X1 - X0) / (kr * 1.2)); for (let k = n; k < n * m; k++) D[k] = Math.min(D[k], k % n ? D[k - 1] + kk : 1e3, D[k - n] + kk); for (let k = n * m - n - 1; k >= 0; k--) D[k] = Math.min(D[k], k % n < n - 1 ? D[k + 1] + kk : 1e3, D[k + n] + kk); }
+      const g = cur.graph ? h : ziemia, sj = cur.skraj, n = xs.length, m = zs.length, D = new Float32Array(n * m).fill(1e3); if (poziom > -9) { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (g(xs[i], zs[j]) < poziom) D[j * n + i] = 0; const kk = (X1 - X0) / Math.round((X1 - X0) / (kr * 1.2)); for (let k = n; k < n * m; k++) D[k] = Math.min(D[k], k % n ? D[k - 1] + kk : 1e3, D[k - n] + kk); for (let k = n * m - n - 1; k >= 0; k--) D[k] = Math.min(D[k], k % n < n - 1 ? D[k + 1] + kk : 1e3, D[k + n] + kk); }
       const s = siatka(xs, zs, (x, z, k) => {
         const y = g(x, z), N = gladko(.22, .78, szum(x + 40, z, .075)); let b = 9; for (const p of kal) { const R = p.r * POGODA.ulewa.rozlew, d = Math.hypot(p.x - x, p.z - z); if (d > R * 1.2) continue; b = Math.min(b, d / R + (szum(x, z, .3) - .5) * .5 + Math.abs(y - p.y) * (cur.graph ? 9 : 2.2) + (cur.graph && d > p.r ? 9 : 0)); }
-        const lawa = World.lava && World.lava(x, z) < 1.1; return [y, lawa || !o ? 99 : y < poziom ? 0 : o.nier * (poziom > -9 ? N * .55 + Math.min(1, D[k] / 32) * .45 : N), lawa ? 9 : b]; });
+        const kraj = sj ? Math.max(0, Math.abs(x) - sj[0] + 3, Math.abs(z) - sj[1] + 3) * .4 : 0, lawa = World.lava && World.lava(x, z) < 1.1; return [y, lawa || !o ? 99 : y < poziom ? 0 : o.nier * (poziom > -9 ? N * .55 + Math.min(1, D[k] / 32) * .45 : N) + kraj, lawa ? 9 : b + kraj * 3]; });
       s.g.computeVertexNormals(); const mt = matWody(), w = cur.lustra && cur.lustra[0]; if (w) {      // ta sama faktura i skala co woda na mapie
         w.updateWorldMatrix(true, false); const q = w.geometry.attributes, a = V3(), W = []; for (const i of [0, 1, 2, q.position.count - 1, q.position.count >> 1]) { a.fromBufferAttribute(q.position, i).applyMatrix4(w.matrixWorld); W.push([a.x, a.z, q.uv.getX(i), q.uv.getY(i)]); } const uk = (e, f) => { let A = 0, B = W[0][e + 2], best = 0; for (const c of W) for (const d of W) if (Math.abs(c[e] - d[e]) > best) { best = Math.abs(c[e] - d[e]); A = (c[e + 2] - d[e + 2]) / (c[e] - d[e]); B = c[e + 2] - A * c[e]; } return [A, B]; }, [a1, b1] = uk(0), [a2, b2] = uk(1), uv = new Float32Array(n * m * 2); for (let k = 0; k < n * m; k++) { uv[k * 2] = s.p[k * 3] * a1 + b1; uv[k * 2 + 1] = s.p[k * 3 + 2] * a2 + b2; } s.g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
       const t = Graf.tafla(new THREE.Mesh(s.g, mt)); t.receiveShadow = true; t.frustumCulled = false; t.renderOrder = 1; t.visible = false; scene.add(t); P.w = { ...s, o: t, xs, zs, i0: sk.length, kr: xs[sk.length + 1] - xs[sk.length], krz: zs[sk.length + 1] - zs[sk.length], kal, op: o, od: o ? o.od ?? poziom : -99 }; }
@@ -91,7 +93,7 @@ const Pogoda = (() => {
       if (!P || this.woda < .004) return 0; const w = P.w, i = Math.round((x - X0) / w.kr), j = Math.round((z - Z0) / w.krz); if (i < 0 || j < 0 || i >= w.n - 2 * w.i0 || j >= w.m - 2 * w.i0) return 0;
       const k = (j + w.i0) * w.n + i + w.i0, g = w.p[k * 3 + 1], zal = U.uL.value - g - w.a[k * 3], kal = Math.min(U.uP.value - w.a[k * 3 + 1], .7) * POGODA.ulewa.kaluza; if (zal <= 0 && kal <= 0) return 0; return Math.max(0, g + Math.max(Math.min(U.uL.value - g, zal * 2.5), kal) - (y ?? g));
     },
-    lustro(x, z) { const g = this.glebia(x, z); return g > .01 ? (cur.graph ? null : World.terrain.at(x, z) + g) : null; },
+    lustro(x, z) { const g = this.glebia(x, z); return g > .01 ? (cur.graph ? null : ziemia(x, z) + g) : null; },
     // wydeptuje śnieg wokół punktu
     depcz(x, z, r, k = 1) {
       const K = SN / PX, a = (x + PX / 2) * K, b = (z + PZ / 2) * K, R = r * K; for (let j = Math.max(0, Math.floor(b - R)); j <= Math.min(SM - 1, b + R); j++) for (let i = Math.max(0, Math.floor(a - R)); i <= Math.min(SN - 1, a + R); i++) { const d = Math.hypot(i - a, j - b) / R, v = 255 * Math.min(1, (1 - d) * 2.6) * k; if (d < 1 && slad[j * SN + i] < v) { slad[j * SN + i] = v; brudny = true; } }
@@ -109,7 +111,7 @@ const Pogoda = (() => {
       this.zaspy = do_(this.zaspy, w === 'snieg' ? 1 : 0, sn.rosnie, sn.topnieje); this.woda = do_(this.woda, w === 'ulewa' ? 1 : 0, ul.rosnie, ul.opada);
       let q = 0; for (const [k, D] of this.mgly()) q = Math.max(q, k / D); this.zasieg = q > 0 ? 1 / Math.max(q, .0033) : 1e3;
       if (!P || P.map !== cur) return;
-      U.uGr.value = this.grubosc; U.uP.value = this.woda ? .12 + Math.sqrt(this.woda) * .98 : 0; const o = P.w.op; U.uL.value = o && this.woda > .004 ? P.w.od + (o.do - P.w.od) * this.woda ** 1.35 : -99; przybor = o && World.level != null && this.woda > .004 ? U.uL.value - World.level : 0;
+      U.uGr.value = this.grubosc; U.uP.value = this.woda ? .12 + Math.sqrt(this.woda) * .98 : 0; const o = P.w.op; U.uL.value = o && this.woda > .004 ? P.w.od + (o.do - P.w.od) * this.woda ** 1.35 : -99; const lustro = World.level ?? (World.terrain || !World.lake ? null : -.25); przybor = o && lustro !== null && this.woda > .004 ? U.uL.value - lustro : 0;
       if (this.zaspy > .01) { for (const s of S) if (s.ground && !s.naLodzie && this.snieg(s.p.x, s.p.z, s.p.y) > 0) this.depcz(s.p.x, s.p.z, s.lezy || s.tied || s.slide > 0 || !s.alive ? .8 : sn.slad); for (const v of pojazdy) if (!v.pilka) this.depcz(v.c.x, v.c.z, 1.5); }
       else if (sladC) { slad.fill(0); brudny = true; } sladC = this.zaspy > .01;
       if (w === 'snieg' && (zasyp += dt * 255 / sn.zasypie) >= 3) { zasyp -= 3; for (let i = 0; i < slad.length; i++) if (slad[i]) slad[i] = Math.max(0, slad[i] - 3); brudny = true; }

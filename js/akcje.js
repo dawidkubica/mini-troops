@@ -58,7 +58,7 @@ const Akcje = {
   },
   // czy akcja ma sens na tej mapie i w tej rozgrywce
   pasuje(id) {
-    const mokro = Pogoda.woda > .03, bialo = Pogoda.zaspy > .03; if (id === 'ulewa') return !cur.wnetrze && !bialo; if (id === 'snieg') return !cur.wnetrze && !mokro; if ((id === 'sok' || id === 'szczyt' && World.lava) && (Pogoda.woda > .2 || Pogoda.zaspy > .2)) return false; if (id === 'ksiezyc') return !cur.graph; if (id === 'magnes') return !!BRONIE[0].net; return true;
+    const mokro = Pogoda.woda > .03, bialo = Pogoda.zaspy > .03; if (id === 'ulewa') return !bialo; if (id === 'snieg') return !mokro; if ((id === 'sok' || id === 'szczyt' && World.lava) && (Pogoda.woda > .2 || Pogoda.zaspy > .2)) return false; if (id === 'ksiezyc') return !cur.graph; if (id === 'magnes') return !!BRONIE[0].net; return true;
   },
   // pierwszy raz narysowany materiał musi się skompilować, a to przycina grę. Dlatego wszystko, co akcje mogą pokazać,
   // rysuje się raz na początku meczu: malutkie i schowane pod kamerą.
@@ -109,7 +109,7 @@ const Akcje = {
     const h = Math.round(Math.max(Pogoda.mDeszcz, Pogoda.mSnieg * .6) * 20) / 20; if (this.chmury !== h) { this.chmury = h; applyNight(night); }
     const L = this.baseny.length ? this.baseny : this.plamy, U = Graf.jednostki; U.uSnieg.value = Math.min(1, Pogoda.zaspy * 7); U.uLod.value = this.lodK || 0; U.uIlePlam.value = Math.min(16, L.length); for (let i = 0; i < 16 && i < L.length; i++) U.uPlamy.value[i].set(L[i].x, L[i].z, L[i].r * L[i].m.scale.x);
     // pod dachem deszcz nie pada
-    const pada = this.deszczK > .01 || this.sniegK > .01; if (pada && (this.dachT = (this.dachT || 0) - dt) <= 0) { this.dachT = .25; this.dach = rayWorld(oko, V3(0, 1, 0), 40).col ? 1 : 0; } this.dachK = lerp(this.dachK || 0, this.dach || 0, Math.min(1, dt * 6));
+    const pada = this.deszczK > .01 || this.sniegK > .01; if (pada && (this.dachT = (this.dachT || 0) - dt) <= 0) { this.dachT = .25; this.dach = rayWorld(oko, V3(0, 1, 0), cur.wnetrze ? 24 : 40).col ? 1 : 0; } this.dachK = lerp(this.dachK || 0, this.dach || 0, Math.min(1, dt * 6));
     for (const [o, a] of [[this.deszcz, pada ? this.deszczK * (1 - this.dachK) * .8 : 0], [this.puder, m * .9], [this.platki, pada ? this.sniegK * (1 - this.dachK) * .95 : 0]]) { o.visible = a > .01 || !!this.cieple; if (!o.visible) continue; const u = o.material.uniforms; u.uT.value = t; u.uOko.value.copy(oko); u.uA.value = a; u.uP.value = Graf.piksel || 700; }
     const s = this.h && this.h.me(); this.aureola.visible = !!s && c > .3 && !s.m.g.visible === false && s.alive; if (this.aureola.visible) this.aureola.position.set(s.p.x, s.p.y + (s.crouch ? 1.35 : 2.12) + Math.sin(t * 3) * .02, s.p.z);
   },
