@@ -2,11 +2,12 @@
 // łapią motyle po jednym i wpuszczają je do szklanego słoika w swojej bazie. Boty też łapią, ale legendarne motyle zostawiają graczowi.
 
 // ile: motyli naraz na mapie   nowy: po ilu sekundach przylatuje następny [od, do]   zasieg: jak daleko sięga siatka gracza w metrach   oddaje: jak blisko słoika trzeba podejść
+// czas: długość wyprawy w sekundach   sloik: ile razy słoik jest większy od podstawowego (3,9 m)
 // wlasne: jak często wypada gatunek z tej mapy zamiast wspólnego   nieznane: ile razy chętniej przylatuje gatunek, którego gracz jeszcze nie ma
 // legenda: szansa na pierwszego i drugiego legendarnego w meczu, sekundy meczu, w których przylatuje [od, do], i ile sekund zostaje
 // bot: przerwa między motylami [od, do] i szansa, że machnięcie się uda
-const LAKA = { czas: 360, ile: 12, nowy: [2, 6], zasieg: 3.1, oddaje: 4.8, macha: .42, wlasne: .42, nieznane: 1.7, szybko: { pospolity: 2.2, rzadki: 2.6, bardzo: 3, legendarny: 3.3 },
-  legenda: { szansa: [.45, .15], kiedy: [[45, 120], [190, 260]], zostaje: 85 }, bot: { przerwa: [22, 45], umie: .6 } };
+const LAKA = { czas: 180, sloik: 1.65, ile: 12, nowy: [2, 6], zasieg: 3.1, oddaje: 5.8, macha: .42, wlasne: .42, nieznane: 1.7, szybko: { pospolity: 2.2, rzadki: 2.6, bardzo: 3, legendarny: 3.3 },
+  legenda: { szansa: [.45, .1], kiedy: [[25, 80], [115, 130]], zostaje: 50 }, bot: { przerwa: [14, 30], umie: .6 } };
 
 // album gracza: co już złapał; zapisany na tym urządzeniu
 const Album = {
@@ -31,7 +32,7 @@ const Laka = {
       q.add(limb([-.35, .3, .1], [.05, 1.5, -.05], .07, .05), '#8a5f3c'); q.add(limb([.05, 1.5, -.05], [.55, 2.2, .1], .05, .03), '#8a5f3c'); q.add(limb([-.05, 1.2, 0], [-.55, 1.9, -.2], .045, .03), '#8a5f3c'); for (const [x, y, z, a] of [[.55, 2.2, .1, .5], [.34, 1.95, .16, -.6], [-.55, 1.9, -.2, 2.4], [-.36, 1.7, .02, 1], [.12, 1.6, .16, .2]]) q.add(G.sphL, '#5fc24a', xf(x, y, z, .4, a, .3, .2, .035, .11));
       for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .25 + (i * .37 % 1) * .85; q.add(G.cone, i % 2 ? '#7fd45a' : '#5fb83f', xf(Math.cos(a) * r, .47, Math.sin(a) * r, .12 * Math.sin(i), 0, .12 * Math.cos(i), .035, .3 + i % 3 * .1, .035)); } for (const [x, z, k] of [[.7, .5, '#ff8fc2'], [-.75, .4, '#ffd23f'], [.2, -.8, '#ffffff']]) { q.add(limb([x, .3, z], [x, .75, z], .025), '#4a9a3a'); for (let i = 0; i < 5; i++) q.add(G.sphL, k, xf(x + Math.cos(i * 1.257) * .09, .78, z + Math.sin(i * 1.257) * .09, 0, 0, 0, .075, .04, .075)); q.add(G.sphL, '#f0a020', xf(x, .8, z, 0, 0, 0, .05)); }
       g.add(q.mesh(M.plastic)); const p = new Merge(); p.add(new THREE.CylinderGeometry(1.14, 1.14, .3, 36), c.body, xf(0, .15, 0)); p.add(new THREE.TorusGeometry(1.14, .04, 8, 36), c.light, xf(0, .02, 0, Math.PI / 2, 0, 0)); p.add(new THREE.CylinderGeometry(.9, .98, .08, 32), c.light, xf(0, .33, 0)); for (let i = 0; i < 6; i++) p.add(G.cyl, c.dark, xf(Math.cos(i * 1.05) * .55, .36, Math.sin(i * 1.05) * .55, 0, 0, 0, .07, .05, .07)); p.add(G.sph, '#ffd23f', xf(0, .48, 0, 0, 0, 0, .16));
-      const wieko = p.mesh(M.plastic); wieko.position.y = 3.42; g.add(wieko); g.visible = false; scene.add(g); return { g, wieko, otw: 0, w: [] };
+      const wieko = p.mesh(M.plastic); wieko.position.y = 3.42; g.add(wieko); g.scale.setScalar(LAKA.sloik); g.visible = false; scene.add(g); return { g, wieko, otw: 0, w: [] };
     });
     // kwiaty: jeden wspólny model na mecz, stawiany w wylosowanych miejscach
     this.kwiaty = null;
@@ -39,14 +40,21 @@ const Laka = {
   // ziemia pod nogami: na mapach piętrowych liczy się pomost
   dol(x, z) { return cur.navY ? Math.max(groundY(x, z), cur.navY(x, z)) : groundY(x, z); },
 
+  // słoik jest szeroki, więc staje w najbliższym bazie miejscu, gdzie jest równo, nic nie zasłania i da się go obejść; wynik zapamiętuje mapa
+  bazy(B) {
+    if (cur.graph) return B; if (cur.sloikPoz) return cur.sloikPoz; if (!cur.osiag) Ratunek.zasiegBotow(); const R = 1.32 * LAKA.sloik, H = 4.2 * LAKA.sloik, gora = V3(0, 1, 0);
+    const pasuje = (x, z, y0, luz) => { const y = groundY(x, z); if (Math.abs(x) > 57 || Math.abs(z) > 43 || Math.abs(y - y0) > 2 || !cur.osiag[toJ(z) * NX + toI(x)] || depthAt(x, z) > 0 || (World.lava && World.lava(x, z) < R + 1.5) || floorBlocked(x, z, R + luz)) return false; for (let a = 0; a < 9; a++) { const r = a < 8 ? R : 0, u = x + Math.cos(a * .785) * r, v = z + Math.sin(a * .785) * r; if (Math.abs(groundY(u, v) - y) > .35 || rayWorld(V3(u, y + .6, v), gora, H).col) return false; } return true; };
+    return cur.sloikPoz = B.map(b => { for (const luz of [1.7, .9, .3]) for (let d = 0; d <= 11; d += .75) for (let i = 0, n = d ? 20 : 1; i < n; i++) { const x = b[0] + Math.cos(i * 6.283 / n) * d, z = b[1] + Math.sin(i * 6.283 / n) * d; if (pasuje(x, z, b[2], luz)) return [x, z, groundY(x, z)]; } return b; });
+  },
+
   // ---------- początek i koniec ----------
   start() {
     this.stop(); this.on = true; const S = Tryb.spots(), h = this.h; Skrzydla.od(); this.czas = 0; this.czekaj = 0; this.leg = null; this.zlapane = 0; this.nowe = new Set();
     for (const p of powerups) if (p.type !== 'gwiazda') { p.off = 1e9; p.m.visible = false; }      // zostają tylko gwiazdki
     // na mapach z siatką dróg słoik jest twardy; w małpim gaju nie, żeby nikogo nie zrzucał z platformy
-    if (!cur.graph) { if (!cur.sloikCols) cur.sloikCols = S.base.map(([x, z, y]) => colBox(x, y + 1.7, z, 2.1, 3.4, 2.1, .785)); for (const c of cur.sloikCols) c.on = true; buildGrid(); }
+    if (!cur.graph) { if (!cur.sloikCols) cur.sloikCols = S.base.map(([x, z, y]) => colBox(x, y + 1.7 * LAKA.sloik, z, 2.1 * LAKA.sloik, 3.4 * LAKA.sloik, 2.1 * LAKA.sloik, .785)); for (const c of cur.sloikCols) c.on = true; buildGrid(); }
     this.sloiki.forEach((q, t) => { const [x, z, y] = S.base[t]; q.g.position.set(x, y + .1, z); q.g.visible = true; q.w = []; q.otw = 0; q.wieko.position.y = 3.42; q.wieko.rotation.z = 0; });
-    for (const s of h.soldiers) { ubierz(s, true); this.czysc(s); s.lista = []; s.spacer = null; s.safe = 0; s.przerwa = rnd(1, 25); const b = S.base.find(b => Math.hypot(s.p.x - b[0], s.p.z - b[1]) < 2.3 && Math.abs(s.p.y - b[2]) < 3); if (b) { const a = Math.atan2(s.p.z - b[1], s.p.x - b[0]); s.p.x = b[0] + Math.cos(a) * 2.6; s.p.z = b[1] + Math.sin(a) * 2.6; } }
+    for (const s of h.soldiers) { ubierz(s, true); this.czysc(s); s.lista = []; s.spacer = null; s.safe = 0; s.przerwa = rnd(1, 25); const b = S.base.find(b => Math.hypot(s.p.x - b[0], s.p.z - b[1]) < LAKA.sloik * 1.5 + .4 && Math.abs(s.p.y - b[2]) < 3); if (b) { const a = Math.atan2(s.p.z - b[1], s.p.x - b[0]); s.p.x = b[0] + Math.cos(a) * (LAKA.sloik * 1.5 + .7); s.p.z = b[1] + Math.sin(a) * (LAKA.sloik * 1.5 + .7); } }
     // miejsca z kwiatami, na których siadają motyle
     let K = Akcje.miejsca(14, 1.2, cur.graph ? 7 : 12); if (K.length < 6) K = K.concat(Akcje.miejsca(8, .9, 6)); if (!K.length) K = S.base.map(b => ({ x: b[0] + 4, y: b[2], z: b[1], r: 1 })); this.miejsca = K; this.posadz(K);
     const L = LAKA.legenda; this.plan = L.kiedy.map((k, i) => Math.random() < L.szansa[i] ? rnd(...k) : 1e9);
@@ -147,21 +155,21 @@ const Laka = {
   koniec() { const S = Tryb.spots().base; for (const s of this.h.soldiers) if (s.motyl) this.oddaj(s, s.motyl, S[s.team]); },
   // motyle w słoiku fruwają w kółko, siadają na gałązce i zostają do końca meczu
   sloik(q, dt, time, b) {
-    q.otw = Math.max(0, q.otw - dt); const u = clamp(Math.min(q.otw, 1.5 - q.otw) * 3.5, 0, 1); q.wieko.position.y = 3.42 + u * .75; q.wieko.position.x = u * .55; q.wieko.rotation.z = -u * .55; const Y = b[2] + .1, ile = q.w.length, sk = clamp(1.8 / Math.sqrt(ile + 3), .27, .55);
+    q.otw = Math.max(0, q.otw - dt); const u = clamp(Math.min(q.otw, 1.5 - q.otw) * 3.5, 0, 1); q.wieko.position.y = 3.42 + u * .75; q.wieko.position.x = u * .55; q.wieko.rotation.z = -u * .55; const Y = b[2] + .1, K = LAKA.sloik, ile = q.w.length, sk = K * clamp(2.35 / Math.sqrt(ile + 3), .36, .56), brzeg = 1.24 - sk / K * .85;
     for (const o of q.w) {
-      o.t += dt; if (o.st === 'wlot') { const k = Math.min(1, o.t / 1.1), e = k * k * (3 - 2 * k); _v.set(b[0], Y + 4.3, b[1]); if (k < .6) o.p.lerpVectors(o.od, _v, Math.min(1, e / .648)); else o.p.lerpVectors(_v, V3(b[0], Y + 2, b[1]), (k - .6) / .4); o.yaw = Math.atan2(o.od.x - b[0], o.od.z - b[1]); o.kat = .3 + Math.sin(time * 24) * .8; if (k >= 1) { o.st = 'sloik'; o.a = o.yaw; o.r = .1; o.wys = 2; o.kier = Math.random() < .5 ? -1 : 1; } }
-      else { const w = Math.sin(time * .23 + o.z * 3) > .35 && ile > 0, pr = o.kier * (w ? .12 : .75 + o.z * .05); o.a += pr * dt; const r = .3 + .42 * (.5 + .5 * Math.sin(time * .5 + o.z * 2)), h = 1 + 1.75 * (.5 + .5 * Math.sin(time * (.31 + o.z * .02) + o.z * 5)); o.r += (r - o.r) * dt * 1.5; o.wys += (h - o.wys) * dt * (w ? .2 : 1); o.p.set(b[0] + Math.cos(o.a) * o.r, Y + o.wys + Math.sin(time * 3 + o.z) * .05, b[1] + Math.sin(o.a) * o.r); o.yaw = o.kier > 0 ? -o.a : -o.a + Math.PI; o.kat = w ? .7 + Math.sin(time * 1.6 + o.z) * .6 : .3 + Math.sin(time * 14 + o.faza) * .85; }
-      o.sk += (Math.min(o.sk0 || .5, sk * (.75 + .25 * (o.g.mm / 260))) - o.sk) * Math.min(1, dt * 4); Skrzydla.daj(o.g, o.p, o.yaw, 0, 0, o.kat, o.sk);
+      o.t += dt; if (o.st === 'wlot') { const k = Math.min(1, o.t / 1.1), e = k * k * (3 - 2 * k); _v.set(b[0], Y + 4.3 * K, b[1]); if (k < .6) o.p.lerpVectors(o.od, _v, Math.min(1, e / .648)); else o.p.lerpVectors(_v, V3(b[0], Y + 2 * K, b[1]), (k - .6) / .4); o.yaw = Math.atan2(o.od.x - b[0], o.od.z - b[1]); o.kat = .3 + Math.sin(time * 24) * .8; if (k >= 1) { o.st = 'sloik'; o.a = o.yaw; o.r = .1; o.wys = 2; o.kier = Math.random() < .5 ? -1 : 1; } }
+      else { const w = Math.sin(time * .23 + o.z * 3) > .35 && ile > 0, pr = o.kier * (w ? .12 : .75 + o.z * .05); o.a += pr * dt; const r = brzeg * (.45 + .55 * (.5 + .5 * Math.sin(time * .5 + o.z * 2))), h = .85 + 2.1 * (.5 + .5 * Math.sin(time * (.31 + o.z * .02) + o.z * 5)); o.r += (r - o.r) * dt * 1.5; o.wys += (h - o.wys) * dt * (w ? .2 : 1); o.p.set(b[0] + Math.cos(o.a) * o.r * K, Y + o.wys * K + Math.sin(time * 3 + o.z) * .05, b[1] + Math.sin(o.a) * o.r * K); o.yaw = o.kier > 0 ? -o.a : -o.a + Math.PI; o.kat = w ? .7 + Math.sin(time * 1.6 + o.z) * .6 : .3 + Math.sin(time * 14 + o.faza) * .85; }
+      o.sk += (sk * (.72 + .28 * Math.min(1, o.g.mm / 200)) - o.sk) * Math.min(1, dt * 4); Skrzydla.daj(o.g, o.p, o.yaw, 0, 0, o.kat, o.sk);
     }
   },
   napisy(me, sp) {
     const K = Tryb.marks, b = sp.base[me.team], c = me.motyl; K.length = 0; Tryb.bar = null; Tryb.text = c ? 'Zanieś motyla do swojego słoika' : this.zlapane < 2 ? 'Podejdź do motyla i machnij siatką' : '';
-    if (c) K.push({ x: b[0], y: b[2] + 5, z: b[1], t: 'Słoik', c: 'cel' }); if (this.leg && this.znak > 0) K.push({ x: this.leg.p.x, y: this.leg.p.y + 1.2, z: this.leg.p.z, t: 'Legendarny', c: 'legenda' });
+    if (c) K.push({ x: b[0], y: b[2] + 4 * LAKA.sloik + 1, z: b[1], t: 'Słoik', c: 'cel' }); if (this.leg && this.znak > 0) K.push({ x: this.leg.p.x, y: this.leg.p.y + 1.2, z: this.leg.p.z, t: 'Legendarny', c: 'legenda' });
   },
 
   // ---------- boty ----------
   mission(s) {
-    const sp = Tryb.spots().base[s.team], me = this.h.me(), at = (p, y, r, o) => ({ x: p.x, y, z: p.z, r, ...o }); if (s.motyl) return at({ x: sp[0], z: sp[1] }, sp[2], 4, { carry: true });
+    const sp = Tryb.spots().base[s.team], me = this.h.me(), at = (p, y, r, o) => ({ x: p.x, y, z: p.z, r, ...o }); if (s.motyl) return at({ x: sp[0], z: sp[1] }, sp[2], LAKA.oddaje - .9, { carry: true });
     const spacer = () => { if (!s.spacer || Math.hypot(s.spacer.x - s.p.x, s.spacer.z - s.p.z) < 3) s.spacer = pick(this.miejsca); return at(s.spacer, s.spacer.y, 1.5); }; if (s.przerwa > 0) return spacer();
     s.celT = (s.celT || 0) - .017; if (s.cel && (s.celT <= 0 || !this.wolne.includes(s.cel))) s.cel = null;
     // nie zabiera motyla, do którego idzie już ktoś inny albo przy którym stoi gracz

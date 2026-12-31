@@ -35,7 +35,7 @@ const Tryb = {
 
   // ---------- miejsca na mapie ----------
   spots() {
-    if (cur.spots) return cur.spots;
+    if (cur.spots) return this.motyle && cur.sloikPoz ? { ...cur.spots, base: cur.sloikPoz } : cur.spots;
     if (cur.graph) { const y = cur.base[0][0][2]; return cur.spots = { base: [[-49.5, -.6, y], [49.5, .6, y]], oven: [[0, -38.8, 20, 0], [0, 38.8, 20, Math.PI]] }; }
     const flood = (x, z) => { const F = new Int16Array(NX * NZ).fill(-1), s = freeCell(x, z), Q = [s]; F[s] = 0; for (let k = 0; k < Q.length; k++) { const c = Q[k], i = c % NX, j = (c / NX) | 0; for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (a >= 0 && b >= 0 && a < NX && b < NZ) { const q = b * NX + a; if (!grid[q] && F[q] < 0) { F[q] = F[c] + 1; Q.push(q); } } } return F; };
     const ok = (k, r) => { const x = cellX(k % NX), z = cellZ((k / NX) | 0), y = groundY(x, z); if (grid[k] || Math.abs(x) > 56 || Math.abs(z) > 41 || depthAt(x, z) > 0 || floorBlocked(x, z, r) || rayWorld(_a.set(x, y + .4, z).clone(), V3(0, 1, 0), 5).col) return false; for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (Math.abs(groundY(x + a, z + b) - y) > .45) return false; for (const p of powerups) if (Math.hypot(p.x - x, p.z - z) < r + .8) return false; return true; };
@@ -52,7 +52,7 @@ const Tryb = {
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {
-    this.stop(); this.on = this.id !== 'lapanie'; if (!this.on) return; const S = this.spots();
+    this.stop(); this.on = this.id !== 'lapanie'; if (!this.on) return; if (this.motyle) Laka.bazy(this.spots().base); const S = this.spots();
     this.pads.forEach((p, t) => { p.position.set(S.base[t][0], S.base[t][2], S.base[t][1]); p.visible = this.id !== 'posterunek'; });
     if (this.modul) this.modul.start(); else if (this.id === 'ratunek') Ratunek.start();
     else if (this.id === 'flaga') this.items = ['tort', 'lizak'].map((k, t) => this.home({ m: this.meshes[k], team: t, name: k, at: S.base[t] }));

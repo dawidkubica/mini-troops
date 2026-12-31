@@ -240,9 +240,14 @@ function buildGrid() { slepe.fill(0); buildKratki(); if (cur && cur.navY) for (l
 // wolne kratki, z których żadna droga nie prowadzi do bazy (kieszenie między meblami): boty nie zaczynają w nich drogi ani do nich nie idą
 const slepe = new Uint8Array(NX * NZ);
 function zakamarki() {
-  if (!cur || cur.graph || !cur.base) return; const s = freeCell(cur.base[0][0][0], cur.base[0][0][1]); if (s < 0) return; const F = new Uint8Array(NX * NZ), Q = [s]; F[s] = 1;
-  for (let n = 0; n < Q.length; n++) for (const e of [1, -1, NX, -NX]) { const q = Q[n], k = q + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - q % NX) > 1 || F[k] || grid[k] || !(wolnyKrok(k, q) || maKrok(krokT, k, q))) continue; F[k] = 1; Q.push(k); }
-  for (let k = 0; k < NX * NZ; k++) slepe[k] = !grid[k] && !F[k] ? 1 : 0;
+  if (!cur || cur.graph || !cur.base) return; let s = freeCell(cur.base[0][0][0], cur.base[0][0][1]); if (s < 0) return; let F = null, wolne = 0; for (const v of grid) if (!v) wolne++; const sloik = cur.sloikCols && cur.sloikCols[0].on;
+  // gdy słoik z motylami zostawił przy bazie tylko małą kieszeń, za główny obszar uznajemy ten po drugiej stronie albo na środku mapy
+  for (const p of sloik ? [null, cur.base[1][0], [0, 0], [-20, 0], [20, 0]] : [null]) {
+    if (p) s = freeCell(p[0], p[1]); if (s < 0) continue; const Q = [s]; F = new Uint8Array(NX * NZ); F[s] = 1;
+    for (let n = 0; n < Q.length; n++) for (const e of [1, -1, NX, -NX]) { const q = Q[n], k = q + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - q % NX) > 1 || F[k] || grid[k] || !(wolnyKrok(k, q) || maKrok(krokT, k, q))) continue; F[k] = 1; Q.push(k); }
+    if (Q.length > wolne * .5) break;
+  }
+  if (F) for (let k = 0; k < NX * NZ; k++) slepe[k] = !grid[k] && !F[k] ? 1 : 0;
 }
 function buildKratki() { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = cellX(i), z = cellZ(j); grid[j * NX + i] = floorBlocked(x, z, .75) || (cur && cur.poza && cur.poza(x, z)) ? 1 : 0; wet[j * NX + i] = cur && cur.brod && depthAt(x, z) > .5 && !cur.suche(x, z) ? cur.brod : 1; } }
 function freeCell(x, z) {
