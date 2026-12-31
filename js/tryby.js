@@ -10,10 +10,14 @@ const TRYBY = {
   diament: { name: 'Diamentowy skarb', limit: 40, czas: 300, kolumna: 'Skarb', opis: { laser: 'Rozładowany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo po nokaucie tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.', siec: 'Złapany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo gdy cię złapią, tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.' } },
 };
 
+// „Łapanie motyli” nie jest na liście trybów w menu: ma własne podmenu i zasady w pliku laka.js.
+TRYBY.motyle = { name: 'Łapanie motyli', limit: Infinity, czas: LAKA.czas, opis: 'Spokojna wyprawa z siatką.' };
+
 const Tryb = {
   id: 'lapanie', on: false, h: null, items: [], ovens: [], pads: [], marks: [], text: '', bar: null,
   get lim() { return TRYBY[this.id].limit; }, get ratuje() { return this.on && this.id === 'ratunek'; },
-  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : null : null; },
+  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : this.id === 'motyle' ? Laka : null : null; },
+  get motyle() { return this.on && this.id === 'motyle'; },
   // tryb z jednym życiem na rundę
   get taktyka() { return this.on && this.id === 'ciasto'; }, stoi(s) { return this.taktyka && Ciasto.stoi(s); },
 
@@ -44,7 +48,7 @@ const Tryb = {
 
   // ---------- początek i koniec ----------
   stop() {
-    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
+    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); Laka.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {

@@ -53,6 +53,13 @@ const Snd = {
     s.connect(b); b.connect(this.chain(vol * q.v, dur, q.pan, at)); s.start(t, Math.random() * .4, dur + .02);
   },
 
+  // łapanie motyli: miękkie dźwięki, bez fanfar
+  machniecie(p) { this.noise(620, .9, .28, .2, p); },
+  motyl(p, rz) { const n = { pospolity: [784, 988], rzadki: [784, 988, 1175], bardzo: [784, 988, 1175, 1568], legendarny: [659, 784, 988, 1175, 1568] }[rz] || [784]; n.forEach((f, i) => this.tone(f, f, .5, 'sine', .22, p, i * .13)); },
+  sloik(p) { this.tone(1760, 1750, .5, 'sine', .14, p); this.tone(2640, 2630, .35, 'sine', .07, p, .05); this.tone(1320, 1318, .6, 'sine', .12, p, .22); },
+  legenda() { [523, 659, 784, 1047].forEach((f, i) => { this.tone(f, f, 1.3, 'sine', .16, null, i * .28); this.tone(f * 2, f * 2, .7, 'sine', .05, null, i * .28 + .04); }); },
+  koniecWyprawy() { [523, 659, 784, 659, 1047].forEach((f, i) => this.tone(f, f, .9, 'sine', .2, null, i * .26)); },
+
   // ostrzeżenia przed losową akcją: gwizdek, szum radia, syrena
   gwizdek() { for (const [a, d] of [[0, .16], [.24, .55]]) for (let t = 0; t < d; t += .045) { this.tone(2350, 2500, .05, 'sine', .3, null, a + t); this.tone(2480, 2360, .05, 'triangle', .12, null, a + t + .02); } this.noise(3400, 2, .5, .12, null, .24); },
   radio() { this.noise(1800, .6, .5, .5, null); this.noise(3200, 1.5, .35, .3, null, .4); [880, 1175, 880].forEach((f, i) => this.tone(f, f, .11, 'square', .13, null, .8 + i * .15)); this.noise(1600, .7, .4, .4, null, 1.3); },

@@ -31,9 +31,10 @@
   <div id="przerwa" hidden><h2 id="przerwaT"></h2><p><span id="przerwaK"></span> <b id="kto"></b></p><p id="zwykly"><span id="przerwaW"></span> <b id="wraca">3</b></p><p id="zwiazany" hidden><b id="zwCzas"></b><small>Możesz powoli iść. Kolega też może cię uwolnić.</small></p></div>
   <div id="znaczniki"><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div><div hidden><b></b><span></span></div></div>
   <div id="akcja" role="status" hidden><em></em><b></b><span></span><div><i></i></div></div>
+  <div id="kartaM" role="status" hidden><canvas id="kartaO" width="260" height="140"></canvas><div><span id="kartaT"></span><b id="kartaN"></b><i id="kartaL"></i><p id="kartaI"></p></div></div>
   <div id="zadanie" hidden></div>
   <div id="postep" hidden><span></span><div><i></i></div></div>
-  <div id="stan"><div id="dym"><kbd data-p="dym">G</kbd> <span></span></div><div id="dronW" hidden><kbd data-p="dron">F</kbd> <span></span></div><div id="skarb" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10z"/><path d="M2 10h20M9 10l3 11 3-11-3-6z"/></svg> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div><div id="ladow" hidden></div></div>
+  <div id="stan"><div id="dym"><kbd data-p="dym">G</kbd> <span></span></div><div id="dronW" hidden><kbd data-p="dron">F</kbd> <span></span></div><div id="skarb" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l5 6-10 11L2 10z"/><path d="M2 10h20M9 10l3 11 3-11-3-6z"/></svg> <span></span></div><div id="tarcza" hidden></div><div id="ochrona" hidden></div><div id="turbo" hidden></div><div id="ladow" hidden></div><div id="wSiatce" hidden><canvas id="wSiatceO" width="96" height="52"></canvas><span id="wSiatceN"></span> <small><kbd data-p="laduj">R</kbd> wypuść</small></div></div>
   <div id="widz" hidden>Oglądasz: <b id="widzK"></b><span><kbd id="widzJ">Klik</kbd> następny kolega</span></div>
   <div id="pomoz" hidden>Naciśnij <kbd data-p="wolny">E</kbd> i uwolnij: <b id="pomozK"></b><span id="pomozT"></span></div>
   <div id="lewy"><p><span id="etykieta">Bateria</span><b id="hp">100</b></p><div id="zycie"><i></i><i></i><i></i><i></i><i></i></div><div id="mana"><span><kbd data-p="lina">Ctrl</kbd> Lina</span><div><i></i></div></div></div>
@@ -45,7 +46,7 @@
 </div>
 
 <main id="menu" hidden>
-  <header><h1>Mini Troops: Laser Tag</h1><p>Plastikowe żołnierzyki, 5 na 5, dwanaście bajkowych map</p><button class="lite" id="ustMenu" type="button">Ustawienia</button><div id="apka" hidden><button class="lite" id="aktualizuj" type="button" hidden>Jest nowa wersja! Zaktualizuj</button><button class="lite" id="instaluj" type="button" hidden>Zainstaluj grę</button></div></header>
+  <header><h1 id="naglowek">Mini Troops: Laser Tag</h1><h1 id="naglowekM" hidden>Łapanie motyli</h1><button id="doMotyli" type="button"><canvas id="doMotyliO" width="120" height="66"></canvas>Łapanie motyli</button><button class="lite" id="ustMenu" type="button">Ustawienia</button><div id="apka" hidden><button class="lite" id="aktualizuj" type="button" hidden>Jest nowa wersja! Zaktualizuj</button><button class="lite" id="instaluj" type="button" hidden>Zainstaluj grę</button></div></header>
   <div id="panel">
     <div id="gora"><fieldset><legend>Wybierz mapę</legend><div id="mapy"></div></fieldset><fieldset><legend id="legendaBroni"></legend><div id="bronie"></div></fieldset></div>
     <div id="dol">
@@ -55,10 +56,18 @@
       <fieldset id="losowe" class="wybor"><legend>Losowe akcje</legend><div><label><input type="radio" name="akcje" id="akcje-0" value="wylaczone">Wyłączone</label><label><input type="radio" name="akcje" id="akcje-1" value="rzadkie" checked>Rzadkie</label><label><input type="radio" name="akcje" id="akcje-2" value="czeste">Częste</label></div></fieldset>
       <button class="big" id="start" type="button">Graj</button>
       <p id="opisTrybu"></p>
-      <p class="klawisze" id="klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd>Shift</kbd> bieg, <kbd>C</kbd> wślizg, a w wodzie nurkowanie, lewy przycisk myszy <span id="co"></span>, prawy celowanie, <kbd>1</kbd>–<kbd>5</kbd> broń, <kbd>R</kbd> ładowanie, <kbd>Q</kbd> uwolnij siebie, <kbd>E</kbd> uwolnij kolegę albo włóż lub wyjmij ciasto, <kbd>G</kbd> dym, <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>F</kbd> dron w trybie „Do ostatniego”, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
-      <p class="klawisze" id="klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> strzał, <kbd data-p="celuj"></kbd> celowanie, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="wslizg"></kbd> wślizg, a w wodzie nurkowanie, <kbd data-p="bieg"></kbd> bieg, <kbd data-p="laduj"></kbd> ładowanie, <kbd data-p="bronM"></kbd> <kbd data-p="bronP"></kbd> broń, <kbd data-p="wolny"></kbd> uwolnij siebie lub kolegę, włóż lub wyjmij ciasto, <kbd data-p="dym"></kbd> dym, <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="dron"></kbd> dron w trybie „Do ostatniego”, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
+      <p class="klawisze klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd>Shift</kbd> bieg, <kbd>C</kbd> wślizg, a w wodzie nurkowanie, lewy przycisk myszy <span id="co"></span>, prawy celowanie, <kbd>1</kbd>–<kbd>5</kbd> broń, <kbd>R</kbd> ładowanie, <kbd>Q</kbd> uwolnij siebie, <kbd>E</kbd> uwolnij kolegę albo włóż lub wyjmij ciasto, <kbd>G</kbd> dym, <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>F</kbd> dron w trybie „Do ostatniego”, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
+      <p class="klawisze klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> strzał, <kbd data-p="celuj"></kbd> celowanie, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="wslizg"></kbd> wślizg, a w wodzie nurkowanie, <kbd data-p="bieg"></kbd> bieg, <kbd data-p="laduj"></kbd> ładowanie, <kbd data-p="bronM"></kbd> <kbd data-p="bronP"></kbd> broń, <kbd data-p="wolny"></kbd> uwolnij siebie lub kolegę, włóż lub wyjmij ciasto, <kbd data-p="dym"></kbd> dym, <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="dron"></kbd> dron w trybie „Do ostatniego”, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
       <p id="wersja" hidden></p>
     </div>
+  </div>
+  <div id="panelM" hidden>
+    <fieldset><legend>Dokąd ruszamy?</legend><div id="mapyM"></div></fieldset>
+    <div id="lataja"><p id="latajaT"></p><div id="latajaL"></div></div>
+    <div class="rzad"><button class="lite" id="wrocM" type="button">Wróć do żołnierzyków</button><button class="lite" id="albumM" type="button">Album motyli <b class="ileM"></b></button><button class="big" id="startM" type="button">Na wyprawę</button></div>
+    <p>Złap motyla siatką i zanieś go do szklanego słoika w swojej bazie. W siatce mieści się jeden. Rzadkie gatunki przylatują rzadko, a legendarne tylko czasami.</p>
+    <p class="klawisze klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, lewy przycisk myszy: machnięcie siatką, <kbd>R</kbd> wypuść motyla, <kbd>Shift</kbd> bieg (płoszy motyle), <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>Tab</kbd> wyniki</p>
+    <p class="klawisze klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> machnięcie siatką, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="laduj"></kbd> wypuść motyla, <kbd data-p="bieg"></kbd> bieg (płoszy motyle), <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
   </div>
 </main>
 
@@ -104,7 +113,13 @@
   </div>
   <div class="rzad"><button class="big" id="padGotowe" type="button">Gotowe</button><button class="lite" id="padReset" type="button">Przywróć przyciski</button></div>
 </div></section>
-<section id="koniec" class="okno" hidden><div><p id="wynikTryb"></p><h2 id="wynik"></h2><div id="wynik2"></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
+<section id="koniec" class="okno" hidden><div><p id="wynikTryb"></p><h2 id="wynik"></h2><div id="wynik2"></div><div id="lup" hidden></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="albumK" type="button" hidden>Album motyli <b class="ileM"></b></button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
+<section id="atlas" class="okno" role="dialog" aria-labelledby="atlasT" hidden><div>
+  <header><h2 id="atlasT">Album motyli</h2><button class="lite" id="atlasZ" type="button">Zamknij</button></header>
+  <p id="atlasP"></p><div class="pas"><i id="atlasPas"></i></div>
+  <fieldset class="wybor" id="atlasF"><legend>Pokaż</legend><div><label><input type="radio" name="atlasF" value="" checked>Wszystkie</label><label><input type="radio" name="atlasF" value="mam">Złapane</label><label><input type="radio" name="atlasF" value="brak">Brakujące</label></div></fieldset>
+  <div id="atlasS"><article id="atlasO" aria-live="polite"></article><div id="atlasL"></div></div>
+</div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="js/dane.js"></script>
@@ -140,9 +155,12 @@
 <script src="js/posterunek.js"></script>
 <script src="js/diament.js"></script>
 <script src="js/ciasto.js"></script>
+<script src="js/motyle.js"></script>
+<script src="js/laka.js"></script>
 <script src="js/tryby.js"></script>
 <script src="js/zolnierz.js"></script>
 <script src="js/czastki.js"></script>
+<script src="js/atlas.js"></script>
 <script src="js/pad.js"></script>
 <script src="js/ustawienia.js"></script>
 <script src="js/gra.js"></script>

@@ -182,7 +182,7 @@ function buildVolcano(map) {
   let next = 26; map.erupt = () => { map.boom = 6; next = rnd(34, 48); Snd.rumble(); World.shake(.6); World.say('Wulkan wybucha! Uciekaj z czerwonych kręgów'); bombs.forEach((q, i) => { let x, z; do { x = rnd(-54, 54); z = rnd(-40, 22); } while (World.lava(x, z) < 1.4); q.p.set(x, g(x, z), z); q.t = 2.6 + i * .42; q.v = 0; const e = 2; const sx = (g(x + e, z) - g(x - e, z)) / (2 * e), sz = (g(x, z + e) - g(x, z - e)) / (2 * e); q.r.position.set(x, q.p.y + .25, z); q.r.quaternion.setFromUnitVectors(V3(0, 0, 1), V3(-sx, 1, -sz).normalize()); }); };
   map.bombs = bombs;
   upd.push((dt, t) => {
-    if ((next -= dt) <= 0) map.erupt(); if (map.boom > 0) { map.boom -= dt; World.shake(.12); }
+    if (!Tryb.motyle && (next -= dt) <= 0) map.erupt(); if (map.boom > 0) { map.boom -= dt; World.shake(.12); }
     for (const q of bombs) { if (q.t < 0) continue; q.t -= dt; const warn = q.t < 2.4; q.r.visible = warn; q.r.scale.setScalar(3.6); q.b.material.opacity = .15 + (2.4 - Math.max(0, q.t)) * .16; q.m.visible = q.t < 1.3; if (q.m.visible) { const k = Math.max(0, q.t); q.m.position.set(q.p.x + (VOLC.x - q.p.x) * k * .18, q.p.y + k * 46, q.p.z + (VOLC.z - q.p.z) * k * .18); q.m.rotation.set(t * 7, t * 5, 0); if (Math.random() < dt * 40) burst(q.m.position, ['#ffb52e', '#5a4350'], 1, 1, .4, .5, .3); } if (q.t <= 0) { q.t = -1; q.m.visible = q.r.visible = false; World.blast(V3(q.p.x, q.p.y + .4, q.p.z)); } }
   });
   map.onReset = () => { next = rnd(18, 26); map.boom = 0; for (const q of bombs) { q.t = -1; q.m.visible = q.r.visible = false; } };

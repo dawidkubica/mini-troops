@@ -14,6 +14,18 @@ function gunModel(id, t) {
   return { mesh: g.mesh(M.plastic), tip };
 }
 
+// ---------- siatka na motyle: kij, obręcz i woreczek ----------
+let tiul = null;
+function siatkaMotyla(c) {
+  tiul = tiul || mat({ color: '#ffffff', transparent: true, opacity: .62, side: THREE.DoubleSide, roughness: .9, depthWrite: false, map: (() => { const t = tex(64, 64, g => { g.clearRect(0, 0, 64, 64); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 9; g.strokeRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(0, 0, 64, 64); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20, 9); return t; })() }, .6);
+  const g = new THREE.Group(), q = new Merge(), R = .4, S = V3(.78, .65, -1.53), n = V3(0, .8, .6);      // środek i oś obręczy
+  q.add(limb([.06, -.4, -.2], [.62, .42, -1.24], .032, .026), '#c98f52'); q.add(limb([.06, -.4, -.2], [.17, -.24, -.4], .042), c); const r = new THREE.TorusGeometry(R, .028, 8, 30), kw = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), n);
+  q.add(r, '#ffd23f', new THREE.Matrix4().compose(S, kw, V3(1, 1, 1))); g.add(q.mesh(M.plastic));
+  const w = new THREE.Mesh(new THREE.LatheGeometry([[.02, -.95], [.13, -.92], [.24, -.72], [.34, -.38], [.39, -.1], [.4, 0]].map(p => new THREE.Vector2(...p)), 24), tiul); w.position.copy(S); w.quaternion.setFromUnitVectors(V3(0, 1, 0), n); w.renderOrder = 3; g.add(w);
+  const kosz = new THREE.Object3D(); kosz.position.copy(S).addScaledVector(n, -.38); g.add(kosz); return { g, kosz };
+}
+
+const bezStopnia = n => n.replace(/^(Kapral|Szeregow[ay]|Sierżant|Zwiadowca|Zwiadowczyni|Major) /, '');
 function makeSoldier(team, name) {
   const t = TEAMS[team], g = new THREE.Group();
   const body = mat({ vertexColors: true, roughness: .3, emissive: '#ffffff', emissiveIntensity: 0 }, .75);
@@ -29,22 +41,35 @@ function makeSoldier(team, name) {
   };
   const L = leg(-1), R = leg(1), up = new THREE.Group(); up.position.y = .86; g.add(up);
   mk(up, q => {
-    q.add(rbox(.56, .24, .36, .1), d, xf(0, .02, 0)); q.add(rbox(.6, .58, .4, .15), c, xf(0, .34, 0)); q.add(rbox(.64, .34, .46, .1), d, xf(0, .42, 0));
-    q.add(rbox(.42, .44, .2, .08), d, xf(0, .36, .3)); q.add(G.cyl, l, xf(0, .62, .31, 0, 0, Math.PI / 2, .1, .46, .1));
-    for (const s of [-1, 0, 1]) q.add(rbox(.13, .13, .1, .03), l, xf(s * .17, .03, -.2)); q.add(G.sph, c, xf(-.34, .55, 0, 0, 0, 0, .15)); q.add(G.sph, c, xf(.34, .55, 0, 0, 0, 0, .15)); q.add(G.cyl, c, xf(0, .68, 0, 0, 0, 0, .1, .14, .1));
+    q.add(rbox(.56, .24, .36, .1), d, xf(0, .02, 0)); q.add(rbox(.6, .58, .4, .15), c, xf(0, .34, 0)); q.add(G.sph, c, xf(-.34, .55, 0, 0, 0, 0, .15)); q.add(G.sph, c, xf(.34, .55, 0, 0, 0, 0, .15)); q.add(G.cyl, c, xf(0, .68, 0, 0, 0, 0, .1, .14, .1));
+  });
+  // rzeczy tylko żołnierzyka (wojsko) i tylko podróżnika (wyprawa); przełącza je ubierz()
+  const wojsko = [], wyprawa = [], woj = (...a) => { const m = mk(...a); wojsko.push(m); return m; }, wyp = (...a) => { const m = mk(...a); m.visible = false; wyprawa.push(m); return m; };
+  woj(up, q => { q.add(rbox(.64, .34, .46, .1), d, xf(0, .42, 0)); q.add(rbox(.42, .44, .2, .08), d, xf(0, .36, .3)); q.add(G.cyl, l, xf(0, .62, .31, 0, 0, Math.PI / 2, .1, .46, .1)); for (const s of [-1, 0, 1]) q.add(rbox(.13, .13, .1, .03), l, xf(s * .17, .03, -.2)); });
+  const KH = '#d9bd82', KD = '#a98650', SK = '#8a5a34';      // kamizelka z kieszeniami, plecak z kocem i chusta w barwach drużyny
+  wyp(up, q => {
+    for (const s of [-1, 1]) { q.add(rbox(.27, .5, .47, .09), KH, xf(s * .19, .36, 0)); q.add(rbox(.16, .15, .06, .03), KD, xf(s * .19, .24, -.24)); q.add(rbox(.17, .04, .07, .02), SK, xf(s * .19, .31, -.245)); q.add(rbox(.07, .52, .5, .03), SK, xf(s * .2, .37, 0)); } q.add(rbox(.6, .09, .4, .04), SK, xf(0, .08, 0)); q.add(rbox(.11, .1, .06, .02), '#ffd23f', xf(0, .08, -.2));
+    q.add(rbox(.44, .46, .24, .1), SK, xf(0, .34, .34)); q.add(rbox(.3, .2, .1, .05), KD, xf(0, .24, .48)); q.add(G.cyl, l, xf(0, .64, .34, 0, 0, Math.PI / 2, .11, .52, .11)); for (const s of [-1, 1]) q.add(G.cyl, SK, xf(s * .15, .64, .34, 0, 0, Math.PI / 2, .118, .05, .118));
+    q.add(new THREE.TorusGeometry(.15, .055, 8, 18), l, xf(0, .63, -.01, Math.PI / 2, 0, 0)); q.add(G.cone, l, xf(0, .5, -.235, Math.PI + .15, 0, 0, .11, .22, .04)); q.add(G.sphL, d, xf(0, .61, -.19, 0, 0, 0, .05));
   });
   // czujniki laserowe na piersi, plecach i hełmie
-  mk(up, q => { q.add(G.cyl, '#fff', xf(0, .44, -.235, Math.PI / 2, 0, 0, .12, .05, .12)); q.add(G.cyl, '#fff', xf(0, .38, .405, Math.PI / 2, 0, 0, .12, .05, .12)); for (const s of [-1, 1]) q.add(rbox(.05, .05, .3, .02), '#fff', xf(s * .335, .42, 0)); }, lamp);
+  woj(up, q => { q.add(G.cyl, '#fff', xf(0, .44, -.235, Math.PI / 2, 0, 0, .12, .05, .12)); q.add(G.cyl, '#fff', xf(0, .38, .405, Math.PI / 2, 0, 0, .12, .05, .12)); for (const s of [-1, 1]) q.add(rbox(.05, .05, .3, .02), '#fff', xf(s * .335, .42, 0)); }, lamp);
   const head = new THREE.Group(); head.position.y = .74; up.add(head);
   mk(head, q => {
     q.add(G.sph, c, xf(0, .12, 0, 0, 0, 0, .215, .23, .215)); q.add(G.sphL, l, xf(0, .1, -.215, 0, 0, 0, .05)); for (const s of [-1, 1]) q.add(G.sphL, '#20242f', xf(s * .085, .15, -.186, 0, 0, 0, .032, .042, .03));
+  });
+  woj(head, q => {
     q.add(new THREE.SphereGeometry(.3, 24, 12, 0, 6.2832, 0, 1.65), d, xf(0, .15, .015, .06, 0, 0, 1, .98, 1.06)); q.add(new THREE.TorusGeometry(.3, .035, 8, 28), d, xf(0, .135, .012, Math.PI / 2 + .06, 0, 0, 1, 1.07, 1));
   });
-  mk(head, q => q.add(new THREE.TorusGeometry(.297, .024, 6, 28), '#fff', xf(0, .215, .015, Math.PI / 2 + .06, 0, 0, 1, 1.05, 1)), lamp);
+  // kapelusz odkrywcy ze wstążką w barwach drużyny
+  wyp(head, q => { q.add(new THREE.CylinderGeometry(.47, .5, .035, 30), KH, xf(0, .235, .01, .05, 0, 0)); q.add(new THREE.TorusGeometry(.485, .022, 6, 30), KD, xf(0, .23, .01, Math.PI / 2 + .05, 0, 0)); q.add(new THREE.SphereGeometry(.275, 22, 10, 0, 6.2832, 0, 1.5708), KH, xf(0, .24, .01, .05, 0, 0, 1, .92, 1.08)); q.add(new THREE.CylinderGeometry(.272, .285, .075, 24), l, xf(0, .285, .012, .05, 0, 0, 1, 1, 1.08)); q.add(G.sphL, KD, xf(0, .495, .02, 0, 0, 0, .04)); q.add(rbox(.12, .02, .05, .01), '#ffffff', xf(.27, .36, .02, .5, 0, 1.1)); });
+  woj(head, q => q.add(new THREE.TorusGeometry(.297, .024, 6, 28), '#fff', xf(0, .215, .015, Math.PI / 2 + .06, 0, 0, 1, 1.05, 1)), lamp);
   const aim = new THREE.Group(); aim.position.y = .54; up.add(aim);
-  const arms = mk(aim, q => {
-    for (const [a, b, h] of [[[.35, 0, 0], [.43, -.27, -.12], [.15, -.2, -.36]], [[-.35, 0, 0], [-.35, -.26, -.28], [-.02, -.17, -.62]]]) { q.add(limb(a, b, .125, .1), c); q.add(G.sphL, c, xf(...b, 0, 0, 0, .105)); q.add(limb(b, h, .1, .085), c); q.add(G.sphL, l, xf(...h, 0, 0, 0, .105)); }
-  });
+  const rece = K => q => {
+    for (const [a, b, h] of K) { q.add(limb(a, b, .125, .1), c); q.add(G.sphL, c, xf(...b, 0, 0, 0, .105)); q.add(limb(b, h, .1, .085), c); q.add(G.sphL, l, xf(...h, 0, 0, 0, .105)); }
+  };
+  const arms = mk(aim, rece([[[.35, 0, 0], [.43, -.27, -.12], [.15, -.2, -.36]], [[-.35, 0, 0], [-.35, -.26, -.28], [-.02, -.17, -.62]]])), armsW = mk(aim, rece([[[.35, 0, 0], [.5, -.2, -.27], [.32, -.02, -.68]], [[-.35, 0, 0], [-.28, -.3, -.22], [.16, -.24, -.4]]])); armsW.visible = false;
+  const siatka = siatkaMotyla(l); siatka.g.visible = false; aim.add(siatka.g);
   // osobne ręce do czołgania
   const czolg = [-1, 1].map(s => { const r = new THREE.Group(); r.position.set(s * .36, .52, 0); up.add(r); mk(r, q => { q.add(limb([0, 0, 0], [s * .06, .3, -.06], .125, .1), c); q.add(G.sphL, c, xf(s * .06, .3, -.06, 0, 0, 0, .105)); q.add(limb([s * .06, .3, -.06], [s * .02, .6, -.12], .1, .085), c); q.add(G.sphL, l, xf(s * .02, .62, -.12, 0, 0, 0, .11)); }); r.visible = false; return r; });
   const guns = {}; for (const w of [...LASERY, ...SIECI]) { const m = gunModel(w.id, t); m.mesh.position.set(.1, -.08, -.42); m.mesh.visible = false; aim.add(m.mesh); guns[w.id] = m; }
@@ -52,12 +77,12 @@ function makeSoldier(team, name) {
   const flash = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: t.laser, transparent: true, opacity: .85 })); flash.visible = false; muzzle.add(flash);
 
   // lampka na plecach: po nokaucie mruga na czerwono
-  const sirenM = new THREE.MeshStandardMaterial({ color: '#7d2630', emissive: '#ff1a2a', emissiveIntensity: 0, roughness: .25 }), siren = mk(up, q => { q.add(G.sph, '#fff', xf(0, .5, .43, 0, 0, 0, .13)); }, sirenM); siren.castShadow = false;
+  const sirenM = new THREE.MeshStandardMaterial({ color: '#7d2630', emissive: '#ff1a2a', emissiveIntensity: 0, roughness: .25 }), siren = woj(up, q => { q.add(G.sph, '#fff', xf(0, .5, .43, 0, 0, 0, .13)); }, sirenM); siren.castShadow = false;
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: Dron.glow = Dron.glow || tex(64, 64, x => { const q = x.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(255,60,70,1)'); q.addColorStop(.35, 'rgba(255,15,35,.7)'); q.addColorStop(1, 'rgba(255,0,20,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false })); glow.position.set(0, .5, .62); glow.scale.setScalar(1.7); glow.visible = false; up.add(glow);
 
   // znaczek nad kolegą z drużyny
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(256, 96, x => { x.font = '34px "Baloo 2", sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.strokeStyle = 'rgba(20,50,20,.85)'; x.strokeText(name, 128, 40); x.fillStyle = '#fff'; x.fillText(name, 128, 40); x.fillStyle = l; x.beginPath(); x.moveTo(108, 58); x.lineTo(148, 58); x.lineTo(128, 82); x.fill(); x.stroke(); }), transparent: true, depthWrite: false }));
-  tag.scale.set(2.5, .94, 1); tag.position.y = 2.55; g.add(tag); tag.visible = false;
+  const znak = name => { const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(256, 96, x => { x.font = '34px "Baloo 2", sans-serif'; x.textAlign = 'center'; x.lineWidth = 8; x.strokeStyle = 'rgba(20,50,20,.85)'; x.strokeText(name, 128, 40); x.fillStyle = '#fff'; x.fillText(name, 128, 40); x.fillStyle = l; x.beginPath(); x.moveTo(108, 58); x.lineTo(148, 58); x.lineTo(128, 82); x.fill(); x.stroke(); }), transparent: true, depthWrite: false }));
+  tag.scale.set(2.5, .94, 1); tag.position.y = 2.55; g.add(tag); tag.visible = false; return tag; }, tag = znak(name), tagW = bezStopnia(name) === name ? tag : znak(bezStopnia(name)); tagW.position.y = 2.6;
 
   // uprząż z rolką do zjazdu na linie
   const hook = mk(g, q => { q.add(limb([0, 1.5, .2], [0, 2.3, 0], .05), '#ffd23f'); q.add(G.cyl, '#39405a', xf(0, 2.36, 0, 0, 0, Math.PI / 2, .16, .14, .16)); }, M.plastic); hook.visible = false;
@@ -70,11 +95,15 @@ function makeSoldier(team, name) {
   const bubble = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: .3, depthWrite: false })); bubble.position.y = .95; bubble.scale.set(1, 1.2, 1); bubble.visible = false; g.add(bubble);
   const wraps = Siec.wraps(g, 1 - team);
   scene.add(g);
-  return { g, wraps, bubble, hook, chute, up, head, aim, arms, czolg, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
+  return { g, wojsko, wyprawa, armsZ: arms, armsW, siatka: siatka.g, kosz: siatka.kosz, tagZ: tag, tagW, wraps, bubble, hook, chute, up, head, aim, arms, czolg, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
 }
 
+// przebiera żołnierzyka w podróżnika z siatką i z powrotem
+function ubierz(s, wyp) {
+  const m = s.m; if (!!m.wyp === wyp) return; m.wyp = wyp; for (const o of m.wojsko) o.visible = !wyp; for (const o of m.wyprawa) o.visible = wyp; m.siatka.visible = wyp; m.armsZ.visible = !wyp; m.armsW.visible = wyp; m.arms = wyp ? m.armsW : m.armsZ; m.tag.visible = false; m.tag = wyp ? m.tagW : m.tagZ; m.aim.rotation.y = m.aim.rotation.z = 0; setGun(s, s.w);
+}
 function setGun(s, i) {
-  s.w = i; const id = BRONIE[i].id; for (const k in s.m.guns) s.m.guns[k].mesh.visible = k === id;
+  s.w = i; const id = BRONIE[i].id; for (const k in s.m.guns) s.m.guns[k].mesh.visible = k === id && !s.m.wyp;
   s.m.muzzle.position.set(.1, -.02, -.42 + s.m.guns[id].tip);
 }
 
@@ -130,7 +159,10 @@ function animate(s, dt, time) {
   m.up.position.y = .86 - drop + bob; m.L.hip.position.y = m.R.hip.position.y = .86 - drop + bob;
   m.up.rotation.x = -clamp(sp * .012, 0, .14) * dir - cr * .12 - (s.swim ? clamp(sp * .05, 0, .32) : 0) - tuck * .6 + sl * (.5 * back + .12);
   s.kick = Math.max(0, s.kick - dt * 6); const rl = s.rel > 0 ? Math.sin(Math.min(1, s.rel * 2) * Math.PI / 2) : 0;
-  m.aim.rotation.x = s.pitch + s.kick * .16 - rl * .6 - m.up.rotation.x; m.aim.position.z = s.kick * .08; m.head.rotation.x = s.pitch * .6 - m.up.rotation.x;
+  if (m.wyp) {      // siatka: spokojnie trzymana, a przy machnięciu zamach w górę i szeroki łuk w dół
+    const k = s.mach > 0 ? 1 - s.mach / LAKA.macha : 1, z = k < .28 ? k / .28 : 1 - (k - .28) / .72, u = z * z * (3 - 2 * z), luk = s.mach > 0 && k > .28 ? Math.sin((k - .28) / .72 * Math.PI) : 0;
+    m.aim.rotation.x = s.pitch * .7 - m.up.rotation.x + u * .75 - luk * .75 + Math.sin(time * 1.6 + m.ph * .1) * .02; m.aim.rotation.y = u * -.5 + luk * .55; m.aim.position.z = 0;
+  } else m.aim.rotation.x = s.pitch + s.kick * .16 - rl * .6 - m.up.rotation.x; m.aim.position.z = s.kick * .08; m.head.rotation.x = s.pitch * .6 - m.up.rotation.x;
 }
 
 // ---------- efekty ----------

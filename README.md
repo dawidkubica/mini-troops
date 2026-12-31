@@ -1,6 +1,6 @@
 # Mini Troops: Laser Tag
 
-Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków, 5 na 5, na siedmiu bajkowych mapach. Trafiony jest tylko znokautowany, a dron odwozi go na start. Można też grać sieciami.
+Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków, 5 na 5, na dwunastu bajkowych mapach. Trafiony jest tylko znokautowany, a dron odwozi go na start. Można też grać sieciami.
 
 ## Granie i instalacja
 
@@ -15,6 +15,10 @@ Po pierwszym uruchomieniu z internetem gra działa też bez sieci.
 ## Pad
 
 Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przyciski, szybkość rozglądania i wibracje zmienia się w grze: Ustawienia → Pad i przyciski. Jeśli przycisk jest już zajęty, czynności zamieniają się miejscami.
+
+## Łapanie motyli
+
+Spokojny tryb z własnym podmenu (przycisk „Łapanie motyli” u góry menu). Podróżnicy z siatkami łapią motyle po jednym i zanoszą je do szklanego słoika w swojej bazie. Gatunków jest 42 i wszystkie są prawdziwe: 16 lata na każdej mapie, pozostałe tylko na jednej. Złapane trafiają do albumu, który zapisuje się na urządzeniu.
 
 ## Losowe akcje
 
@@ -58,6 +62,9 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/diament.js`: tryb „Diamentowy skarb”: diamenty po nokautach, plecak, skarbiec i premie (liczby na górze pliku)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga), limity na górze pliku
 - `js/ciasto.js`: tryb „Pieczenie ciasta”: rundy z jednym życiem, wkładanie i wyjmowanie ciasta, taktyka botów (liczba rund i czasy na górze pliku)
+- `js/motyle.js`: baza 42 gatunków motyli (nazwy, rzadkość, mapa, opis) i malowanie ich skrzydeł
+- `js/laka.js`: tryb „Łapanie motyli”: łapanie siatką, słoiki, przylot rzadkich i legendarnych motyli, zadania botów (czasy i szanse na górze pliku)
+- `js/atlas.js`: album motyli, lista gatunków w podmenu i zdobycze po meczu
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
 - `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”
 - `js/swiatla.js`: lampy, które można rozbić, i ich światło

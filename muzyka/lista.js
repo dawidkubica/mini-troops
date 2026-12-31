@@ -5,6 +5,7 @@ const PLUCKY = ['Plucky Adventure.mp3', 'Plucky Adventure (1).mp3'];
 const BOUNCY = ['Bouncy Block Adventure.mp3', 'Bouncy Block Adventure (1).mp3'];
 const MUZYKA_PLIKI = {
   menu:    PLUCKY,
+  motyle:  '',       // Łapanie motyli (spokojna wbudowana pozytywka)
   pokoj:   BOUNCY,   // Pokój dziecięcy
   sklep:   BOUNCY,   // Sklep ze słodyczami
   wulkan:  BOUNCY,   // Wyspa wulkanu

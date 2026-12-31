@@ -54,7 +54,7 @@ const Pad = (() => {
   }
   function podpisy() {
     for (const e of document.querySelectorAll('kbd[data-p]')) { if (!e.dataset.k) e.dataset.k = e.textContent; e.textContent = aktywny ? api.nazwa(e.dataset.p) : e.dataset.k; }
-    el('klawPad').hidden = !aktywny; el('klawKlaw').hidden = aktywny;
+    for (const [k, v] of [['.klawPad', !aktywny], ['.klawKlaw', aktywny]]) for (const e of document.querySelectorAll(k)) e.hidden = v;
   }
   function czysc() { for (const n of wcis) blok.add(n); api.x = api.y = 0; api.sprint = biegnie = false; for (const k in AKCJE) api[k] = false; }
   function drgaj(ms, slabe, mocne) {
@@ -93,12 +93,12 @@ const Pad = (() => {
   }
 
   // ---------- chodzenie po menu ----------
-  const okno = () => ['padUst', 'ustawienia', 'pauza', 'koniec', 'menu'].map(el).find(e => !e.hidden);
-  const DOMYSLNE = { padUst: 'padGotowe', ustawienia: 'uGotowe', pauza: 'wznow', koniec: 'jeszcze', menu: 'start' };
+  const okno = () => ['atlas', 'padUst', 'ustawienia', 'pauza', 'koniec', 'menu'].map(el).find(e => !e.hidden);
+  const DOMYSLNE = { padUst: 'padGotowe', ustawienia: 'uGotowe', pauza: 'wznow', koniec: 'jeszcze', menu: 'start', atlas: 'atlasZ' }, glowny = o => el(o.id === 'menu' && !el('panelM').hidden ? 'startM' : DOMYSLNE[o.id]);
   const pole = e => (e.type === 'radio' ? e.closest('label') : e).getBoundingClientRect();
   const elementy = o => [...o.querySelectorAll('button,input,select,summary')].filter(e => !e.disabled && (e.type === 'radio' ? e.closest('label') : e).getClientRects().length);
   function wejdz(e) { e.focus({ preventScroll: true }); (e.type === 'radio' ? e.closest('label') : e).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-  function fokus() { const o = okno(); if (o && !o.contains(document.activeElement)) wejdz(el(DOMYSLNE[o.id])); }
+  function fokus() { const o = okno(); if (o && !o.contains(document.activeElement)) wejdz(glowny(o)); }
   // własne podświetlenie, bo przeglądarka nie zawsze pokazuje je przy padzie
   function podswietl() { const a = aktywny && gra.stan() !== 'play' ? document.activeElement : null; if (a === jasny) return; if (jasny) jasny.classList.remove('padF'); if (a && a !== document.body) a.classList.add('padF'); jasny = a; }
   function idz(o, k) {
@@ -120,8 +120,8 @@ const Pad = (() => {
     const wolne = n => teraz.has(n) && !blok.has(n), k = wolne(12) || lewa[1] < -.55 ? 'g' : wolne(13) || lewa[1] > .55 ? 'd' : wolne(14) || lewa[0] < -.55 ? 'l' : wolne(15) || lewa[0] > .55 ? 'p' : '';
     kierT -= dt; if (k && (k !== kier || kierT <= 0)) { kierT = k !== kier ? .4 : .13; if ((k === 'l' || k === 'p') && (a.type === 'range' || a.tagName === 'SELECT')) zmien(a, k === 'l' ? -1 : 1); else idz(o, k); } kier = k;
     if (nowe.includes(0)) { if (a.tagName === 'SELECT') zmien(a, 1); else if (a.type !== 'range') a.click(); }
-    else if (nowe.includes(1)) { if (o.id === 'padUst') zamknij(); else if (o.id === 'ustawienia') el('uGotowe').click(); else if (o.id === 'pauza') gra.wznow(); else if (o.id === 'koniec') el('domenu2').click(); }
-    else if (nowe.includes(9) || nowe.includes(U.mapa.pauza)) { if (o.id === 'pauza') gra.wznow(); else if (o.id === 'menu') el('start').click(); }
+    else if (nowe.includes(1)) { if (o.id === 'atlas') el('atlasZ').click(); else if (o.id === 'menu' && !el('panelM').hidden) el('wrocM').click(); else if (o.id === 'padUst') zamknij(); else if (o.id === 'ustawienia') el('uGotowe').click(); else if (o.id === 'pauza') gra.wznow(); else if (o.id === 'koniec') el('domenu2').click(); }
+    else if (nowe.includes(9) || nowe.includes(U.mapa.pauza)) { if (o.id === 'pauza') gra.wznow(); else if (o.id === 'menu') glowny(o).click(); }
   }
 
   // ---------- okno ustawień pada ----------

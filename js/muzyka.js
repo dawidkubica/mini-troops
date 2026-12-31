@@ -7,6 +7,10 @@ const Muz = (() => {
     menu:    { bpm: 112, ton: 60, sk: MAJ, sw: .1, ak: [0, 4, 5, 3, 0, 4, 3, 4], lead: 'flet', akomp: 'szarp',
       A: ['0 . . 2 4 . 2 . 4 . . 5 4 . . .', '2 . . 4 2 . 0 . 2 . . . . . . .', '4 . . 4 2 . 0 . 2 . . 4 7 . . .', '4 . 5 . 4 . 2 . 0 . . . . . . .'], B: ['7 . 7 . 4 . . . 5 . 4 . 2 . . .', '4 . 4 . 2 . . . 4 . 2 . 0 . . .', '2 . 4 . 7 . . . 6 . 4 . 2 . . .', '0 . 2 . 4 . 5 . 7 . . . . . . .'],
       b: '0 . . . 4 . . . 0 . . . 4 . . .', p: '. . x . . . x . . . x . . . x .', k: 'x . . . . . . . x . . . . . x .', s: '. . . . x . . . . . . . x . x x', h: 'x . x . x . x . x . x . x . x .' },
+    // spokojna pozytywka na wyprawę po motyle, bez bębnów
+    motyle:  { cicho: true, bpm: 76, ton: 60, sk: MAJ, sw: 0, ak: [0, 5, 3, 4, 0, 2, 3, 4], lead: 'pozytywka', akomp: 'marimba',
+      A: ['0 . . . 4 . . . 2 . . . . . . .', '2 . . . 4 . . . 7 . . . . . . .', '4 . . . 2 . . . 0 . . . 2 . . .', '4 . . . . . . . 2 . . . . . . .'], B: ['7 . . . 4 . . . 5 . . . 4 . . .', '4 . . . . . 2 . 0 . . . . . . .', '2 . . . 4 . . . 7 . . . 4 . . .', '2 . . . . . . . 0 . . . . . . .'],
+      b: '0 . . . . . . . 4 . . . . . . .', p: 'x . . . . . . . x . . . . . . .', k: '. . . . . . . . . . . . . . . .', s: '. . . . . . . . . . . . . . . .', h: '. . . . . . . . . . . . . . . .' },
     pokoj:   { bpm: 118, ton: 65, sk: MAJ, sw: 0, ak: [0, 5, 3, 4, 0, 5, 1, 4], lead: 'pozytywka', akomp: 'marimba',
       A: ['0 . 2 . 4 . 2 . 7 . 4 . 2 . . .', '0 . 2 . 4 . 2 . 4 . . . 2 . . .', '2 . 4 . 5 . 4 . 2 . 0 . 2 . . .', '4 . 2 . 0 . 2 . 4 . . . . . . .'], B: ['4 4 . 4 5 . 4 . 2 . . 2 4 . . .', '2 2 . 2 4 . 2 . 0 . . 0 2 . . .', '4 4 . 4 5 . 7 . 4 . . 2 0 . . .', '7 . 6 . 4 . 2 . 4 . . . . . . .'],
       b: '0 . . 0 . . 4 . 0 . . 0 . . 2 .', p: 'x . . x . . x . . . x . . x . .', k: 'x . . . x . . . x . . . x . . .', s: '. . . . x . . . . . . . x . . .', h: '. . x . . . x . . . x . . . x x' },
@@ -54,7 +58,7 @@ const Muz = (() => {
   };
   function zagraj(u, n, t, sek) {      // jeden krok, czyli szesnastka
     const takt = n / 16 | 0, i = n % 16, cz = UKLAD[(takt / 8 | 0) % UKLAD.length], a = u.ak[takt % 8], tt = t + (i % 4 === 2 ? 0 : i % 2 ? u.sw * sek * .7 : 0) + (i % 4 === 2 ? u.sw * sek : 0), ost = takt % 8 === 7, o = u.nizej ? -1 : 0;
-    if (cz.r) { if (u.k[i] === 'x') BEBNY.k(tt, cz.r > 1 ? .62 : .5, u); if (cz.r > 1 && u.s[i] === 'x' || ost && i > 11) BEBNY.s(tt, ost && i > 11 ? .4 + (i - 12) * .15 : .8, u); if (u.h[i] === 'x') BEBNY.h(tt, i % 4 ? .7 : 1); if (i === 0 && takt % 8 === 0 && takt) uderz(5200, .4, 'highpass', tt, .9, .13); }
+    if (cz.r) { if (u.k[i] === 'x') BEBNY.k(tt, cz.r > 1 ? .62 : .5, u); if (cz.r > 1 && u.s[i] === 'x' || ost && i > 11 && !u.cicho) BEBNY.s(tt, ost && i > 11 ? .4 + (i - 12) * .15 : .8, u); if (u.h[i] === 'x') BEBNY.h(tt, i % 4 ? .7 : 1); if (i === 0 && takt % 8 === 0 && takt && !u.cicho) uderz(5200, .4, 'highpass', tt, .9, .13); }
     if (cz.bas !== 0 && u.b[i] !== '.') INSTR.bas(nuta(u, a + +u.b[i], -2 + (u.ton > 63 ? 0 : 0)) + (u.ton < 59 ? 0 : -0), tt, sek * 2.6, .56);
     if (cz.p && u.p[i] === 'x') for (const s of [0, 2, 4]) INSTR[u.akomp](nuta(u, a + s, (a > 3 ? -1 : 0) + o), tt + s * .004, sek * 2, .34);
     if (cz.m) { const M = u[cz.m][takt % 4], z = M[i]; if (z !== '.') { let d = 1; while (i + d < 16 && M[i + d] === '.' && d < 6) d++; const st = a + +z - (a > 4 ? 7 : 0); INSTR[u.lead](nuta(u, st, 1 + o - (u.lead === 'flet' ? 1 : u.lead === 'pozytywka' ? 1 : 0)), tt, d * sek, i % 4 ? .95 : 1.2); if (cz.w && i % 4 === 0) INSTR.pozytywka(nuta(u, st + 2, o), tt + .01, d * sek, .4); } }
