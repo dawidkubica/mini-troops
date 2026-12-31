@@ -1,6 +1,12 @@
 # Mini Troops: Laser Tag
 
-Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków, 5 na 5, na dwunastu bajkowych mapach. Trafiony jest tylko znokautowany, a dron odwozi go na start. Można też grać sieciami.
+Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków, 5 na 5, na dwunastu bajkowych mapach. Na starcie wybiera się jeden z trybów i każdy ma własne podmenu:
+
+- **Lasery:** trafiony jest tylko znokautowany, a dron odwozi go na start.
+- **Sieci:** przeciwników owija się siecią, a kolegów można uwolnić.
+- **Łapanie motyli:** spokojna wyprawa bez wojska.
+
+Lasery i sieci mają te same zasady do wyboru (np. słodka flaga albo Diamentowy skarb), ale broń i zasady gra pamięta dla nich osobno.
 
 ## Granie i instalacja
 
@@ -18,7 +24,7 @@ Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przycis
 
 ## Łapanie motyli
 
-Spokojny tryb z własnym podmenu (przycisk „Łapanie motyli” u góry menu). Podróżnicy z siatkami łapią motyle po jednym i zanoszą je do szklanego słoika w swojej bazie. Gatunków jest 84 i wszystkie są prawdziwe: 32 lata na każdej mapie, pozostałe tylko na jednej. Złapane trafiają do albumu, który zapisuje się na urządzeniu.
+Spokojny tryb z własnym podmenu (karta „Łapanie motyli” na ekranie startowym). Podróżnicy z siatkami łapią motyle po jednym i zanoszą je do szklanego słoika w swojej bazie. Gatunków jest 84 i wszystkie są prawdziwe: 32 lata na każdej mapie, pozostałe tylko na jednej. Złapane trafiają do albumu, który zapisuje się na urządzeniu.
 
 ## Losowe akcje
 
@@ -101,3 +107,4 @@ Biblioteka Three.js i czcionki pobierają się z sieci (jsDelivr, Google Fonts).
 - Z bazy nie widać drugiej bazy. Długie proste przecinają osłony stojące na przemian z lewej i z prawej.
 - Boty nie chodzą zawsze najkrótszą drogą. Każdy losuje ulubione części mapy i omija miejsca, w których jego drużyna niedawno oberwała.
 - Miejsc powrotu jest dużo: stała lista z pliku mapy i kilkadziesiąt osłoniętych miejsc znajdowanych automatycznie.
+- `docs/bieg-z-kolorowa-farbka.md`: specyfikacja planowanego trybu „Bieg z kolorową farbką” (jeszcze nie ma go w grze)

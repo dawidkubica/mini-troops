@@ -94,7 +94,7 @@ const Pad = (() => {
 
   // ---------- chodzenie po menu ----------
   const okno = () => ['atlas', 'padUst', 'ustawienia', 'pauza', 'koniec', 'menu'].map(el).find(e => !e.hidden);
-  const DOMYSLNE = { padUst: 'padGotowe', ustawienia: 'uGotowe', pauza: 'wznow', koniec: 'jeszcze', menu: 'start', atlas: 'atlasZ' }, glowny = o => el(o.id === 'menu' && !el('panelM').hidden ? 'startM' : DOMYSLNE[o.id]);
+  const DOMYSLNE = { padUst: 'padGotowe', ustawienia: 'uGotowe', pauza: 'wznow', koniec: 'jeszcze', atlas: 'atlasZ' }, glowny = o => el(o.id !== 'menu' ? DOMYSLNE[o.id] : !el('panelM').hidden ? 'startM' : !el('panelS').hidden ? 'do-laser' : 'start');
   const pole = e => (e.type === 'radio' ? e.closest('label') : e).getBoundingClientRect();
   const elementy = o => [...o.querySelectorAll('button,input,select,summary')].filter(e => !e.disabled && (e.type === 'radio' ? e.closest('label') : e).getClientRects().length);
   function wejdz(e) { e.focus({ preventScroll: true }); (e.type === 'radio' ? e.closest('label') : e).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
@@ -120,7 +120,7 @@ const Pad = (() => {
     const wolne = n => teraz.has(n) && !blok.has(n), k = wolne(12) || lewa[1] < -.55 ? 'g' : wolne(13) || lewa[1] > .55 ? 'd' : wolne(14) || lewa[0] < -.55 ? 'l' : wolne(15) || lewa[0] > .55 ? 'p' : '';
     kierT -= dt; if (k && (k !== kier || kierT <= 0)) { kierT = k !== kier ? .4 : .13; if ((k === 'l' || k === 'p') && (a.type === 'range' || a.tagName === 'SELECT')) zmien(a, k === 'l' ? -1 : 1); else idz(o, k); } kier = k;
     if (nowe.includes(0)) { if (a.tagName === 'SELECT') zmien(a, 1); else if (a.type !== 'range') a.click(); }
-    else if (nowe.includes(1)) { if (o.id === 'atlas') el('atlasZ').click(); else if (o.id === 'menu' && !el('panelM').hidden) el('wrocM').click(); else if (o.id === 'padUst') zamknij(); else if (o.id === 'ustawienia') el('uGotowe').click(); else if (o.id === 'pauza') gra.wznow(); else if (o.id === 'koniec') el('domenu2').click(); }
+    else if (nowe.includes(1)) { if (o.id === 'atlas') el('atlasZ').click(); else if (o.id === 'menu') { if (!el('wroc').hidden) el('wroc').click(); } else if (o.id === 'padUst') zamknij(); else if (o.id === 'ustawienia') el('uGotowe').click(); else if (o.id === 'pauza') gra.wznow(); else if (o.id === 'koniec') el('domenu2').click(); }
     else if (nowe.includes(9) || nowe.includes(U.mapa.pauza)) { if (o.id === 'pauza') gra.wznow(); else if (o.id === 'menu') glowny(o).click(); }
   }
 
