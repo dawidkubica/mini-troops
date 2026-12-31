@@ -358,7 +358,7 @@ const Graf = (() => {
   const api = {
     // ta sama lista poziomów pod nazwami angielskimi: 'low' | 'medium' | 'high' | 'ultra'
     setQualityPreset(p) { this.ustaw('poziom', ANG[p] || p); },
-    ruchomy, nieruchomy, tafla, wysokosci, ped: 0,
+    ruchomy, nieruchomy, ruchome, tafla, wysokosci, ped: 0,
     PRESETY, U: u, jednostki: U, stroj, stroje, trawa, swieci, hdr, rysuj, zastosuj, mierz, zapisz, fps: 0, ostatnio, zmiana: null,
     get q() { return q; }, get autoP() { return autoP; },
     get slonce() { return q.fx ? 1.5 : 1; }, get niebo() { return q.fx ? .72 : 1; }, get otoczenie() { return q.fx ? .85 : 1; },

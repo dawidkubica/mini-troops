@@ -60,6 +60,16 @@ const Snd = {
   legenda() { [523, 659, 784, 1047].forEach((f, i) => { this.tone(f, f, 1.3, 'sine', .16, null, i * .28); this.tone(f * 2, f * 2, .7, 'sine', .05, null, i * .28 + .04); }); },
   koniecWyprawy() { [523, 659, 784, 659, 1047].forEach((f, i) => this.tone(f, f, .9, 'sine', .2, null, i * .26)); },
 
+  // bieg z farbką: mokre, miękkie dźwięki; częste są ciche, żeby nie męczyły
+  pedzel(p, nowe) { const k = nowe ? 1 : .45, f = 170 + Math.random() * 60; this.noise(640 + Math.random() * 180, 2.2, .13, .34 * k, p); this.tone(f * 1.9, f, .09, 'sine', .2 * k, p, .02); this.noise(1500, 1.6, .06, .14 * k, p, .1); },
+  psik(p) { this.noise(6400, .5, .32, .075, p); this.noise(3100, .8, .26, .03, p, .02); },
+  plusk(p, r) { this.noise(420, .7, .2 + r * .09, .32 + r * .1, p); this.tone(330 - r * 40, 85, .2 + r * .05, 'sine', .3, p); for (let i = 0; i < 2 + r * 2; i++) { const f = 520 + Math.random() * 700; this.tone(f, f * 1.5, .05, 'sine', .08, p, .14 + Math.random() * .28); } },
+  chlap(p) { this.noise(900, .8, .16, .42, p); this.tone(480, 170, .13, 'sine', .28, p); this.tone(700, 1050, .05, 'sine', .1, p, .12); },
+  bulgot(p) { [0, .1, .19, .31].forEach((a, i) => { const f = 250 - i * 34; this.tone(f, f * 1.9, .09, 'sine', .27, p, a); }); this.noise(300, 1.2, .3, .14, p); },
+  pelny(p) { this.tone(420, 640, .1, 'sine', .16, p); this.tone(640, 860, .1, 'sine', .13, p, .09); },
+  finalChlust() { [523, 659, 784].forEach((f, i) => this.tone(f, f, .13, 'triangle', .3, null, i * .1)); this.tone(1047, 1047, .4, 'triangle', .32, null, .32); this.noise(500, .7, .5, .3, null, .3); },
+  koniecFarbki() { this.tone(988, 988, .5, 'triangle', .32); this.noise(700, .8, .35, .25, null, .02); },
+  pasek(k) { const f = 330 * 2 ** (k * 1.5); this.tone(f, f * 1.02, .07, 'triangle', .16); },
   // ostrzeżenia przed losową akcją: gwizdek, szum radia, syrena
   gwizdek() { for (const [a, d] of [[0, .16], [.24, .55]]) for (let t = 0; t < d; t += .045) { this.tone(2350, 2500, .05, 'sine', .3, null, a + t); this.tone(2480, 2360, .05, 'triangle', .12, null, a + t + .02); } this.noise(3400, 2, .5, .12, null, .24); },
   radio() { this.noise(1800, .6, .5, .5, null); this.noise(3200, 1.5, .35, .3, null, .4); [880, 1175, 880].forEach((f, i) => this.tone(f, f, .11, 'square', .13, null, .8 + i * .15)); this.noise(1600, .7, .4, .4, null, 1.3); },

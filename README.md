@@ -5,6 +5,7 @@ Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków
 - **Lasery:** trafiony jest tylko znokautowany, a dron odwozi go na start.
 - **Sieci:** przeciwników owija się siecią, a kolegów można uwolnić.
 - **Łapanie motyli:** spokojna wyprawa bez wojska.
+- **Bieg z kolorową farbką:** drużyny malują podłogę bieganiem, a ściany pędzlem albo sprayem. Wygrywa większa zamalowana część. Działa na wszystkich mapach oprócz Małpiego gaju.
 
 Lasery i sieci mają te same zasady do wyboru (np. słodka flaga albo Diamentowy skarb), ale broń i zasady gra pamięta dla nich osobno.
 
@@ -70,6 +71,9 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/ciasto.js`: tryb „Pieczenie ciasta”: rundy z jednym życiem, wkładanie i wyjmowanie ciasta, taktyka botów (liczba rund i czasy na górze pliku)
 - `js/motyle.js`: baza 84 gatunków motyli (nazwy, rzadkość, mapa, opis) i malowanie ich skrzydeł
 - `js/laka.js`: tryb „Łapanie motyli”: łapanie siatką, słoiki, przylot rzadkich i legendarnych motyli, zadania botów (czasy i szanse na górze pliku)
+- `js/farba.js`: farba na mapie: pola, liczenie wyniku i obraz farby na powierzchniach
+- `js/farbka-mapy.js`: wyjątki farbki dla poszczególnych map: co się nie liczy i szerokość śladu
+- `js/farbka.js`: tryb „Bieg z kolorową farbką”: ślady, rozpryski, pędzel i spray, zbiornik, bazy, wynik i boty (liczby na górze pliku)
 - `js/atlas.js`: album motyli, lista gatunków w podmenu i zdobycze po meczu
 - `js/dane.js`: sieci i lasery (siła, szybkość, zasięg), składy, trudność, długość meczu
 - `js/swiat.js`: wspólne narzędzia, lista map i mapa „Pokój dziecięcy”
@@ -107,4 +111,4 @@ Biblioteka Three.js i czcionki pobierają się z sieci (jsDelivr, Google Fonts).
 - Z bazy nie widać drugiej bazy. Długie proste przecinają osłony stojące na przemian z lewej i z prawej.
 - Boty nie chodzą zawsze najkrótszą drogą. Każdy losuje ulubione części mapy i omija miejsca, w których jego drużyna niedawno oberwała.
 - Miejsc powrotu jest dużo: stała lista z pliku mapy i kilkadziesiąt osłoniętych miejsc znajdowanych automatycznie.
-- `docs/bieg-z-kolorowa-farbka.md`: specyfikacja planowanego trybu „Bieg z kolorową farbką” (jeszcze nie ma go w grze)
+- `docs/bieg-z-kolorowa-farbka.md`: specyfikacja trybu „Bieg z kolorową farbką” (wszystkie etapy są w grze)

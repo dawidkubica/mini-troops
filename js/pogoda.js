@@ -79,10 +79,17 @@ const Pogoda = (() => {
   }
   function zwolnij() { if (!P) return; for (const k of ['s', 'w']) if (P[k]) { scene.remove(P[k].o); P[k].g.dispose(); } P = null; }
 
+  // poziom wody i zasięg kałuż dla ilości wody od 0 do 1
+  const wylej = v => { const o = P.w.op; U.uP.value = v ? .12 + Math.sqrt(v) * .98 : 0; U.uL.value = o && v > .004 ? P.w.od + (o.do - P.w.od) * v ** 1.35 : -99; };
+
   const api = {
+    // tempo2: własne czasy ulewy w trybie, w którym trwa krócej { max, rosnie, opada, mgla }; null = zwykła pogoda
+    tempo2: null,
+    // liczy coś tak, jakby na mapie było tyle wody
+    przyWodzie(v, f) { if (!P) return f(); const w = this.woda; this.woda = v; wylej(v); const r = f(); this.woda = w; wylej(w); return r; },
     U, zaspy: 0, woda: 0, przygotuj, get pole() { return P; }, mSnieg: 0, mDeszcz: 0, mCukier: 0, wDymie: 0, zasieg: 1e3,
     get grubosc() { return this.zaspy * POGODA.snieg.gruby; },
-    zeruj() { this.zaspy = this.woda = this.mSnieg = this.mDeszcz = this.mCukier = this.wDymie = 0; this.zasieg = 1e3; slad.fill(0); brudny = true; pogK = null; przybor = 0; koszt = 0; U.uL.value = -99; U.uGr.value = U.uP.value = 0; },
+    zeruj() { this.tempo2 = null; this.zaspy = this.woda = this.mSnieg = this.mDeszcz = this.mCukier = this.wDymie = 0; this.zasieg = 1e3; slad.fill(0); brudny = true; pogK = null; przybor = 0; koszt = 0; U.uL.value = -99; U.uGr.value = U.uP.value = 0; },
     // ---------- głębokości w danym miejscu ----------
     snieg(x, z, y) {
       if (!P || this.zaspy < .01) return 0; const s = P.s, i = Math.round((x - X0) / s.kr), j = Math.round((z - Z0) / s.krz); if (i < 0 || j < 0 || i >= s.n || j >= s.m) return 0; const k = j * s.n + i; if (y !== undefined && Math.abs(s.p[k * 3 + 1] - y) > .7) return 0;
@@ -106,12 +113,12 @@ const Pogoda = (() => {
     },
     // ---------- krok: w - trwająca akcja, t - ile jeszcze potrwa ----------
     krok(dt, w, t, S, pojazdy) {
-      const sn = POGODA.snieg, ul = POGODA.ulewa, do_ = (v, c, a, b) => v + clamp(c - v, -dt / b, dt / a), z = POGODA.mglaZnika;
+      const sn = POGODA.snieg, ul = POGODA.ulewa, do_ = (v, c, a, b) => v + clamp(c - v, -dt / b, dt / a), u2 = this.tempo2, z = u2 ? u2.mgla : POGODA.mglaZnika;
       this.mSnieg = do_(this.mSnieg, w === 'snieg' ? 1 : 0, 7, z); this.mDeszcz = do_(this.mDeszcz, w === 'ulewa' ? 1 : 0, 7, z); this.mCukier = do_(this.mCukier, w === 'cukier' ? 1 : 0, 3, z);
-      this.zaspy = do_(this.zaspy, w === 'snieg' ? 1 : 0, sn.rosnie, sn.topnieje); this.woda = do_(this.woda, w === 'ulewa' ? 1 : 0, ul.rosnie, ul.opada);
+      this.zaspy = do_(this.zaspy, w === 'snieg' ? 1 : 0, sn.rosnie, sn.topnieje); this.woda = u2 ? do_(this.woda, w === 'ulewa' ? u2.max : 0, u2.rosnie / u2.max, u2.opada / u2.max) : do_(this.woda, w === 'ulewa' ? 1 : 0, ul.rosnie, ul.opada);
       let q = 0; for (const [k, D] of this.mgly()) q = Math.max(q, k / D); this.zasieg = q > 0 ? 1 / Math.max(q, .0033) : 1e3;
       if (!P || P.map !== cur) return;
-      U.uGr.value = this.grubosc; U.uP.value = this.woda ? .12 + Math.sqrt(this.woda) * .98 : 0; const o = P.w.op; U.uL.value = o && this.woda > .004 ? P.w.od + (o.do - P.w.od) * this.woda ** 1.35 : -99; const lustro = World.level ?? (World.terrain || !World.lake ? null : -.25); przybor = o && lustro !== null && this.woda > .004 ? U.uL.value - lustro : 0;
+      U.uGr.value = this.grubosc; const o = P.w.op; wylej(this.woda); const lustro = World.level ?? (World.terrain || !World.lake ? null : -.25); przybor = o && lustro !== null && this.woda > .004 ? U.uL.value - lustro : 0;
       if (this.zaspy > .01) { for (const s of S) if (s.ground && !s.naLodzie && this.snieg(s.p.x, s.p.z, s.p.y) > 0) this.depcz(s.p.x, s.p.z, s.lezy || s.tied || s.slide > 0 || !s.alive ? .8 : sn.slad); for (const v of pojazdy) if (!v.pilka) this.depcz(v.c.x, v.c.z, 1.5); }
       else if (sladC) { slad.fill(0); brudny = true; } sladC = this.zaspy > .01;
       if (w === 'snieg' && (zasyp += dt * 255 / sn.zasypie) >= 3) { zasyp -= 3; for (let i = 0; i < slad.length; i++) if (slad[i]) slad[i] = Math.max(0, slad[i] - 3); brudny = true; }

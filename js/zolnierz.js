@@ -25,6 +25,29 @@ function siatkaMotyla(c) {
   const kosz = new THREE.Object3D(); kosz.position.copy(S).addScaledVector(n, -.38); g.add(kosz); return { g, kosz };
 }
 
+// ---------- pędzel malarza ----------
+function pedzel(t) {
+  const q = new Merge(); q.add(limb([0, 0, .42], [0, .02, -.3], .045, .055), '#c98f52'); q.add(rbox(.34, .12, .16, .03), '#cfd6e4', xf(0, .02, -.36)); q.add(rbox(.32, .1, .26, .03), '#f0dcae', xf(0, .02, -.54)); q.add(rbox(.34, .13, .2, .05), FARBA.kolory[t], xf(0, .02, -.72));
+  const m = q.mesh(M.plastic); m.position.set(.1, -.08, -.3); m.visible = false; return m;
+}
+
+// spray: puszka z dyszą
+function puszka(t) {
+  const q = new Merge(), c = FARBA.kolory[t]; q.add(G.cyl, c, xf(0, 0, -.12, Math.PI / 2, 0, 0, .15, .42, .15)); q.add(G.cyl, '#cfd6e4', xf(0, 0, -.35, Math.PI / 2, 0, 0, .11, .07, .11)); q.add(G.cyl, '#cfd6e4', xf(0, 0, .11, Math.PI / 2, 0, 0, .155, .05, .155)); q.add(rbox(.09, .09, .13, .03), '#ffffff', xf(0, 0, -.44)); q.add(limb([0, -.1, -.05], [0, -.34, .06], .06, .05), '#39405a');
+  const m = q.mesh(M.plastic), dysza = new THREE.Object3D(); dysza.position.z = -.52; m.add(dysza); m.position.set(.1, .02, -.42); m.visible = false; return { m, dysza };
+}
+// duże narzędzia ze zrzutu: szeroki wałek i wielka dysza ze zbiornikiem
+function walek(t) {
+  const q = new Merge(), c = FARBA.kolory[t]; q.add(limb([0, -.1, .5], [0, 0, -.5], .05, .055), '#c98f52'); q.add(limb([0, 0, -.5], [.72, 0, -.62], .035), '#59627a'); q.add(limb([.72, 0, -.62], [.72, 0, -.86], .035), '#59627a'); q.add(G.cyl, c, xf(0, 0, -.88, 0, 0, Math.PI / 2, .2, 1.3, .2)); for (const s of [-1, 1]) q.add(G.cyl, '#fffaf0', xf(s * .67, 0, -.88, 0, 0, Math.PI / 2, .13, .08, .13));
+  const m = q.mesh(M.plastic); m.position.set(.1, -.06, -.3); m.visible = false; return m;
+}
+function wielkaDysza(t) {
+  const q = new Merge(), c = FARBA.kolory[t]; q.add(G.cyl, '#ffd23f', xf(0, 0, -.1, Math.PI / 2, 0, 0, .16, .6, .16)); q.add(new THREE.CylinderGeometry(.13, .27, .34, 18), '#59627a', xf(0, 0, -.55, Math.PI / 2, 0, 0)); q.add(G.cyl, c, xf(0, 0, -.71, Math.PI / 2, 0, 0, .25, .05, .25)); q.add(G.cyl, c, xf(0, .3, .02, 0, 0, 0, .19, .36, .19)); q.add(G.cyl, '#cfd6e4', xf(0, .5, .02, 0, 0, 0, .2, .06, .2)); q.add(limb([0, -.1, 0], [0, -.36, .1], .06, .05), '#39405a');
+  const m = q.mesh(M.plastic), dysza = new THREE.Object3D(); dysza.position.z = -.75; m.add(dysza); m.position.set(.1, .02, -.42); m.visible = false; return { m, dysza };
+}
+// plamy farby rywala na mundurze
+function kropki(t) { const q = new Merge(); for (const [x, y, z, r] of [[-.12, .42, -.27, .11], [.14, .22, -.28, .08], [.02, .05, -.27, .07], [.2, .5, .22, .1], [-.18, .3, .26, .09], [-.3, .5, 0, .09], [.32, .3, .02, .08]]) q.add(G.sph, FARBA.kolory[1 - t], xf(x, y, z, 0, 0, 0, r, r, r * .7)); const m = q.mesh(M.plastic); m.visible = false; return m; }
+
 const bezStopnia = n => n.replace(/^(Kapral|Szeregow[ay]|Sierżant|Zwiadowca|Zwiadowczyni|Major) /, '');
 function makeSoldier(team, name) {
   const t = TEAMS[team], g = new THREE.Group();
@@ -73,7 +96,7 @@ function makeSoldier(team, name) {
   // osobne ręce do czołgania
   const czolg = [-1, 1].map(s => { const r = new THREE.Group(); r.position.set(s * .36, .52, 0); up.add(r); mk(r, q => { q.add(limb([0, 0, 0], [s * .06, .3, -.06], .125, .1), c); q.add(G.sphL, c, xf(s * .06, .3, -.06, 0, 0, 0, .105)); q.add(limb([s * .06, .3, -.06], [s * .02, .6, -.12], .1, .085), c); q.add(G.sphL, l, xf(s * .02, .62, -.12, 0, 0, 0, .11)); }); r.visible = false; return r; });
   const guns = {}; for (const w of [...LASERY, ...SIECI]) { const m = gunModel(w.id, t); m.mesh.position.set(.1, -.08, -.42); m.mesh.visible = false; aim.add(m.mesh); guns[w.id] = m; }
-  const muzzle = new THREE.Object3D(); aim.add(muzzle);
+  const pedz = pedzel(team), spr = puszka(team), kro = kropki(team); aim.add(pedz); aim.add(spr.m); up.add(kro); const muzzle = new THREE.Object3D(); aim.add(muzzle);
   const flash = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: t.laser, transparent: true, opacity: .85 })); flash.visible = false; muzzle.add(flash);
 
   // lampka na plecach: po nokaucie mruga na czerwono
@@ -95,15 +118,20 @@ function makeSoldier(team, name) {
   const bubble = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: .3, depthWrite: false })); bubble.position.y = .95; bubble.scale.set(1, 1.2, 1); bubble.visible = false; g.add(bubble);
   const wraps = Siec.wraps(g, 1 - team);
   scene.add(g);
-  return { g, wojsko, wyprawa, armsZ: arms, armsW, siatka: siatka.g, kosz: siatka.kosz, tagZ: tag, tagW, wraps, bubble, hook, chute, up, head, aim, arms, czolg, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
+  return { g, wojsko, wyprawa, armsZ: arms, armsW, siatka: siatka.g, pedzel: pedz, spray: spr.m, dysza: spr.dysza, kropki: kro, farba: false, kosz: siatka.kosz, tagZ: tag, tagW, wraps, bubble, hook, chute, up, head, aim, arms, czolg, guns, muzzle, flash, siren: sirenM, glow, tag, body, lamp, L, R, ph: Math.random() * 6, lean: 0, ry: 0 };
 }
 
 // przebiera żołnierzyka w podróżnika z siatką i z powrotem
 function ubierz(s, wyp) {
   const m = s.m; if (!!m.wyp === wyp) return; m.wyp = wyp; for (const o of m.wojsko) o.visible = !wyp; for (const o of m.wyprawa) o.visible = wyp; m.siatka.visible = wyp; m.armsZ.visible = !wyp; m.armsW.visible = wyp; m.arms = wyp ? m.armsW : m.armsZ; m.tag.visible = false; m.tag = wyp ? m.tagW : m.tagZ; m.aim.rotation.y = m.aim.rotation.z = 0; setGun(s, s.w);
 }
+function malarz(s, id) {
+  const m = s.m; m.farba = !!id; m.pedzel.visible = id === 'pedzel'; m.spray.visible = id === 'spray'; m.dysza = m.dysza0 = m.dysza0 || m.dysza;
+  if (id === 'walek' && !m.walek) m.aim.add(m.walek = walek(s.team)); if (id === 'dysza' && !m.wielka) { m.wielka = wielkaDysza(s.team); m.aim.add(m.wielka.m); }
+  if (m.walek) m.walek.visible = id === 'walek'; if (m.wielka) { m.wielka.m.visible = id === 'dysza'; if (id === 'dysza') m.dysza = m.wielka.dysza; } setGun(s, s.w);
+}      // pędzel albo spray zamiast broni, null oddaje broń
 function setGun(s, i) {
-  s.w = i; const id = BRONIE[i].id; for (const k in s.m.guns) s.m.guns[k].mesh.visible = k === id && !s.m.wyp;
+  s.w = i; const id = BRONIE[i].id; for (const k in s.m.guns) s.m.guns[k].mesh.visible = k === id && !s.m.wyp && !s.m.farba;
   s.m.muzzle.position.set(.1, -.02, -.42 + s.m.guns[id].tip);
 }
 
@@ -162,7 +190,7 @@ function animate(s, dt, time) {
   if (m.wyp) {      // siatka: spokojnie trzymana, a przy machnięciu zamach w górę i szeroki łuk w dół
     const k = s.mach > 0 ? 1 - s.mach / LAKA.macha : 1, z = k < .28 ? k / .28 : 1 - (k - .28) / .72, u = z * z * (3 - 2 * z), luk = s.mach > 0 && k > .28 ? Math.sin((k - .28) / .72 * Math.PI) : 0;
     m.aim.rotation.x = s.pitch * .7 - m.up.rotation.x + u * .75 - luk * .75 + Math.sin(time * 1.6 + m.ph * .1) * .02; m.aim.rotation.y = u * -.5 + luk * .55; m.aim.position.z = 0;
-  } else m.aim.rotation.x = s.pitch + s.kick * .16 - rl * .6 - m.up.rotation.x; m.aim.position.z = s.kick * .08; m.head.rotation.x = s.pitch * .6 - m.up.rotation.x;
+  } else { m.aim.rotation.x = s.pitch + s.kick * .16 - rl * .6 - m.up.rotation.x; if (m.farba) { const k = s.pracuje && s.narz === 'pedzel' ? 1 : 0; m.aim.rotation.x += Math.sin(time * 11) * .16 * k; m.aim.rotation.y = Math.sin(time * 11 + 1.2) * .28 * k; } else if (m.aim.rotation.y) m.aim.rotation.y = 0; } m.aim.position.z = s.kick * .08; m.head.rotation.x = s.pitch * .6 - m.up.rotation.x;
 }
 
 // ---------- efekty ----------

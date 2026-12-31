@@ -13,11 +13,25 @@ const TRYBY = {
 // „Łapanie motyli” nie jest na liście trybów w menu: ma własne podmenu i zasady w pliku laka.js.
 TRYBY.motyle = { name: 'Łapanie motyli', limit: Infinity, czas: LAKA.czas, opis: 'Spokojna wyprawa z siatką.' };
 
+// Cechy trybu: reszta gry pyta o nie, a nie o nazwę trybu, więc nowy tryb wystarczy opisać tutaj.
+// bron - strzelanie, celowanie, zmiana broni; bez niej przycisk strzału woła uzyj() modułu trybu, a ładowanie odloz()
+// narzedzia - zamiast broni pędzel i spray: strzał się trzyma, działa celowanie i zmiana narzędzia
+// zycie - bateria i ochrona po powrocie   dron, dym - wzywanie drona i dymy   akcje - losowe akcje; zamiast „tak” może tu być własny zestaw trybu (patrz akcje.js)   noc - mecz może być w nocy
+// wybuchy - erupcje wulkanu   slizgBotow - boty robią wślizgi   tlo - tryb działa też w tle menu   muzyka - własny utwór
+const WOJSKO = { bron: true, zycie: true, dron: true, dym: true, akcje: true, noc: true, wybuchy: true, slizgBotow: true, tlo: false, muzyka: null };
+TRYBY.farbka = { name: 'Bieg z kolorową farbką', limit: Infinity, czas: FARBKA.czas, opis: 'Malujcie podłogę bieganiem, a ściany pędzlem albo sprayem.' };
+for (const k in TRYBY) TRYBY[k].cechy = WOJSKO;
+TRYBY.motyle.cechy = { bron: false, zycie: false, dron: false, dym: false, akcje: false, noc: false, wybuchy: false, slizgBotow: false, tlo: true, muzyka: 'motyle' };
+TRYBY.farbka.cechy = { ...WOJSKO, bron: false, narzedzia: true, zycie: false, dron: false, akcje: FARBKA.akcje, wybuchy: false, tlo: true };
+// tryby z własną kartą na ekranie startowym i własnym podmenu
+const wlasny = id => id === 'motyle' || id === 'farbka';
+
 const Tryb = {
   id: 'lapanie', on: false, h: null, items: [], ovens: [], pads: [], marks: [], text: '', bar: null,
   get lim() { return TRYBY[this.id].limit; }, get ratuje() { return this.on && this.id === 'ratunek'; },
-  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : this.id === 'motyle' ? Laka : null : null; },
-  get motyle() { return this.on && this.id === 'motyle'; },
+  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : this.id === 'motyle' ? Laka : this.id === 'farbka' ? Farbka : null : null; },
+  // dopóki tryb nie wystartował, obowiązują zwykłe zasady; cechy samego trybu są w TRYBY[id].cechy
+  get cechy() { return this.on ? TRYBY[this.id].cechy : WOJSKO; },
   // tryb z jednym życiem na rundę
   get taktyka() { return this.on && this.id === 'ciasto'; }, stoi(s) { return this.taktyka && Ciasto.stoi(s); },
 
@@ -35,7 +49,7 @@ const Tryb = {
 
   // ---------- miejsca na mapie ----------
   spots() {
-    if (cur.spots) return this.motyle && cur.sloikPoz ? { ...cur.spots, base: cur.sloikPoz } : cur.spots;
+    if (cur.spots) return this.modul === Laka && cur.sloikPoz ? { ...cur.spots, base: cur.sloikPoz } : cur.spots;
     if (cur.graph) { const y = cur.base[0][0][2]; return cur.spots = { base: [[-49.5, -.6, y], [49.5, .6, y]], oven: [[0, -38.8, 20, 0], [0, 38.8, 20, Math.PI]] }; }
     const flood = (x, z) => { const F = new Int16Array(NX * NZ).fill(-1), s = freeCell(x, z), Q = [s]; F[s] = 0; for (let k = 0; k < Q.length; k++) { const c = Q[k], i = c % NX, j = (c / NX) | 0; for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (a >= 0 && b >= 0 && a < NX && b < NZ) { const q = b * NX + a; if (!grid[q] && F[q] < 0) { F[q] = F[c] + 1; Q.push(q); } } } return F; };
     const ok = (k, r) => { const x = cellX(k % NX), z = cellZ((k / NX) | 0), y = groundY(x, z); if (grid[k] || Math.abs(x) > 56 || Math.abs(z) > 41 || depthAt(x, z) > 0 || floorBlocked(x, z, r) || rayWorld(_a.set(x, y + .4, z).clone(), V3(0, 1, 0), 5).col) return false; for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (Math.abs(groundY(x + a, z + b) - y) > .45) return false; for (const p of powerups) if (Math.hypot(p.x - x, p.z - z) < r + .8) return false; return true; };
@@ -46,13 +60,16 @@ const Tryb = {
     const m = [(base[0][0] + base[1][0]) / 2, (base[0][1] + base[1][1]) / 2]; return cur.spots = { base, oven: best.map(p => [p.x, p.z, groundY(p.x, p.z), Math.atan2(m[0] - p.x, m[1] - p.z)]) };
   },
 
+  // w trybach bez wojska na mapie zostają tylko gwiazdki, a baterie i tarcze znikają
+  gwiazdki(on) { if (cur) for (const p of powerups) if (on ? p.type !== 'gwiazda' : p.off > 1e8 && p.type !== 'dron') { p.off = on ? 1e9 : 0; p.m.visible = !on; } },
+
   // ---------- początek i koniec ----------
   stop() {
-    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); Laka.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
+    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); Laka.stop(); Farbka.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {
-    this.stop(); this.on = this.id !== 'lapanie'; if (!this.on) return; if (this.motyle) Laka.bazy(this.spots().base); const S = this.spots();
+    this.stop(); this.on = this.id !== 'lapanie'; if (!this.on) return; if (this.modul === Laka) Laka.bazy(this.spots().base); const S = this.spots();
     this.pads.forEach((p, t) => { p.position.set(S.base[t][0], S.base[t][2], S.base[t][1]); p.visible = this.id !== 'posterunek'; });
     if (this.modul) this.modul.start(); else if (this.id === 'ratunek') Ratunek.start();
     else if (this.id === 'flaga') this.items = ['tort', 'lizak'].map((k, t) => this.home({ m: this.meshes[k], team: t, name: k, at: S.base[t] }));

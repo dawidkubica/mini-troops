@@ -53,6 +53,7 @@
       <button type="button" id="do-laser" data-e="laser"><canvas width="420" height="200"></canvas><b>Lasery</b><span>Celuj w przeciwników. Trafionych dron odwozi na start.</span></button>
       <button type="button" id="do-siec" data-e="siec"><canvas width="420" height="200"></canvas><b>Sieci</b><span>Owijaj przeciwników siecią i uwalniaj swoich kolegów.</span></button>
       <button type="button" id="do-motyle" data-e="motyle"><canvas width="420" height="200"></canvas><b>Łapanie motyli</b><span>Spokojna wyprawa z siatką. Złap motyla i zanieś go do słoika.</span></button>
+      <button type="button" id="do-farbka" data-e="farbka"><canvas width="420" height="200"></canvas><b>Bieg z kolorową farbką</b><span>Biegaj i zostawiaj kolorowy ślad. Wygrywa drużyna, która zamaluje więcej.</span></button>
     </div>
   </div>
   <div id="panel" hidden>
@@ -75,6 +76,13 @@
     <p>Złap motyla siatką i zanieś go do szklanego słoika w swojej bazie. W siatce mieści się jeden. Rzadkie gatunki przylatują rzadko, a legendarne tylko czasami.</p>
     <p class="klawisze klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, lewy przycisk myszy: machnięcie siatką, <kbd>R</kbd> wypuść motyla, <kbd>Shift</kbd> bieg (płoszy motyle), <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>Tab</kbd> wyniki</p>
     <p class="klawisze klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> machnięcie siatką, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="laduj"></kbd> wypuść motyla, <kbd data-p="bieg"></kbd> bieg (płoszy motyle), <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
+  </div>
+  <div id="panelF" hidden>
+    <fieldset><legend>Wybierz mapę</legend><div id="mapyF"></div></fieldset>
+    <div class="rzad"><fieldset id="narzedzia" class="wybor"><legend>Do ścian</legend><div><label><input type="radio" name="narz" id="narz-pedzel" value="pedzel" checked>Pędzel</label><label><input type="radio" name="narz" id="narz-spray" value="spray">Spray</label></div></fieldset><fieldset id="poziomyF" class="wybor"><legend>Przeciwnicy</legend><div><label><input type="radio" name="poziomF" id="poziomF-latwy" value="latwy">Łatwi</label><label><input type="radio" name="poziomF" id="poziomF-normalny" value="normalny" checked>Normalni</label><label><input type="radio" name="poziomF" id="poziomF-trudny" value="trudny">Trudni</label></div></fieldset><fieldset id="losoweF" class="wybor"><legend>Losowe akcje</legend><div><label><input type="radio" name="akcjeF" id="akcjeF-0" value="wylaczone">Wyłączone</label><label><input type="radio" name="akcjeF" id="akcjeF-1" value="rzadkie" checked>Rzadkie</label><label><input type="radio" name="akcjeF" id="akcjeF-2" value="czeste">Częste</label></div></fieldset><button class="big" id="startF" type="button">Graj</button></div>
+    <p>Gdzie biegniesz, tam zostaje farba twojej drużyny. Wślizg zostawia szeroki pas, a skok z wysoka wielki rozprysk. Ściany maluj narzędziem: pędzel działa z bliska i od razu zamalowuje farbę rywali, spray sięga daleko. Woda zmywa farbę. Po trzech minutach wygrywa drużyna, która zamaluje więcej podłogi i ścian.</p>
+    <p class="klawisze klawKlaw"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ruch, lewy przycisk myszy: malowanie ścian, prawy: celowanie, <kbd>1</kbd> i <kbd>2</kbd> w swojej bazie: zmiana narzędzia, <kbd>Shift</kbd> bieg, <kbd>C</kbd> wślizg, <kbd>Spacja</kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd>G</kbd> dym, <kbd>Ctrl</kbd> lub <kbd>X</kbd> lina z hakiem, <kbd>Tab</kbd> wyniki, <kbd>M</kbd> dźwięk</p>
+    <p class="klawisze klawPad" hidden>Gałki: ruch i rozglądanie, <kbd data-p="strzal"></kbd> malowanie ścian, <kbd data-p="celuj"></kbd> celowanie, <kbd data-p="bronP"></kbd> w swojej bazie: zmiana narzędzia, <kbd data-p="bieg"></kbd> bieg, <kbd data-p="wslizg"></kbd> wślizg, <kbd data-p="skok"></kbd> skok i wspinanie, dwa razy szybko wysoko nad ziemią: spadochron, <kbd data-p="dym"></kbd> dym, <kbd data-p="lina"></kbd> lina z hakiem, <kbd data-p="wyniki"></kbd> wyniki, <kbd data-p="pauza"></kbd> pauza</p>
   </div>
 </main>
 
@@ -120,7 +128,8 @@
   </div>
   <div class="rzad"><button class="big" id="padGotowe" type="button">Gotowe</button><button class="lite" id="padReset" type="button">Przywróć przyciski</button></div>
 </div></section>
-<section id="koniec" class="okno" hidden><div><p id="wynikTryb"></p><h2 id="wynik"></h2><div id="wynik2"></div><div id="lup" hidden></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="albumK" type="button" hidden>Album motyli <b class="ileM"></b></button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
+<section id="podsum" role="status" hidden><h2>Koniec malowania!</h2><div class="pasF"><span>Zieloni</span><div><i id="pb0"></i></div><b id="pw0"></b></div><div class="pasF o"><span>Pomarańczowi</span><div><i id="pb1"></i></div><b id="pw1"></b></div></section>
+<section id="koniec" class="okno" hidden><div><p id="wynikTryb"></p><h2 id="wynik"></h2><div id="wynik2"></div><div id="wyroz" hidden></div><div id="lup" hidden></div><div id="tabela2" class="tab"></div><div class="rzad"><button class="big" id="jeszcze" type="button">Jeszcze raz</button><button class="lite" id="albumK" type="button" hidden>Album motyli <b class="ileM"></b></button><button class="lite" id="domenu2" type="button">Zmień broń</button></div></div></section>
 <section id="atlas" class="okno" role="dialog" aria-labelledby="atlasT" hidden><div>
   <header><h2 id="atlasT">Album motyli</h2><button class="lite" id="atlasZ" type="button">Zamknij</button></header>
   <p id="atlasP"></p><div class="pas"><i id="atlasPas"></i></div>
@@ -164,6 +173,9 @@
 <script src="js/ciasto.js"></script>
 <script src="js/motyle.js"></script>
 <script src="js/laka.js"></script>
+<script src="js/farbka-mapy.js"></script>
+<script src="js/farba.js"></script>
+<script src="js/farbka.js"></script>
 <script src="js/tryby.js"></script>
 <script src="js/zolnierz.js"></script>
 <script src="js/czastki.js"></script>

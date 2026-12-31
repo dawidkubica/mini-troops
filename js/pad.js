@@ -81,6 +81,7 @@ const Pad = (() => {
     if (nowe.length || lewa[2] > .3 || prawa[2] > .3) { if (nowe.length) Snd.init(); if (!aktywny) { ustawAktywny(true); if (gra.stan() !== 'play' && !lapie) { for (const n of nowe) blok.add(n); fokus(); return; } } }
     if (!el('padUst').hidden) for (const b of el('padLista').querySelectorAll('button')) b.classList.toggle('wcis', teraz.has(U.mapa[b.dataset.a]));
     if (lapie) { lapieT -= dt; if (nowe.length) przypisz(lapie, nowe[0]); else if (lapieT <= 0) koniecLapania('Nic nie zmieniono.'); return; }
+    if (gra.stan() === 'widok') { if (nowe.length) gra.pomin(); return; }
     if (gra.stan() !== 'play') { menu(nowe, teraz, lewa, dt); return; }
     if (!aktywny) return;
     const [ruch, wzrok] = U.zamien ? [prawa, lewa] : [lewa, prawa], jest = k => teraz.has(U.mapa[k]) && !blok.has(U.mapa[k]), nowy = k => nowe.includes(U.mapa[k]);
@@ -94,7 +95,7 @@ const Pad = (() => {
 
   // ---------- chodzenie po menu ----------
   const okno = () => ['atlas', 'padUst', 'ustawienia', 'pauza', 'koniec', 'menu'].map(el).find(e => !e.hidden);
-  const DOMYSLNE = { padUst: 'padGotowe', ustawienia: 'uGotowe', pauza: 'wznow', koniec: 'jeszcze', atlas: 'atlasZ' }, glowny = o => el(o.id !== 'menu' ? DOMYSLNE[o.id] : !el('panelM').hidden ? 'startM' : !el('panelS').hidden ? 'do-laser' : 'start');
+  const DOMYSLNE = { padUst: 'padGotowe', ustawienia: 'uGotowe', pauza: 'wznow', koniec: 'jeszcze', atlas: 'atlasZ' }, glowny = o => el(o.id !== 'menu' ? DOMYSLNE[o.id] : !el('panelM').hidden ? 'startM' : !el('panelF').hidden ? 'startF' : !el('panelS').hidden ? 'do-laser' : 'start');
   const pole = e => (e.type === 'radio' ? e.closest('label') : e).getBoundingClientRect();
   const elementy = o => [...o.querySelectorAll('button,input,select,summary')].filter(e => !e.disabled && (e.type === 'radio' ? e.closest('label') : e).getClientRects().length);
   function wejdz(e) { e.focus({ preventScroll: true }); (e.type === 'radio' ? e.closest('label') : e).scrollIntoView({ block: 'nearest', inline: 'nearest' }); }

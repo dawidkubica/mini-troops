@@ -1,6 +1,6 @@
 # Bieg z kolorową farbką: specyfikacja do wdrożenia
 
-Stan kodu: wersja 2.34 oraz menu z osobnymi trybami. Liczby oznaczone **(zmierzone)** pochodzą z uruchomionej gry, **(z kodu)** z plików, a **(start)** to wartości początkowe do dostrojenia w meczach botów.
+Stan kodu: wersja 2.34 oraz menu z osobnymi trybami. Liczby oznaczone **(zmierzone)** pochodzą z uruchomionej gry, **(z kodu)** z plików, a **(start)** to wartości początkowe do dostrojenia w meczach botów. Wszystkie etapy (0–6) są zrobione: tryb ma kartę, podmenu i działa na 11 mapach, a maluje się podłogę i ściany. Co dokładnie działa, opisuje punkt 12.1.
 
 ## 0. Najważniejsze decyzje
 
@@ -78,7 +78,7 @@ Prędkości **(z kodu)**: bieg 8,2 m/s, sprint 11,9 m/s, wślizg 16 m/s przez 0,
 
 | | Pędzel | Spray |
 |---|---|---|
-| Zasięg | 2,6 m | 2–9 m |
+| Zasięg | 2,6 m | do 9 m |
 | Kształt | pas 1,4 m | koło o średnicy 1,0 m z bliska, 2,2 m na 6 m, 2,8 m na 9 m |
 | Siła | od razu 2 warstwy | 1 warstwa co 0,15 s |
 | Ciągłe malowanie z pełnego zbiornika | 10 s | 5 s |
@@ -113,7 +113,7 @@ Chodzenie po farbie rywala niczego nie spowalnia.
 - Nie daje punktów i nie ma go w tabeli.
 
 ### 2.5 Co się nie liczy
-Bazy, woda i lawa, ruchome rzeczy (klocki, piłki, domino, pociąg, pojazdy), kule, boki niższe niż 0,5 m, ściany wyżej niż 4 m nad najbliższym oparciem, obszar poza granicą mapy oraz miejsca, do których nie da się dojść.
+Bazy, woda i lawa, ruchome rzeczy (klocki, piłki, domino, pociąg, pojazdy), kule, boki niższe niż 0,5 m, ściany wyżej niż 4 m nad najbliższym oparciem, obszar poza granicą mapy ściany w szparach węższych niż 0,9 m oraz miejsca, do których nie da się dojść.
 
 ## 3. Wygląd
 
@@ -121,15 +121,15 @@ Bazy, woda i lawa, ruchome rzeczy (klocki, piłki, domino, pociąg, pojazdy), ku
 
 | | Zieloni | Pomarańczowi |
 |---|---|---|
-| Farba | `#6bff3a` | `#ff6a13` |
+| Farba | `#6bff3a` | `#ff8a1c` |
 | Żołnierzyk (z kodu) | `#3fae3a` | `#f27a1d` |
-| Jasność względna farby | 0,75 | 0,32 |
+| Jasność względna farby | 0,75 | 0,40 |
 | Wzór w farbie | okrągłe bąbelki | ukośne paski |
 
-- Farby różnią się jasnością 2,2 razy, a obie postacie mają prawie tę samą (0,32 i 0,33). Różnica jasności i wzór pomagają osobom, które słabo odróżniają zieleń od pomarańczu.
-- Na trawie zielona farba potrzebuje dodatkowo ciemniejszej obwódki o szerokości około 6 cm. Tę samą obwódkę mają obie drużyny.
+- Farby różnią się jasnością 1,8 raza, a obie postacie mają prawie tę samą (0,32 i 0,33). Różnica jasności i wzór pomagają osobom, które słabo odróżniają zieleń od pomarańczu.
+- Próba pokazała, że zielona farba ginie na trawie. Dlatego w tym trybie niepomalowane powierzchnie są przygaszone (55% nasycenia, 86% jasności), a brzeg farby jest trochę ciemniejszy.
 - Świecenie własne: 0,35 koloru w dzień, 0,6 w nocy i podczas awarii.
-- Najjaśniejszy kanał przed ACES nie może przekroczyć 0,9. Poświata zaczyna się przy 0,95–1,12 **(z kodu)**, więc farba nie będzie się rozlewać światłem.
+- Jasność farby przed ACES jest łagodnie ograniczona do 0,95. Bez tego w słońcu włączała poświatę i zalewała cały obraz.
 - Farba przepuszcza 25% faktury podłoża, żeby było widać deski i cegły.
 
 ### 3.2 Podłoga i ściany
@@ -149,7 +149,7 @@ Bazy, woda i lawa, ruchome rzeczy (klocki, piłki, domino, pociąg, pojazdy), ku
 - Kto wyjdzie z wody, przez 1 s zostawia mokre stopy zamiast farby.
 - Pole zalane wodą powyżej 4 cm przez 1,5 s traci farbę i wraca do neutralnego podłoża. Na wodzie widać wtedy pianę w kolorze farby przez 2 s.
 - W `washZones` typu `piana` (np. przy odpływie w wannie) farba blednie po 12 s, także bez ulewy.
-- Farba nie zmienia odbić w wodzie. Mokra farba w kałuży ma szorstkość 0,2.
+- Farba nie zmienia odbić w wodzie. Farba w płytkiej kałuży błyszczy, bo nad nią leży gładka tafla wody.
 
 ## 4. Zasoby, wynik i ekran
 
@@ -202,7 +202,9 @@ Najmłodszym wystarczy sam ruch: bieganie bez żadnego przycisku też daje punkt
 - Biegacz jedzie pasami przez sektor i ślizga się co 4–8 s. Malarz staje 2 m (pędzel) albo 5 m (spray) od ściany.
 - Nowa decyzja najwyżej co 0,5 s, boty liczone na zmianę w różnych klatkach.
 - Bot nie goni rywali i nie celuje w nich.
-- Trudność zmienia tylko decyzje, nie farbę: Łatwi wybierają jeden z 6 najlepszych sektorów i robią przerwy 1,5 s, Normalni jeden z 3 i 0,6 s, Trudni najlepszy bez przerw.
+- Trudność zmienia tylko decyzje, nie farbę: Łatwi wybierają jeden z 6 najlepszych kierunków i robią przerwy 1,6 s co dwa biegi, Normalni jeden z 3 i 0,6 s co cztery, Trudni najlepszy bez przerw. Malarze na niższych poziomach dłużej zastanawiają się nad każdym polem.
+- Poziom dotyczy tylko rywali gracza. Koledzy z jego drużyny zawsze grają jak Normalni.
+- Bot, który przez 5 s stoi, choć powinien iść, wraca do bazy.
 
 ## 7. Losowe akcje
 
@@ -232,40 +234,44 @@ Domyślnie wszystko wylicza się z kolizji. Moduł mapy wpisuje tylko wyjątki.
 kolizja.floorPaintable : true | false | brak (automatycznie)
 kolizja.wallPaintable  : true | false | brak (automatycznie)
 
-cur.farbka = {
-  footprintScale : liczba,
-  spawns    : [ { x, z, r }, { x, z, r } ],        // brak = Tryb.spots().base i r = 6
-  washZones : [ { x, z, rx, rz, typ } ],           // typ: 'woda' | 'piana'
-  wylacz    : [ { x0, z0, x1, z1, y0, y1 } ]       // miejsca bez punktów
+FARBKA_MAPY[id mapy] = {            // js/farbka-mapy.js
+  footprintScale : liczba,           // brak = z powierzchni, punkt 8.2
+  wylacz   : [ [x0, z0, x1, z1] ],   // prostokąty, w których nic się nie liczy
+  sciany   : [ [x, y, z, od, do] ],  // kolizje, przy których nie widać ściany; od, do = zakres wysokości, brak = cała
+  podlogi  : [ [x, y, z] ],          // kolizje, przy których nie widać wierzchu
 }
 ```
 
-Istniejące `cur.spawns` to miejsca powrotu z innych trybów. Zostaje bez zmian, a strefy farbki siedzą osobno w `cur.farbka.spawns`.
+Wyjątki siedzą w jednym pliku, a nie w modułach map, bo listy powstały z pomiaru i łatwo je policzyć od nowa. Kolizję wskazuje jej środek zaokrąglony do 0,1 m, więc po przesunięciu rzeczy na mapie trzeba poprawić wpis.
 
-Automatycznie: kolizja ruchoma, pływająca albo `ghost` ma obie flagi na `false`; `sph` też; `ramp` tylko podłoga; `oneway` tylko góra.
+Bazy to `Tryb.spots().base` i promień 6 m, osobne strefy startu nie były potrzebne. Strefy zmywania to `piana` w `js/farbka-mapy.js`.
+
+Automatycznie: rzeczy ruchome i pływające, domino, kolizje niewidzialne i `sph` nie mają pól; `ramp` ma tylko podłogę, a `oneway` tylko górę. Teren przy krawędzi stromej ponad 45° i brzeg lawy też nie mają pól.
+
+**Dojście.** Od baz rozchodzi się szukanie przejść: krok w bok, zeskok, podskok na 2 m i wspinanie po tym, po czym gra pozwala się wspinać. Pola, do których nic nie prowadzi, znikają z mianownika. Miejsca dostępne tylko liną z hakiem albo z trampoliny (blat biurka, półki, wysokie dachy) nie liczą się i nie dają się malować.
 
 ### 8.2 Powierzchnie i skala
 
-Pomiar **(zmierzony, siatka 0,5 m)**: teren i wierzchy do 14 m, bez baz i wody. Nie obejmuje ramp ani sprawdzenia, czy na dany wierzch da się wejść, więc liczba podłogi po wdrożeniu się zmieni. `footprintScale` = √(podłoga ÷ 8500), w granicach 0,75–1,2.
+Zmierzone po etapie 4, 10 meczów botów na poziomie Normalni na każdej mapie. Podłoga i ściany to pola liczone do wyniku. `footprintScale` = √(podłoga ÷ 8500), w granicach 0,75–1,2; forteca ma wpisane 0,9.
 
-| Mapa | Podłoga m² | Ściany do 2,4 m | Ściany 2,4–4 m | `footprintScale` | Podłoga w wyniku | Szacowane pokrycie podłogi |
+| Mapa | Podłoga m² | Ściany m² | `footprintScale` | Pokryta podłoga | Pokryte ściany | Średnia różnica drużyn |
 |---|---|---|---|---|---|---|
-| Pokój dziecięcy | 11 572 | 4 321 | 1 637 | 1,17 | 54% | 62% |
-| Sklep ze słodyczami | 9 285 | 3 369 | 1 727 | 1,05 | 52% | 66% |
-| Wyspa wulkanu | 8 385 | 3 111 | 1 156 | 0,99 | 55% | 68% |
-| Osiedle domków | 11 065 | 5 272 | 1 146 | 1,14 | 52% | 63% |
-| Leśne jezioro | 9 021 | 2 839 | 674 | 1,03 | 62% | 66% |
-| Baśniowe miasto | 11 266 | 3 959 | 1 475 | 1,15 | 56% | 62% |
-| Forteca w Piaskownicy | 4 292 | 3 770 | 1 190 | 0,75 | 35% | 81% |
-| Miasteczko na dywanie | 8 465 | 3 986 | 911 | 1,00 | 52% | 68% |
-| Bitwa w wannie | 4 641 | 2 776 | 1 505 | 0,75 | 39% | 79% |
-| Bitwa w ogródku | 6 380 | 2 140 | 527 | 0,87 | 60% | 73% |
-| Bitwa na łóżku | 6 533 | 3 556 | 886 | 0,88 | 48% | 72% |
-
-Pokrycie to szacunek dla obu drużyn razem: 6 biegaczy maluje przez 70% czasu, 4 malarzy przebiega 30% czasu, a ślady się nakładają. Cel po strojeniu: 55–85% podłogi na każdej mapie.
+| Pokój dziecięcy | 9 450 | 3 937 | 1,05 | 68–71% | 28–43% | 1,3 |
+| Sklep ze słodyczami | 8 528 | 3 293 | 1,00 | 63–67% | 28–53% | 0,9 |
+| Wyspa wulkanu | 6 785 | 1 722 | 0,89 | 60–66% | 18–31% | 2,2 |
+| Osiedle domków | 11 171 | 4 376 | 1,15 | 58–62% | 15–29% | 1,2 |
+| Leśne jezioro | 8 633 | 2 431 | 1,01 | 68–74% | 17–22% | 0,4 |
+| Baśniowe miasto | 6 318 | 3 709 | 0,86 | 70–77% | 34–48% | 0,2 |
+| Forteca w Piaskownicy | 4 271 | 2 594 | 0,90 | 58–60% | 27–44% | 1,3 |
+| Miasteczko na dywanie | 8 331 | 3 934 | 0,99 | 65–69% | 21–28% | 0,7 |
+| Bitwa w wannie | 3 178 | 668 | 0,75 | 64–69% | 21–45% | 2,5 |
+| Bitwa w ogródku | 6 298 | 1 548 | 0,86 | 71–74% | 30–41% | 1,7 |
+| Bitwa na łóżku | 6 285 | 2 718 | 0,86 | 61–65% | 24–30% | 1,4 |
 
 ### 8.3 Strefy zmywania
 Wymagane tam, gdzie jest woda: sklep (karmel), wulkan (morze), osiedle (rzeka), jezioro, wanna i ogród. Na pozostałych działa sama ulewa.
+
+Każda z tych map ma 2 albo 4 strefy piany o promieniu 3 m przy brzegu, dobrane parami tak, żeby obie drużyny miały do nich podobnie daleko (różnica do 2,2 m).
 
 ### 8.4 Małpi gaj
 Pomiar dał tu tylko 651 m² podłogi i 169 m² ścian, bo większość mapy to siatki, liny i kule, a boty chodzą po grafie platform. Zanim mapa wejdzie do trybu, potrzebuje osobnych zasad dla siatek i lin. Do tego czasu nie pojawia się w podmenu.
@@ -285,11 +291,14 @@ Pomiar dał tu tylko 651 m² podłogi i 169 m² ścian, bo większość mapy to 
 | `js/zolnierz.js` | Modele pędzla, sprayu, wałka i dyszy |
 | `index.html`, `sw.js`, `README.md` | Nowe pliki i podmenu |
 
-**Najpierw porządek.** `js/gra.js` sprawdza `Tryb.motyle` 23 razy, zwykle w znaczeniu „tu nie ma broni”. Przed dodaniem trybu trzeba to zamienić na cechy trybu, inaczej każde z tych miejsc dostanie drugi warunek:
+**Porządek (zrobiony).** Gra pyta o cechy trybu, a nie o jego nazwę. Cechy są opisane w `js/tryby.js`:
 
 ```
-Tryb.cechy = { bron, zycie, dron, dym, tarcze, celownik, akcje }   // wartości true/false
+TRYBY[id].cechy = { bron, narzedzia, zycie, dron, dym, akcje, noc, wybuchy, slizgBotow, tlo, muzyka }
+Tryb.cechy      // cechy trwającego trybu; zanim tryb wystartuje, zwykłe zasady wojska
 ```
+
+Gdy `bron` jest wyłączona, przycisk strzału woła `uzyj(s)` modułu trybu, a ładowanie `odloz(s)`. Cecha `narzedzia` (tylko farbka) włącza trzymanie strzału, celowanie i zmianę narzędzia. Farbka potrzebuje: `narzedzia` włączone, `bron`, `zycie`, `dron` i `wybuchy` wyłączone, `dym`, `akcje`, `noc` i `slizgBotow` włączone. HUD, tabela wyników i podmenu są osobne dla każdego trybu, więc farbka doda własne.
 
 ### 9.2 Dane
 
@@ -301,7 +310,7 @@ Farba.calosc  : mianownik
 zawodnik      : { narzedzie, zbiornik, m2Podlogi, m2Scian, rozpryski, chlapniety, odporny }
 ```
 
-- Pól jest około 36–70 tysięcy na mapę **(zmierzone)**, więc stan zajmuje najwyżej 70 KB.
+- Pól jest 32–75 tysięcy na mapę **(zmierzone)**, więc stan zajmuje najwyżej 75 KB.
 - Suma zmienia się przy każdej zmianie pola. Wyniku nigdy nie liczymy z obrazu na karcie graficznej.
 - Lista pól powstaje raz na mapę przy pierwszym meczu, w porcjach po 8 ms, i zostaje w pamięci.
 - Dostępność pól ustala istniejące szukanie zakamarków (`zakamarki()`) i zasięg skoku oraz wspinania.
@@ -310,19 +319,15 @@ zawodnik      : { narzedzie, zbiornik, m2Podlogi, m2Scian, rozpryski, chlapniety
 Mapy są posklejane w duże siatki bez własnych współrzędnych, a materiały już znają pozycję w świecie (`vWP`). Dlatego farba siedzi w **teksturze 3D w układzie świata**:
 
 - Obszar: x od −60 do 60, z od −54 do 45, y od −2 do 14.
-- Dwa kanały: podłoga i ściana. W każdym 128 znaczy brak farby, więcej to Zieloni, mniej to Pomarańczowi. Wygładzanie daje wtedy wąską neutralną przerwę między kolorami.
-- Punkt odczytu jest odsunięty od powierzchni o pół komórki wzdłuż normalnej. Dzięki temu dwie strony cienkiej ściany i dwie strony kładki mają osobne kolory.
+- Komórka ma 0,5 m na każdej jakości, czyli 240 × 32 × 198 i 6 MB na karcie. Próba z komórką 0,25 m wyglądała gorzej (schodkowe brzegi) i zajmowała 8 razy więcej.
+- Trzy kanały: podłoga, ściany zwrócone wzdłuż X i ściany zwrócone wzdłuż Z. Z jednym kanałem na ściany farba przechodziła w narożnikach na sąsiednią ścianę.
+- W kanale 128 znaczy brak farby, więcej to Zieloni, mniej to Pomarańczowi.
+- Punkt odczytu jest odsunięty od powierzchni o całą komórkę. Dzięki temu dwie strony cienkiej ściany i kładki mają osobne kolory.
+- Każda komórka należy do najbliższego pola. Przypisanie liczy się raz na mapę. Dzięki temu 99,9% pól pokazuje własny kolor i żadne nie pokazuje obcego **(zmierzone)**.
 - Brzegi rozbija szum, który gra już ma (`uSzum`), więc nie widać kwadratów.
-
-| Jakość | Komórka obrazu | Rozmiar | Pamięć |
-|---|---|---|---|
-| niska, średnia | 0,5 m | 240 × 32 × 198 | 3,0 MB |
-| wysoka, ultra | 0,25 m | 480 × 64 × 396 | 24,3 MB |
-
-- Pola do liczenia wyniku mają zawsze 0,5 m, więc jakość grafiki nie zmienia wyniku.
-- WebGL2 gwarantuje tekstury 3D tylko do 256 na bok. Gdy karta pozwala na mniej niż 480, gra bierze komórkę 0,5 m.
-- Bez WebGL2 karta trybu jest wyszarzona z napisem „Ten tryb wymaga nowszej przeglądarki”.
-- Wysyłane są tylko zmienione kostki 16 × 16 × 16, najwyżej 64 KB na klatkę. Reszta czeka w kolejce. W Three.js 0.160 trzeba do tego użyć `copyTextureToTexture3D`, co sprawdza etap 0.
+- WebGL2 gwarantuje tekstury 3D do 256 na bok, więc rozmiar pasuje na każde urządzenie z WebGL2. Bez niego karta trybu jest wyszarzona z napisem „Ten tryb wymaga nowszej przeglądarki”.
+- Wysyłane są tylko zmienione fragmenty kostek 16 × 16 × 16, najwyżej 64 KB na klatkę. Robi to bezpośrednio `texSubImage3D`.
+- Materiały z farbą kompilują się przed meczem (`compileAsync`). Bez tego pierwsza klatka trwała 1,5 s, z tym 7–13 ms.
 
 **Pułapka: farba na żołnierzykach.** Postacie i mapa dzielą materiały, a farba zależy od pozycji w świecie, więc buty zabarwiłyby się od podłogi. Na czas trybu nieruchome siatki mapy dostają kopię materiału z farbą. Postacie i ruchome rzeczy zostają przy starym. Po trybie materiały wracają, więc inne tryby nie płacą za farbę nic.
 
@@ -337,17 +342,22 @@ Mapy są posklejane w duże siatki bez własnych współrzędnych, a materiały 
 ### 9.5 Restart i czyszczenie
 Start meczu, powrót do menu, zmiana mapy i zmiana trybu wywołują jedno `Farba.czysc()`: zeruje stan, sumy, statystyki, zbiorniki, kolejkę kostek i cząsteczki oraz czyści teksturę. Zmiana mapy lub trybu zwalnia też teksturę i oddaje materiały.
 
-### 9.6 Budżet
+### 9.6 Budżet i wyniki próby
 
-| Co | Limit |
-|---|---|
-| Czas procesora na farbę, 10 postaci | 1 ms na klatkę |
-| Czas karty na farbę, jakość wysoka | 1,5 ms przy 1080p |
-| Spadek FPS względem Laserów na tej samej mapie | najwyżej 5% |
-| Pierwsze przygotowanie mapy | najwyżej 400 ms łącznie, bez przycięcia ponad 50 ms |
-| Czyszczenie | najwyżej 30 ms |
+Pomiar na Radeonie RX 6800 XT w 1920 × 1080: pokój na „niskiej” i „wysokiej”, osiedle na „ultra”, baśniowe miasto na „średniej”, ogród na „wysokiej”.
 
-To cele. Nie były jeszcze mierzone.
+| Co | Limit | Zmierzone |
+|---|---|---|
+| Procesor: malowanie i wysyłanie, 10 biegnących i 4 malujące ściany | 1 ms na klatkę | średnio 0,1–0,15 ms, najgorzej poniżej 1,2 ms |
+| Karta graficzna | 1,5 ms na klatkę | 0–0,35 ms |
+| Wysłane dane | 64 KB na klatkę | najwyżej 7,6 KB |
+| Przygotowanie pól mapy | 400 ms | 130–260 ms, ale jednym ciągiem |
+| Kompilacja materiałów | w tle, przed meczem | 350–460 ms, bez zatrzymań ponad 10 ms |
+| Czyszczenie | 30 ms | 0,3 ms bez ponownego wysłania tekstury na kartę |
+
+**Zostaje do zrobienia:**
+- Przygotowanie pól odbywa się przy wejściu do podmenu i zatrzymuje tam obraz na 0,13–0,26 s, poza meczem.
+- W ogrodzie farba wydłuża pracę karty o około 10%. Przy 60 klatkach na sekundę tego nie widać, ale na słabym telefonie może. **Telefon nie był mierzony.**
 
 ## 10. Przypadki brzegowe
 
@@ -355,14 +365,14 @@ To cele. Nie były jeszcze mierzone.
 |---|---|
 | Dwie drużyny malują to samo pole w jednej klatce | Wygrywa ostatnia w kolejności klatki, potem działa blokada 0,3 s |
 | Krawędź dwóch ścian | Każda ściana ma własne pola. Narzędzie maluje obie, jeśli obie są zwrócone do gracza |
-| Wewnętrzny narożnik | Kolor może zajść na drugą ścianę o najwyżej pół komórki, wynik się nie zmienia |
+| Wewnętrzny narożnik | Ściany mają osobne kanały, więc kolor nie przechodzi. Wyjątek to okrągłe i ukośne ściany, najwyżej o jedną komórkę |
 | Patrzenie wzdłuż ściany | Powyżej 80° nic się nie maluje, obrys jest przerywany |
 | Ściana za szybą albo siatką | Szyba zatrzymuje farbę, a siatka ją przepuszcza |
 | Ruchomy klocek stoi na polu | Pole zostaje w wyniku. Farba pod klockiem się nie zmienia |
 | Klocek zasłania ścianę | Ściana czeka, aż klocek się odsunie |
 | Karta przeglądarki w tle | Zegar stoi, zbiornik też |
 | Utrata obrazu WebGL | Tekstura odtwarza się ze `stan` |
-| Zmiana jakości w trakcie meczu | Tekstura powstaje od nowa ze `stan`, wynik bez zmian |
+| Zmiana jakości w trakcie meczu | Materiały kompilują się od nowa, tekstura i wynik bez zmian |
 | Nikt nic nie pomalował | 0,0% do 0,0%, remis |
 
 ## 11. Testy akceptacyjne
@@ -404,12 +414,100 @@ To cele. Nie były jeszcze mierzone.
 
 | Etap | Zakres | Gotowe, gdy |
 |---|---|---|
-| 0. Próba | Tekstura 3D na jednej mapie, wysyłanie kostek, pomiar czasu | Budżet spełniony. Jeśli nie, na wszystkich jakościach zostaje komórka 0,5 m |
-| 1. Porządek | `Tryb.cechy` zamiast `Tryb.motyle`, bez zmian w grze | Wszystkie obecne tryby działają jak wcześniej |
-| 2. Podłoga | Pola, ślady, wynik, HUD, podmenu, pokój dziecięcy | Testy 1, 3, 4, 8, 9 |
-| 3. Ściany | Pędzel, spray, zbiornik, warstwy, chlapnięcie | Testy 2, 5–7 |
-| 4. Boty i mapy | Role, sektory, flagi, 11 map | Testy 13–16 |
-| 5. Akcje i woda | Zmywanie, przeciąg, zrzuty | Test 10 |
-| 6. Wykończenie | Wygląd, dźwięki, tabela, telefon, pad | Pozostałe testy |
+| 0. Próba (**zrobiona**) | Tekstura 3D, wysyłanie kostek, wygląd, pomiar czasu | Budżet spełniony na komputerze |
+| 1. Porządek (**zrobiony**) | `Tryb.cechy` zamiast `Tryb.motyle`, bez zmian w grze | 33 mecze przed zmianą i po niej identyczne co do klatki |
+| 2. Podłoga (**zrobiona**) | Pola, ślady, wynik, HUD, podmenu, pokój dziecięcy | Testy 1, 3, 4, 8, 9 zdane |
+| 3. Ściany (**zrobiona**) | Pędzel, spray, zbiornik, warstwy, chlapnięcie, ściany w mianowniku wyniku | Testy 2, 5–7 zdane |
+| 4. Boty i mapy (**zrobione**) | Role, sektory, flagi, 11 map | Testy 13–16 zdane |
+| 5. Akcje i woda (**zrobione**) | Losowe akcje w podmenu, zmywanie, przeciąg, zrzuty | Test 10 zdany |
+| 6. Wykończenie (**zrobione**) | Wygląd, dźwięki, tabela z wyróżnieniami, kamera z góry na koniec, telefon, pad | Pozostałe testy zdane, z wyjątkiem pomiaru na prawdziwym telefonie |
 
-Etapy 0 i 1 nie dodają niczego widocznego dla gracza. Pierwsza grywalna wersja jest po etapie 2.
+### 12.1 Stan po etapie 6
+
+**Działa:** karta i podmenu (mapa, narzędzie, przeciwnicy, „Graj”), ślady na podłodze i rozpryski, malowanie ścian pędzlem i sprayem, zbiornik, dwie warstwy farby, chlapnięcie, obrys na ścianie, bazy z granicą, procenty na żywo z podłogi i ścian, Finałowy chlust, tabela, ekran końca. W tle podmenu boty malują na podglądzie.
+
+**Doprecyzowane przy pisaniu:**
+- Spray działa też bliżej niż 2 m, z najwęższym śladem. Wymóg odejścia od ściany byłby dla dzieci niezrozumiały.
+- Zbiornik zużywa się zawsze, gdy narzędzie pracuje, także bez trafienia w ścianę.
+- Narzędzie zmienia się w swojej bazie: `1`, `2`, kółko myszy, zmiana broni na padzie albo przycisk na ekranie dotykowym, widoczny tylko w bazie. Wybór się zapisuje.
+- Przerywany obrys widać na ścianach do 14 m, a na podłodze tylko podczas trzymania strzału, żeby nie migał przy bieganiu.
+- Pola na innej ścianie niż trafiona, na przykład za słupkiem, maluje się tylko wtedy, gdy postać je widzi.
+- Wślizg ma w tym trybie zawsze tę samą prędkość. Wcześniej zależała od broni wybranej w Laserach.
+
+**Boty już teraz:** w każdej drużynie trzech biega, jeden maluje ściany pędzlem i jeden sprayem. Ściany są podzielone na kawałki około 3 m, a malarz wybiera kawałek z największą wagą wolnych pól na metr drogi. Biegacz wybiera prosty bieg z największą liczbą nowych pól na metr, a sektory służą do znalezienia dalszego miejsca, gdy wokół wszystko jest już zamalowane.
+
+**Inaczej niż w docelowym opisie:**
+- Działa 11 map (`FARBKA.mapy`), bez Małpiego gaju. Kto miał go wybranego, po wyjściu z trybu dostaje go z powrotem.
+- Pola mapy przygotowują się w całości przy wejściu do podmenu albo przy zmianie mapy, a nie w porcjach. Dzięki temu „Graj” nie zatrzymuje już obrazu na długo.
+
+**Wykończenie (etap 6):**
+- Spływy na ścianach są tylko rysowane: w większości pionowych pasków farba schodzi 0,3–0,8 m niżej. Wynik liczą pola, więc spływy go nie zmieniają. Na ścianach widać też poziome pociągnięcia.
+- Lądowanie na spadochronie zostawia koło z siedmioma promieniami, zwykły skok samo koło.
+- Po 0:00 przez 4 s widać mapę z góry i rosnące paski (`zGory`, `podsumowanie`, `kameraZGory` w `js/gra.js`). Po 0,8 s można to pominąć dowolnym klawiszem, przyciskiem pada albo dotknięciem. Dłuższy pasek należy do zwycięzców i zawsze dochodzi do końca. Na telefonie trzymanym pionowo mapa jest obrócona.
+- Wyróżnienia (`Farbka.wyroznienia`): „Malarz ścian”, „Największy rozprysk”, „Najdłuższy bieg”. Kto jest najlepszy w kilku rzeczach, dostaje tę, w której wygrywa najwyraźniej. Najdłuższy bieg to droga bez skoku i bez wejścia do bazy.
+- Podpowiedzi znikają na stałe po pierwszym całym meczu, w którym gracz pomalował co najmniej 30 m² (`fGral` w zapisie).
+- Na ekranie dotykowym zbiornik widać jako pierścień przycisku „Maluj”, a pod napisem jest nazwa narzędzia.
+- Na padzie narzędzie zmienia też przycisk ładowania. Pad drży przy rozprysku, chlapnięciu, pustym zbiorniku i na Finałowy chlust.
+- Materiały akcji kompilują się w tle podmenu (`Akcje.podgrzej`), a nie w pierwszej klatce meczu.
+- Przy włączonym w systemie ograniczeniu ruchu kamera się nie trzęsie, a widok z góry stoi i od razu pokazuje wynik.
+
+**Zmierzone w etapie 6:**
+
+| Co | Wynik |
+|---|---|
+| Najdłuższa klatka po „Graj” w pierwszym meczu | 160 ms (przedtem 1330 ms) |
+| Pamięć karty po 5 restartach | bez zmian (test 20) |
+| Pozostałe tryby, 18 meczów | przebieg identyczny jak przed zmianą (test 21) |
+| Mecze botów, 22 na 11 mapach | boty utknięte 0–0,7% czasu, sumy zgodne |
+| Utrata grafiki w trakcie meczu | farba wraca, mecz trwa dalej |
+| Bez internetu | podmenu i mecz działają (test 23) |
+| Noc, dym, niska jakość, zaburzenia widzenia barw | zdjęcia obejrzane, kolory drużyn da się odróżnić (test 17) |
+
+Dźwięki sprawdzono tylko technicznie, bez odsłuchu. Telefon był wyłącznie symulowany (812 × 375 i 375 × 812), więc jego wydajność nadal nie jest zmierzona.
+
+**Akcje i woda (etap 5):**
+- „Losowe akcje” w podmenu to to samo ustawienie co w Laserach i Sieciach. Pierwsza akcja przychodzi po 18–28 s, a losowana jest tylko taka, która skończy się 20 s przed końcem meczu. Przy zrzucie liczy się też 20 s działania narzędzia.
+- Poziom wody w ulewie jest liczony osobno dla mapy, tak żeby zalała najwyżej 15% liczonych pól. Na polu pod wodą nie da się malować, a boty je omijają.
+- Podczas przeciągu Wielka dysza sięga 7,5 m. Strzałka obraca się razem z kamerą. Boty częściowo poprawiają na wiatr.
+- Po wiadro ze zrzutu biegnie najwyżej dwóch botów z drużyny i tylko z odległości do 28 m. Bot z dużym narzędziem maluje ściany.
+- W czasie działania wałka albo dyszy nie zmienia się narzędzia.
+
+**Zmierzone w etapie 5:**
+
+| Co | Wynik |
+|---|---|
+| Ulewa na 11 mapach | zalewa 10,6–14,6% pól, zmywa farbę, mianownik bez zmian (test 10) |
+| Suma po zmywaniu, policzona od nowa | zgodna co sekundę |
+| Mecze botów, akcje częste i rzadkie, 32 mecze | wszystkie akcje skończone co najmniej 21 s przed końcem, boty utknięte 0–0,3% czasu |
+| Wałek | ściana z 2 m tak, z 3 m nie; do 37 pól naraz (pędzel 11) |
+| Wielka dysza | ściana z 10,5 m tak; zbiornik się nie zmienia, po 20 s wraca zwykłe narzędzie |
+| Skok z 5 m | zwykle 7,5 m², przy niskiej grawitacji 13,5 m² |
+| Pozostałe tryby, 18 meczów | przebieg identyczny jak przed zmianą |
+
+Pierwsza klatka pierwszego meczu w Laserach i Sieciach po uruchomieniu gry trwa około 1,2 s, bo gra przygotowuje wtedy materiały akcji. W tym trybie naprawił to etap 6.
+
+**Zmierzone w pokoju (przed etapem 5):**
+
+| Co | Wynik |
+|---|---|
+| Mecz botów po 2 minutach | podłoga 49–55%, ściany 23–29%, wynik od 18% : 19% do 20% : 23% |
+| Suma na bieżąco i policzona od nowa | zgodna co sekundę, w bazach 0 pól |
+| Narzędzie w podłogę, 120 prób | 0 zmienionych pól podłogi (test 2) |
+| Cienkie ściany, 32 próby | druga strona zawsze pusta (test 5) |
+| Broń, bateria, dron i tarcza na ekranie | nie pojawiają się (test 6) |
+| Chlapnięcie przy ciągłym strumieniu | trwa 0,6 s, następne po 4,65 s (test 7) |
+| Zbiornik | pędzel 10,0 s, spray 5,0 s, działa znowu po 0,8–0,9 s |
+| Krok gry | średnio 0,5 ms |
+| Wejście do podmenu | zatrzymuje obraz na około 0,37 s, „Graj” na około 0,08 s |
+
+**Zmierzone na mapach** (pokrycie i różnice drużyn: tabela w 8.2):
+
+| Co | Wynik |
+|---|---|
+| Boty utknięte, dwa mecze na mapę | 0–0,4% czasu, brak `NaN` (test 15) |
+| Pola bez widocznej powierzchni | podłoga 0–2%, ściany 0,6–6,5% (najwięcej na dywanie i osiedlu, głównie szczeliny i krawędzie); na zdjęciach map bez dziur i bez farby w powietrzu (test 16) |
+| Poziom przeciwników, 4 mapy po jednym meczu | Łatwi: gracz wygrywa o 9–17 punktów procentowych, Normalni: równo, Trudni: rywale wygrywają o 4–9 |
+| Krok gry | średnio 0,45–0,85 ms, najdłuższy 14 ms |
+| Zmiana mapy w podmenu | 0,4–0,8 s |
+
+Test 14 zmierzono bez zamiany stron: obie drużyny grały tak samo, więc średnia różnica z 10 meczów pokazuje przewagę strony.

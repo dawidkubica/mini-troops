@@ -16,7 +16,11 @@ const AKCJE = {
   magnes:  { nazwa: 'Magnetyczne sieci', zapowiedz: 'Sieci same lecą do celu', dzwiek: 'radio', czas: 30, moc: 1.9 },
   cukier:  { nazwa: 'Cukier puder', zapowiedz: 'Słabo widać, słuchaj kroków', dzwiek: 'radio', czas: 80, pogoda: true },
   szczyt:  { nazwa: 'Godziny szczytu', zapowiedz: 'Uważaj na pojazdy i zamknięte przejścia', dzwiek: 'syrena', czas: 40, pojazdy: 5, zapory: 3, lawa: 7 },
+  // tylko w biegu z farbką; znos: o ile metrów wiatr przesuwa strumień sprayu na końcu zasięgu, zasieg: dokąd wtedy sięga spray i Wielka dysza
+  przeciag: { nazwa: 'Przeciąg', zapowiedz: 'Wiatr znosi spray, pędzel działa normalnie', dzwiek: 'gwizdek', czas: 25, znos: 1.5, zasieg: { spray: 6, dysza: 7.5 }, osobna: true },
 };
+// Tryb może mieć własny zestaw akcji: cecha „akcje” jest wtedy listą { id: { waga, czas, … } }, a reszta danych pochodzi z AKCJE.
+// waga: jak często akcja jest losowana   schnie: na ile sekund przed końcem ulewa przestaje padać i woda opada
 // obrazki przy napisach
 const IKONY = {
   ulewa: '<path d="M18 38a11 11 0 0 1 1-22 15 15 0 0 1 28 3 10 10 0 0 1-1 19z" fill="#dfeaf7"/><path d="M20 45l-4 9M32 45l-4 9M44 45l-4 9" stroke="#4db8ff"/>',
@@ -28,9 +32,10 @@ const IKONY = {
   magnes: '<path d="M12 10h13v23a7 7 0 0 0 14 0V10h13v23a20 20 0 0 1-40 0z" fill="#ff5a5f"/><path d="M12 20h13M39 20h13"/><path d="M12 10h13v9H12zM39 10h13v9H39z" fill="#fff"/>',
   cukier: '<path d="M18 26h28l4 31H14z" fill="#ffd3e6"/><path d="M20 26c0-18 24-18 24 0z" fill="#fff"/><path d="M27 18h.1M34 15h.1M38 20h.1" stroke="#ff6fb5"/><path d="M24 40h.1M32 46h.1M40 39h.1M28 51h.1M39 51h.1" stroke="#fff" stroke-width="5"/>',
   snieg: '<path d="M32 6v52M9.5 19l45 26M54.5 19l-45 26" stroke="#1d2b53" stroke-width="11"/><path d="M32 6v52M9.5 19l45 26M54.5 19l-45 26M25 10l7 7 7-7M25 54l7-7 7 7M9 28l9-3-2-9M55 36l-9 3 2 9M55 28l-9-3 2-9M9 36l9 3-2 9" stroke="#dff5ff" stroke-width="4.5"/>',
+  przeciag: '<path d="M32 58V20" stroke="#1d2b53" stroke-width="15"/><path d="M32 5L12 29h40z" fill="#7fe0ff"/><path d="M32 58V24" stroke="#7fe0ff" stroke-width="8"/>',
   szczyt: '<path d="M8 42V31l8-3 6-11h20l8 11 6 3v11z" fill="#ff9f1c"/><path d="M20 28h26l-6-9H25z" fill="#cfeaff"/><circle cx="19" cy="44" r="6.5" fill="#fff"/><circle cx="45" cy="44" r="6.5" fill="#fff"/>',
 };
-const AKCJE_LISTA = Object.keys(AKCJE).filter(k => AKCJE[k].nazwa);
+const AKCJE_LISTA = Object.keys(AKCJE).filter(k => AKCJE[k].nazwa && !AKCJE[k].osobna);
 
 const Akcje = {
   poziom: 'rzadkie', id: null, faza: '', t: 0, czekaj: 0, ostatnia: [], h: null, on: false,
@@ -62,19 +67,34 @@ const Akcje = {
   },
   // pierwszy raz narysowany materiał musi się skompilować, a to przycina grę. Dlatego wszystko, co akcje mogą pokazać,
   // rysuje się raz na początku meczu: malutkie i schowane pod kamerą.
-  rozgrzej() {
-    this.zimne(); const g = this.cieple = new THREE.Group(), p = { x: 0, y: 0, z: 0, r: 2 }, r0 = root; root = g; for (const [k, o] of [['#7fb4d6', { krycie: .5, woda: true }], ['#ff4f6d', { krycie: .88, gladkosc: .12 }], ['#ff4a0c', { lawa: true, krycie: 1, gladkosc: .5 }]]) if (!o.lawa || World.lava) this.plama(p, k, o);
+  probki() {
+    const g = new THREE.Group(), p = { x: 0, y: 0, z: 0, r: 2 }, r0 = root; root = g; for (const [k, o] of [['#7fb4d6', { krycie: .5, woda: true }], ['#ff4f6d', { krycie: .88, gladkosc: .12 }], ['#ff4a0c', { lawa: true, krycie: 1, gladkosc: .5 }]]) if (!o.lawa || World.lava) this.plama(p, k, o);
     if (cur.id === 'wulkan' || cur.id === 'jezioro') for (const z of [1, 2, 3]) for (const L of [4, 6, 8, 10, 12]) { const l = Geo.zaporaZGlazow(L, z); if (z === 1 && L === 4) g.add(l); }
     { const q = new Merge(); q.add(G.sphL, '#ffffff', xf(0, 0, 0)); g.add(q.mesh(makeSoldier.czasza)); }
-    root = r0; g.traverse(m => { m.frustumCulled = false; }); g.scale.setScalar(1e-4); g.position.copy(World.cam.position); scene.add(g); this.cieplo = 3; this.deszcz.visible = this.puder.visible = this.platki.visible = true; Pogoda.przygotuj();
+    root = r0; return g;
   },
-  zimne() { if (!this.cieple) return; scene.remove(this.cieple); this.cieple = null; },
-  start() { this.stop(); this.rozgrzej(); this.on = true; this.ostatnia = []; this.pierwsza = true; this.czekaj = AKCJE.czestosc[this.poziom] ? rnd(...AKCJE.start) : 1e9; },
+  rozgrzej() {
+    this.zimne(); const g = this.cieple = this.probki(); g.traverse(m => { m.frustumCulled = false; }); g.scale.setScalar(1e-4); g.position.copy(World.cam.position); scene.add(g); this.cieplo = 3; this.deszcz.visible = this.puder.visible = this.platki.visible = true; Pogoda.przygotuj();
+  },
+  // to samo w tle podmenu: przeglądarka kompiluje bez zatrzymywania obrazu, więc „Graj” nie przycina
+  podgrzej(R) {
+    if (cur.podgrzana === Graf.q) return; cur.podgrzana = Graf.q; Pogoda.przygotuj(); const g = this.probki(), P = Pogoda.pole, cel = Graf.q.fx ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null, byl = R.getRenderTarget(); R.setRenderTarget(cel);
+    const L = [g, this.deszcz, this.puder, this.platki, P.s.o, P.w.o].map(o => R.compileAsync(o, World.cam, scene)); R.setRenderTarget(byl); return Promise.all(L).then(() => { if (cel) cel.dispose(); g.traverse(m => { if (m.geometry && !m.userData.stala) m.geometry.dispose(); }); });
+  },
+  zimne() { if (!this.cieple) return; scene.remove(this.cieple); this.cieple.traverse(m => { if (m.geometry && !m.userData.stala) m.geometry.dispose(); }); this.cieple = null; },
+  start() { this.stop(); this.rozgrzej(); this.on = true; this.ostatnia = []; this.pierwsza = true; this.czekaj = AKCJE.czestosc[this.poziom] ? rnd(...(this.zestaw ? this.zestaw.start : AKCJE.start)) : 1e9; },
   losuj(k) { const c = AKCJE.czestosc[this.poziom]; return c ? rnd(c[k], c[k + 1]) : 1e9; },
   // zmiana ustawienia w trakcie meczu
   ustaw(v) { this.poziom = v === 'wylaczone' || AKCJE.czestosc[v] ? v : 'rzadkie'; if (this.on) { if (v === 'wylaczone') this.koniec(); this.czekaj = this.losuj(0); } },
   stop() { this.koniec(); if (zamarzniete) this.lod(false); Pogoda.zeruj(); this.on = false; this.widokA = 95; this.czekaj = 1e9; this.ciemno = this.mgla = this.deszczK = this.sniegK = this.lodK = 0; this.obraz(0); },
-  get dane() { return AKCJE[this.id]; },
+  // własny zestaw akcji trybu albo null
+  get zestaw() { const w = Tryb.cechy.akcje; return w && typeof w === 'object' ? w : null; },
+  get dane() { const w = this.zestaw && this.zestaw[this.id]; return w ? w.pelne || (w.pelne = { ...AKCJE[this.id], ...w }) : AKCJE[this.id]; },
+  // losuje akcję z zestawu trybu: tylko taką, która zdąży się skończyć przed końcówką meczu
+  zZestawu() {
+    const Z = this.zestaw, zostalo = this.h.zegar() - AKCJE.uwaga - Z.koncowka, L = Object.keys(Z).filter(k => AKCJE[k] && Z[k].waga && this.pasuje(k) && Z[k].czas + (Z[k].potem || 0) <= zostalo), S = L.filter(k => !this.ostatnia.includes(k)), K = S.length ? S : L;
+    let r = Math.random() * K.reduce((s, k) => s + Z[k].waga, 0); return K.find(k => (r -= Z[k].waga) < 0) || null;
+  },
   nazwa() { return cur.wnetrze && this.dane.nazwaW || this.dane.nazwa; },
 
   zapowiedz(id) {
@@ -82,7 +102,7 @@ const Akcje = {
   },
   uruchom() { this.faza = 'trwa'; this.t = this.czas; const f = this['w_' + this.id]; if (f) f.call(this); if (this.plamy.length || this.zapory.length || this.baseny.length) for (const s of this.h.soldiers) s.bot.plamy = null; },
   koniec() {
-    if (!this.id) return; const f = this['k_' + this.id]; if (f && this.faza === 'trwa') f.call(this); this.sprzataj(); this.id = null; this.faza = ''; this.g = 28; this.widokA = 95; this.moc = 1; this.czekaj = this.losuj(2);
+    if (!this.id) return; const f = this['k_' + this.id]; if (f && this.faza === 'trwa') f.call(this); this.sprzataj(); this.id = null; this.faza = ''; this.g = 28; this.widokA = 95; this.moc = 1; this.wiatr = null; this.czekaj = this.losuj(2);
   },
   sprzataj() {
     const zdejmij = o => { if (!o) return; o.parent && o.parent.remove(o); o.traverse(m => { if (m.geometry && !m.userData.stala) m.geometry.dispose(); }); };
@@ -94,9 +114,9 @@ const Akcje = {
 
   step(dt, time) {
     if (!this.on) return;
-    if (!this.id) { this.czekaj -= dt; if (this.czekaj <= 0) { const L = AKCJE_LISTA.filter(k => this.pasuje(k) && (!this.pierwsza || AKCJE[k].pogoda)), S = L.filter(k => !this.ostatnia.includes(k)); this.pierwsza = false; this.zapowiedz(pick(S.length ? S : L)); } }
+    if (!this.id) { this.czekaj -= dt; if (this.czekaj <= 0 && this.zestaw) { const k = this.zZestawu(); if (k) this.zapowiedz(k); else this.czekaj = 5; } else if (this.czekaj <= 0) { const L = AKCJE_LISTA.filter(k => this.pasuje(k) && (!this.pierwsza || AKCJE[k].pogoda)), S = L.filter(k => !this.ostatnia.includes(k)); this.pierwsza = false; this.zapowiedz(pick(S.length ? S : L)); } }
     else { this.t -= dt; if (this.faza === 'uwaga') { if (this.t <= 0) this.uruchom(); } else { const f = this['s_' + this.id]; if (f) f.call(this, dt, time); if (this.id && this.t <= 0) this.koniec(); } }
-    const w = this.faza === 'trwa' ? this.id : '', do_ = (v, c, k) => v + clamp(c - v, -dt * k, dt * k); this.ciemno = do_(this.ciemno, w === 'awaria' ? 1 : 0, w ? 2.2 : 1.2); Pogoda.krok(dt, w, this.t, this.h.soldiers, this.pojazdy); this.mgla = Pogoda.mCukier; this.widok = Math.min(this.widokA ?? 95, Pogoda.zasieg * POGODA.bot);
+    const w = this.faza === 'trwa' && !(this.id === 'ulewa' && this.t <= (this.dane.schnie || 0)) ? this.id : '', do_ = (v, c, k) => v + clamp(c - v, -dt * k, dt * k); this.ciemno = do_(this.ciemno, w === 'awaria' ? 1 : 0, w ? 2.2 : 1.2); Pogoda.krok(dt, w, this.t, this.h.soldiers, this.pojazdy); this.mgla = Pogoda.mCukier; this.widok = Math.min(this.widokA ?? 95, Pogoda.zasieg * POGODA.bot);
     if (w !== 'snieg' && zamarzniete) { if (!this.peka && Pogoda.zaspy < .36) { this.peka = true; this.h.toast('Lód zaraz stopnieje!'); Snd.crack(null); } if (Pogoda.zaspy < .31) this.lod(false); }
     this.deszczK = do_(this.deszczK || 0, w === 'ulewa' ? 1 : 0, w ? .3 : .08); this.sniegK = do_(this.sniegK || 0, w === 'snieg' ? 1 : 0, w ? .3 : .08); this.lodK = do_(this.lodK || 0, zamarzniete ? 1 : 0, .7); this.mokro(dt); this.brnie(dt);
   },
@@ -143,7 +163,9 @@ const Akcje = {
   koszt(x, z) { for (const p of this.plamy) if (p.typ === 'sok' && Math.hypot(p.x - x, p.z - z) < p.r + .6) return 2.5; return 0; },
 
   // ---------- a) ulewa i kałuże ----------
-  s_ulewa(dt) { if ((this.szumT = (this.szumT || 0) - dt) <= 0) { this.szumT = .4; Snd.ulewa(); } },
+  w_ulewa() { if (this.dane.schnie) Pogoda.tempo2 = Tryb.modul.ulewa(this.dane); },
+  s_ulewa(dt) { if (this.t > (this.dane.schnie || 0) && (this.szumT = (this.szumT || 0) - dt) <= 0) { this.szumT = .4; Snd.ulewa(); } },
+  k_ulewa() { if (this.dane.schnie) Pogoda.woda = 0; },
   // kręgi od kropli i rozbryzgi pod nogami; trwają tak długo, jak długo stoi woda
   mokro(dt) {
     if (Pogoda.woda < .02) return; const o = World.cam.position;
@@ -185,18 +207,23 @@ const Akcje = {
     L.sort((a, b) => poziom(a.x, a.z) - poziom(b.x, b.z)); const p = pick(cur.zrzuty ? L : L.slice(0, Math.max(1, Math.ceil(L.length / 4)))), y0 = p.y + Math.min(AKCJE.zrzut.wys, Math.max(4, rayWorld(V3(p.x, p.y + 2.5, p.z), D, 60).t - 1.5));
     const g = new THREE.Group(), q = new Merge(), kop = new Merge(); q.add(rbox(1.5, 1.1, 1.5, .12), '#ffd23f', xf(0, .55, 0)); for (const s of [0, Math.PI / 2]) q.add(rbox(1.56, .26, 1.56, .06), '#ff5a5f', xf(0, .55, 0, 0, s, 0)); q.add(rbox(.3, 1.16, 1.56, .05), '#ff5a5f', xf(0, .55, 0)); q.add(G.sph, '#fff6b0', xf(0, 1.25, 0, 0, 0, 0, .28));
     for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; kop.add(new THREE.SphereGeometry(2.2, 5, 7, a, Math.PI / 5, 0, 1.25), i % 2 ? '#ffffff' : '#ff5a5f', xf(0, 2.6, 0, 0, 0, 0, 1, .8, 1)); kop.add(limb([Math.cos(a) * 2, 3.2, Math.sin(a) * 2], [Math.cos(a) * .6, 1.1, Math.sin(a) * .6], .016), '#fff6d8'); }
-    const m = q.mesh(M.plastic), k = kop.mesh(makeSoldier.czasza), slup = new THREE.Mesh(new THREE.CylinderGeometry(.5, .8, 40, 18, 1, true), this.slupM = this.slupM || new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide })); slup.position.y = 20; g.add(m, k, slup); g.position.set(p.x, y0, p.z); root.add(g);
+    const m = (this.dane.puszka ? this.puszka() : q).mesh(M.plastic), k = kop.mesh(makeSoldier.czasza), slup = new THREE.Mesh(new THREE.CylinderGeometry(.5, .8, 40, 18, 1, true), this.slupM = this.slupM || new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide })); slup.position.y = 20; g.add(m, k, slup); g.position.set(p.x, y0, p.z); root.add(g);
     this.paczka = { m: g, kop: k, x: p.x, y: p.y, z: p.z, lezy: false, ph: rnd(6) }; Snd.drone(null);
+  },
+  // paczka w kształcie wiadra z farbą
+  puszka() {
+    const q = new Merge(); q.add(G.cyl, '#e9edf7', xf(0, .62, 0, 0, 0, 0, .72, 1.24, .72)); for (const y of [.06, 1.2]) q.add(G.cyl, '#aeb9cc', xf(0, y, 0, 0, 0, 0, .78, .12, .78)); q.add(G.cyl, '#ffd23f', xf(0, .62, 0, 0, 0, 0, .74, .6, .74)); q.add(G.cyl, FARBA.kolory[0], xf(0, 1.27, 0, 0, 0, 0, .66, .06, .66));
+    for (let i = 0; i < 7; i++) { const a = i * .9, h = .3 + i % 3 * .16; q.add(limb([Math.cos(a) * .76, 1.26, Math.sin(a) * .76], [Math.cos(a) * .78, 1.26 - h, Math.sin(a) * .78], .09), FARBA.kolory[i % 2]); } for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI, b = (i + 1) / 8 * Math.PI; q.add(limb([Math.cos(a) * .8, 1.2 + Math.sin(a) * .7, 0], [Math.cos(b) * .8, 1.2 + Math.sin(b) * .7, 0], .045), '#59627a'); } return q;
   },
   s_zrzut(dt, time) {
     const q = this.paczka; if (!q) return; const p = q.m.position;
-    if (!q.lezy) { p.y -= AKCJE.zrzut.opada * dt; q.m.rotation.z = Math.sin(time * 1.6 + q.ph) * .1; if (p.y <= q.y) { p.y = q.y; q.lezy = true; q.kop.visible = false; q.m.rotation.z = 0; Snd.wood(p); burst(p, ['#ffffff', '#ffd23f', '#ff5a5f'], 24, 6, .22, 1); this.t = Math.max(this.t, 25); } }
+    if (!q.lezy) { p.y -= AKCJE.zrzut.opada * dt; q.m.rotation.z = Math.sin(time * 1.6 + q.ph) * .1; if (p.y <= q.y) { p.y = q.y; q.lezy = true; q.kop.visible = false; q.m.rotation.z = 0; Snd.wood(p); burst(p, ['#ffffff', '#ffd23f', '#ff5a5f'], 24, 6, .22, 1); this.t = Math.max(this.t, Math.min(25, this.czas)); } }
     else q.m.children[0].position.y = Math.abs(Math.sin(time * 3)) * .14;
-    for (const s of this.h.soldiers) if (s.alive && !s.niesie && Math.hypot(s.p.x - p.x, s.p.z - p.z) < 1.5 && Math.abs(s.p.y - p.y) < 1.8) { burst(V3(p.x, p.y + 1, p.z), RAINBOW, 30, 7, .22, 1.2); Snd.power(p); this.h.dajRkm(s); this.koniec(); return; }
+    for (const s of this.h.soldiers) if (s.alive && !s.niesie && Math.hypot(s.p.x - p.x, s.p.z - p.z) < 1.5 && Math.abs(s.p.y - p.y) < 1.8) { burst(V3(p.x, p.y + 1, p.z), RAINBOW, 30, 7, .22, 1.2); Snd.power(p); if (this.dane.puszka) Tryb.modul.paczka(s); else this.h.dajRkm(s); this.koniec(); return; }
   },
   // dwóch najbliższych botów z każdej drużyny biegnie po paczkę
   misja(s) {
-    const q = this.paczka; if (!q || this.faza !== 'trwa' || s.rkm || (!cur.graph && q.y - groundY(q.x, q.z) > 2)) return null; if (!q.lezy) return null; const D = o => Math.hypot(o.p.x - q.x, o.p.z - q.z); let n = 0; for (const o of this.h.soldiers) if (o !== s && o.alive && o.team === s.team && !this.h.gracz(o) && D(o) < D(s)) n++; return n < 2 ? { x: q.x, y: q.y, z: q.z, r: .5 } : null;
+    const q = this.paczka; if (!q || this.faza !== 'trwa' || s.rkm || s.duze || (!cur.graph && q.y - groundY(q.x, q.z) > 2)) return null; if (!q.lezy) return null; const D = o => Math.hypot(o.p.x - q.x, o.p.z - q.z); let n = 0; for (const o of this.h.soldiers) if (o !== s && o.alive && o.team === s.team && !this.h.gracz(o) && D(o) < D(s)) n++; return n < 2 ? { x: q.x, y: q.y, z: q.z, r: .5 } : null;
   },
   // ---------- e) awaria zasilania ----------
   w_awaria() { this.widokA = AKCJE.awaria.widok; Snd.pradOff(); if (this.h.soldiers) for (const s of this.h.soldiers) s.bot.target = null; },
@@ -205,7 +232,7 @@ const Akcje = {
   s_dymy(dt) {
     this.dymT = (this.dymT || 0) - dt; if (this.dymT <= 0 && this.t > 1.5) { this.dymT = AKCJE.dymy.co * rnd(.7, 1.3); let p = null, bd = -1; for (let i = 0; i < 4; i++) { const q = this.miejsca(1, 1, 0)[0]; if (!q) continue; let d = 14; for (const c of Sprzet.clouds) if (c.t > 0) d = Math.min(d, c.p.distanceTo(tmpA.set(q.x, q.y, q.z))); for (const w of this.swiece) d = Math.min(d, Math.hypot(w.p.x - q.x, w.p.z - q.z)); if (d > bd) { bd = d; p = q; } }
       if (p) { const q = new Merge(); q.add(G.cyl, '#5fd068', xf(0, 0, 0, 0, 0, 0, .2, .6, .2)); q.add(G.cyl, '#ffffff', xf(0, .1, 0, 0, 0, 0, .21, .12, .21)); q.add(G.cyl, '#39405a', xf(0, .36, 0, 0, 0, 0, .1, .12, .1)); const m = q.mesh(M.plastic); m.position.set(p.x, p.y + 15, p.z); root.add(m); this.swiece.push({ m, p, t: 0 }); Snd.swist(m.position); } }
-    this.swiece = this.swiece.filter(w => { w.t += dt; w.m.position.y -= 19 * dt; w.m.rotation.x += dt * 7; w.m.rotation.z += dt * 4; if (w.m.position.y > w.p.y + .2) return true; Sprzet.chmura(w.p, pick(['#ffe3f2', '#e3f4ff', '#fff4d6', '#e9ffe3']), this.t + rnd(...AKCJE.dymy.wisi)); root.remove(w.m); w.m.geometry.dispose(); return false; });
+    this.swiece = this.swiece.filter(w => { w.t += dt; w.m.position.y -= 19 * dt; w.m.rotation.x += dt * 7; w.m.rotation.z += dt * 4; if (w.m.position.y > w.p.y + .2) return true; Sprzet.chmura(w.p, pick(['#ffe3f2', '#e3f4ff', '#fff4d6', '#e9ffe3']), this.t + rnd(...this.dane.wisi)); root.remove(w.m); w.m.geometry.dispose(); return false; });
   },
   // ---------- g) magnetyczne sieci ----------
   w_magnes() { this.moc = AKCJE.magnes.moc; },
@@ -273,10 +300,18 @@ const Akcje = {
     }
   },
 
+  // ---------- j) przeciąg: znosi strumień sprayu ----------
+  w_przeciag() { const a = rnd(6.2832); this.wiatr = { x: Math.cos(a), z: Math.sin(a) }; Snd.wiatr(); },
+  s_przeciag(dt) {
+    if ((this.szumT = (this.szumT || 0) - dt) <= 0) { this.szumT = .5; Snd.wiatr(); }
+    const m = this.h.me().p, w = this.wiatr; if (Math.random() < dt * 40) { const u = rnd(-13, 13); porwij(V3(m.x - w.x * 9 - w.z * u, m.y + rnd(.6, 4.5), m.z - w.z * 9 + w.x * u), w); }
+  },
+
   // ---------- ekran ----------
-  znaki() { const q = this.paczka; return q ? [{ x: q.x, y: q.m.position.y + 3.2, z: q.z, t: 'Super broń', c: 'cel' }] : []; },
+  znaki() { const q = this.paczka; return q ? [{ x: q.x, y: q.m.position.y + 3.2, z: q.z, t: this.dane.znak || 'Super broń', c: 'cel' }] : []; },
   hud() {
-    const el = document.getElementById('akcja'); if (!el) return; const f = this.faza === 'trwa' && !document.getElementById('przerwa').hidden ? '' : this.faza; if (el.hidden !== !f) el.hidden = !f; if (!f) return; const kl = f === 'uwaga' ? 'uwaga' : 'trwa'; if (el.className !== kl) el.className = kl; if (el.dataset.a !== this.id) { el.dataset.a = this.id; el.children[0].innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${IKONY[this.id]}</svg>`; }
+    const el = document.getElementById('akcja'); if (!el) return; const f = this.faza === 'trwa' && !document.getElementById('przerwa').hidden ? '' : this.faza; if (el.hidden !== !f) el.hidden = !f; if (!f) return; const kl = f === 'uwaga' ? 'uwaga' : 'trwa'; if (!el.classList.contains(kl)) el.className = kl; if (el.dataset.a !== this.id) { el.dataset.a = this.id; el.children[0].innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${IKONY[this.id]}</svg>`; }
+    { const w = f === 'trwa' && this.wiatr, D = World.cam.getWorldDirection(tmpA), o = w ? 'rotate(' + Math.round(Math.atan2(-w.x * D.z + w.z * D.x, w.x * D.x + w.z * D.z) * 57.3) + 'deg)' : '', e = el.children[0]; if (e.style.transform !== o) e.style.transform = o; el.classList.toggle('wiatr', !!w); }
     const a = this.nazwa() + (f === 'uwaga' ? '!' : ''), b = f === 'uwaga' ? (cur.wnetrze && this.dane.zapowiedzW || this.jestWoda && this.dane.zapowiedzL || this.dane.zapowiedz) : Math.ceil(this.t) + ' s'; if (el.children[1]._v !== a) el.children[1].textContent = el.children[1]._v = a; if (el.children[2]._v !== b) el.children[2].textContent = el.children[2]._v = b;
     el.children[3].firstElementChild.style.width = clamp(this.t / (f === 'uwaga' ? AKCJE.uwaga : this.czas), 0, 1) * 100 + '%';
   },
@@ -286,3 +321,5 @@ const tmpA = V3(), kat = a => Math.atan2(Math.sin(a), Math.cos(a));
 function krag(x, y, z, kolor) { const q = ripples[rpi = (rpi + 1) % ripples.length]; q.t = 1.1; q.m.position.set(x, y, z); q.m.material.color.set(kolor); q.m.visible = true; }
 // drobinka porwana w górę przez wiatr
 function unos(p) { const k = bitN = (bitN + 1) % BITS, b = bitS[k]; b.t = rnd(1, 1.8); b.p.copy(p); b.v.set(rnd(-1, 1), rnd(14, 19), rnd(-1, 1)); b.r.set(rnd(6), rnd(6), rnd(6)); b.w.set(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)); b.s = rnd(.08, .16); bits.setColorAt(k, _c.set(pick(['#ffffff', '#fff3b0', '#cfeaff']))); bits.instanceColor.needsUpdate = true; }
+// drobinka niesiona wiatrem
+function porwij(p, w) { const k = bitN = (bitN + 1) % BITS, b = bitS[k]; b.t = rnd(.8, 1.3); b.p.copy(p); b.v.set(w.x * rnd(13, 18), rnd(4, 8), w.z * rnd(13, 18)); b.r.set(rnd(6), rnd(6), rnd(6)); b.w.set(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)); b.s = rnd(.09, .17); bits.setColorAt(k, _c.set(pick(['#ffffff', '#cfeaff', '#7fe0ff']))); bits.instanceColor.needsUpdate = true; }

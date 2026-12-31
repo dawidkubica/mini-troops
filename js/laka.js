@@ -50,7 +50,7 @@ const Laka = {
   // ---------- początek i koniec ----------
   start() {
     this.stop(); this.on = true; const S = Tryb.spots(), h = this.h; Skrzydla.od(); this.czas = 0; this.czekaj = 0; this.leg = null; this.zlapane = 0; this.nowe = new Set();
-    for (const p of powerups) if (p.type !== 'gwiazda') { p.off = 1e9; p.m.visible = false; }      // zostają tylko gwiazdki
+    Tryb.gwiazdki(true);
     // na mapach z siatką dróg słoik jest twardy; w małpim gaju nie, żeby nikogo nie zrzucał z platformy
     if (!cur.graph) { if (!cur.sloikCols) cur.sloikCols = S.base.map(([x, z, y]) => colBox(x, y + 1.7 * LAKA.sloik, z, 2.1 * LAKA.sloik, 3.4 * LAKA.sloik, 2.1 * LAKA.sloik, .785)); for (const c of cur.sloikCols) c.on = true; buildGrid(); }
     this.sloiki.forEach((q, t) => { const [x, z, y] = S.base[t]; q.g.position.set(x, y + .1, z); q.g.visible = true; q.w = []; q.otw = 0; q.wieko.position.y = 3.42; q.wieko.rotation.z = 0; });
@@ -64,7 +64,7 @@ const Laka = {
     this.on = false; this.wolne = []; this.leg = null; this.znak = null; for (const q of this.sloiki) { q.g.visible = false; q.w = []; } if (this.h) for (const s of this.h.soldiers) { this.czysc(s); ubierz(s, false); }
     if (this.kwiaty) { scene.remove(this.kwiaty); this.kwiaty.geometry.dispose(); this.kwiaty = null; } if (this.sloiki.length) { Skrzydla.od(); Skrzydla.gotowe(); }
     for (const m of MAPY) if (m.sloikCols) for (const c of m.sloikCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
-    if (cur) for (const p of powerups) if (p.off > 1e8 && p.type !== 'dron') { p.off = 0; p.m.visible = true; }
+    Tryb.gwiazdki(false);
   },
   czysc(s) { s.motyl = null; s.mach = 0; s.cel = null; s.machnal = false; },
   posadz(K) {
@@ -132,6 +132,8 @@ const Laka = {
   },
 
   // ---------- łapanie ----------
+  // przycisk strzału i ładowania w tym trybie (patrz cechy trybu w tryby.js)
+  uzyj(s) { return this.machnij(s); }, odloz(s) { return this.wypusc(s); },
   machnij(s) { if (s.cd > 0 || !s.alive) return; s.mach = LAKA.macha; s.machnal = false; s.cd = .55; Snd.machniecie(s.p); if (this.h.gracz(s) && s.motyl) { this.h.toast('Masz już motyla. Zanieś go do słoika!'); s.machnal = true; } },
   // najbliższy motyl w zasięgu siatki, przed podróżnikiem
   wZasiegu(s) {
