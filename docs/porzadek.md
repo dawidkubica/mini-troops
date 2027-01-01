@@ -16,7 +16,7 @@ W każdej bazie stoi pięć koszy w tej samej kolejności, w rzędzie przed baz�
 
 ## Przebieg
 
-- Na mapie leży 40 śmieci, po 8 z każdej frakcji: 15 bliżej jednej bazy, 15 bliżej drugiej i 10 na środku. Śmieci po obu stronach leżą parami tyle samo drogi od swojej bazy i mają tę samą frakcję. Nowe się nie pojawiają.
+- Na mapie leży 120 śmieci, po 24 z każdej frakcji: 45 bliżej jednej bazy, 45 bliżej drugiej i 30 na środku. Śmieci po obu stronach leżą parami tyle samo drogi od swojej bazy i mają tę samą frakcję. Nowe się nie pojawiają.
 - `E` albo lewy przycisk myszy (na padzie przycisk „uwolnij” albo strzał) podnosi śmieć, `R` odkłada. Naraz niesie się jeden rodzaj, najwyżej trzy sztuki.
 - Z niesionym śmieciem wystarczy podejść do kosza w swojej bazie od przodu (od strony naklejki) i stanąć do niego przodem: śmieci wpadają same, po jednym. Kto idzie bokiem wzdłuż rzędu koszy, niczego nie wrzuci. Kto podniósł wypluty śmieć tuż przed koszem, musi najpierw odejść krok od kosza.
 - Dobry kosz: punkt dla drużyny, pokrywa kłapie. Zły kosz: punktu nie ma, kosz podskakuje, kręci „nie” i wypluwa śmieć 2,4–3,3 m przed siebie. Każdy może go znowu podnieść. Punktów ujemnych nie ma.
@@ -51,4 +51,4 @@ W podmenu można wybrać, jak kosze komentują wrzuty: „Spokojnie” (domyśln
 - Czasem wybierają zły kosz: łatwi w 16% wrzutów, normalni w 8%, trudni w 3%. Koledzy gracza zawsze jak normalni.
 - Nie zabierają śmiecia spod nóg graczowi z własnej drużyny.
 - Wrzucają tylko do kosza, do którego idą, i podchodzą do niego od przodu.
-- Mecz samych botów trwa zwykle około minuty (w testach 0:33–0:57 na wszystkich 11 mapach).
+- Mecz samych botów trwa zwykle półtorej do dwóch minut.

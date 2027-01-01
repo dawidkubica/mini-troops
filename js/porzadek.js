@@ -9,7 +9,7 @@
 // wyplun: jak daleko i pod jakim kątem zły kosz odrzuca śmieć   koniec: ile sekund po wrzuceniu ostatniego śmiecia kończy się mecz
 // bot: podnosi - po ilu sekundach przy śmieciu go podnosi, myli - jak często wybiera zły kosz (koledzy gracza zawsze jak „normalni”), zbiera - w jakim promieniu dobiera drugą sztukę tej samej frakcji
 const PORZADEK = {
-  czas: 240, ile: 40, plecak: 3, zasieg: 1.9, wrzut: .35, instrukcja: 20, koniec: 1.6,
+  czas: 240, ile: 120, plecak: 3, zasieg: 1.9, wrzut: .35, instrukcja: 20, koniec: 1.6,
   kosz: { odstep: 4.2, zasieg: 1.4, kat: .3 }, wyplun: { daleko: [2.4, 3.3], kat: .45 },
   mapy: ['pokoj', 'sklep', 'wulkan', 'osiedle', 'jezioro', 'basn', 'forteca', 'dywan', 'wanna', 'ogrod', 'lozko'],
   bot: { podnosi: { latwy: .8, normalny: .4, trudny: .2 }, myli: { latwy: .16, normalny: .08, trudny: .03 }, zbiera: 10 },
@@ -161,12 +161,16 @@ const Porzadek = {
     }
     const wybrane = [], min = p => { let m = 1e9; for (const q of wybrane) m = Math.min(m, Math.hypot(p.x - q.x, p.z - q.z)); return m; };
     // najdalszy od już wybranych, a wśród podobnie dalekich ten, który lepiej pasuje do reguły
-    const najlepszy = (L, ocena) => { let b = null, bv = -1e9; for (const p of L) { const v = Math.min(min(p), 10) - ocena(p); if (v > bv) { bv = v; b = p; } } return b; };
-    const I = PORZADEK.ile, nS = Math.round(I * .375), nM = I - 2 * nS, bok = [0, 1].map(t => C.filter(p => { const u = (t ? p.b : p.a) / (p.a + p.b); return u > .16 && u < .44; })), srodek = C.filter(p => Math.abs(p.a - p.b) <= 2), wez = (L, oc) => { const p = najlepszy(L, oc); if (p) wybrane.push(p); return p; };
+    const najlepszy = (L, ocena) => { let b = null, bv = -1e9; for (const p of L) { if (p.u) continue; const v = Math.min(min(p), 10) - ocena(p); if (v > bv) { bv = v; b = p; } } return b; };
+    const I = PORZADEK.ile, nS = Math.round(I * .375), nM = I - 2 * nS, bok = [0, 1].map(t => C.filter(p => { const u = (t ? p.b : p.a) / (p.a + p.b); return u > .16 && u < .44; })), srodek = C.filter(p => Math.abs(p.a - p.b) <= 2), wez = (L, oc) => { const p = najlepszy(L, oc); if (p) { p.u = true; wybrane.push(p); } return p; };
     const P = [];
     for (let i = 0; i < nS; i++) { const p = wez(bok[0], () => 0); if (!p) break; const q = wez(bok[1], r => Math.abs(r.b - p.a) * 4 + Math.abs(r.a - p.b) * 1.6); if (!q) { wybrane.pop(); break; } P.push({ ...p, strona: 0 }, { ...q, strona: 1 }); }
-    for (let i = 0; i < nM; i++) { const p = wez(srodek.length ? srodek : C, r => Math.abs(r.a - r.b)); if (!p) break; P.push({ ...p, strona: -1 }); }
-    // za mało miejsca: kolejne śmieci obok już wybranych
+    for (let i = 0; i < nM; i++) { const p = wez(srodek.some(p => !p.u) ? srodek : C, r => Math.abs(r.a - r.b)); if (!p) break; P.push({ ...p, strona: -1 }); }
+    // reszta wolnych kratek, gdy na bokach i na środku zabrakło miejsc
+    for (let i = P.length; i < I; i++) { const p = wez(C, () => 0); if (!p) break; P.push({ ...p, strona: p.a < p.b ? 0 : p.a > p.b ? 1 : -1 }); }
+    // za mało miejsca: obok już wybranych, ale nie jeden na drugim
+    for (let i = 0; P.length < I && P.length && i < I * 40; i++) { const q = P[i % P.length], a = i * 2.4, d = 1 + (i / P.length | 0) % 3 * .5, x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (floorBlocked(x, z, .4) || !cur.osiag[toJ(z) * NX + toI(x)] || Math.abs(Listonosz.wys(x, z) - q.y) > .3 || P.some(p => Math.hypot(p.x - x, p.z - z) < .9) || KZ.some(k => Math.hypot(k.x - x, k.z - z) < 5)) continue; P.push({ ...q, x, z, y: Listonosz.wys(x, z) }); }
+    // ostatecznie: kolejne śmieci obok już wybranych
     for (let i = 0; P.length < I && P.length; i++) { const q = P[i % P.length], a = i * 2.4, x = q.x + Math.cos(a) * 1.4, z = q.z + Math.sin(a) * 1.4; P.push({ ...q, x, z, y: floorBlocked(x, z, .4) ? q.y : Listonosz.wys(x, z), x0: q.x, z0: q.z }); if (floorBlocked(x, z, .4)) { P[P.length - 1].x = q.x + .5; P[P.length - 1].z = q.z; } }
     return cur.porzadekPkt = P.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +p.y.toFixed(2), strona: p.strona, a: p.a, b: p.b }));
   },
@@ -177,9 +181,11 @@ const Porzadek = {
     const KZ = this.miejscaKoszy(), P = this.miejsca();
     if (!cur.koszeCols) cur.koszeCols = KZ.map(L => L.map(q => colBox(q.x, q.y + .72, q.z, .98, 1.44, .84, Math.atan2(Math.cos(q.a), Math.sin(q.a)), { nav: false }))); for (const L of cur.koszeCols) for (const c of L) c.on = true;
     this.kosze.forEach((L, t) => L.forEach((q, i) => { const m = KZ[t][i]; q.p.set(m.x, m.y, m.z); q.wyj = V3(Math.cos(m.a), 0, Math.sin(m.a)); q.g.position.set(m.x, m.y + .02, m.z); q.g.rotation.y = Math.atan2(q.wyj.x, q.wyj.z); q.g.visible = true; q.otw = q.hop = q.nie = 0; q.pokrywa.rotation.x = 0; q.cialo.position.set(0, 0, 0); q.cialo.scale.set(1, 1, 1); }));
-    // frakcje po równo; i-ty śmieć po stronie zielonych ma tę samą frakcję co i-ty po stronie pomarańczowych
-    const strona = t => P.filter(p => p.strona === t), kolej = n => { const L = []; for (let i = 0; i < n; i++) L.push(FRAKCJE[i % 5].id); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }, bok = kolej(strona(0).length), sr = kolej(P.length - 2 * strona(0).length), typy = {};
-    let a = 0, b = 0, c = 0; P.forEach((p, i) => { const f = p.strona === -1 ? sr[c++] : p.strona === 0 ? bok[a++] : bok[b++], L = ODPADY.filter(o => o.f === f); typy[f] = (typy[f] ?? Math.floor(Math.random() * L.length)) + 1; const k = this.S[i]; k.f = f; k.typ = L[typy[f] % L.length].id; k.m.geometry = this.modele[k.typ].geometry; k.dom = p; k.p.set(p.x, p.y, p.z); k.stan = 'lezy'; k.by = null; k.lot = null; k.yaw = rnd(6.28); k.ladT = 0; k.g.visible = true; k.g.scale.setScalar(1); if (k.g.parent !== scene) scene.add(k.g); });
+    // frakcje po równo; i-ty śmieć po stronie zielonych ma tę samą frakcję co i-ty po stronie pomarańczowych, a śmieci bez pary i środek dostają resztę
+    const strona = t => P.filter(p => p.strona === t), tasuj = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }, kolej = n => tasuj(Array.from({ length: n }, (_, i) => FRAKCJE[i % 5].id));
+    const para = Math.min(strona(0).length, strona(1).length), bok = kolej(para), ile = {}, typy = {}; for (const f of kolej(P.length)) ile[f] = (ile[f] || 0) + 1; for (const f of bok) ile[f] -= 2;
+    const reszta = tasuj(Object.entries(ile).flatMap(([f, n]) => Array(Math.max(0, n)).fill(f))); while (reszta.length < P.length - 2 * para) reszta.push(FRAKCJE[reszta.length % 5].id);
+    let a = 0, b = 0; P.forEach((p, i) => { const f = p.strona === 0 && a < para ? bok[a++] : p.strona === 1 && b < para ? bok[b++] : reszta.pop(), L = ODPADY.filter(o => o.f === f); typy[f] = (typy[f] ?? Math.floor(Math.random() * L.length)) + 1; const k = this.S[i]; k.f = f; k.typ = L[typy[f] % L.length].id; k.m.geometry = this.modele[k.typ].geometry; k.dom = p; k.p.set(p.x, p.y, p.z); k.stan = 'lezy'; k.by = null; k.lot = null; k.yaw = rnd(6.28); k.ladT = 0; k.g.visible = true; k.g.scale.setScalar(1); if (k.g.parent !== scene) scene.add(k.g); });
     for (let i = P.length; i < this.S.length; i++) { const k = this.S[i]; k.stan = 'brak'; k.g.visible = k.kolo.visible = false; }
     for (const s of this.h.soldiers) { ubierz(s, true); s.m.siatka.visible = false; s.smieci = []; s.dobre = s.zle = 0; s.frak = {}; s.najT = Infinity; s.pcel = null; s.zly = null; s.wezT = s.wrzutT = 0; s.safe = 0; s.poza = true; }
   },
