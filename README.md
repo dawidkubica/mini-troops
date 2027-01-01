@@ -6,6 +6,8 @@ Kolorowa gra 3D dla dzieci, bez przemocy: laser tag plastikowych żołnierzyków
 - **Sieci:** przeciwników owija się siecią, a kolegów można uwolnić.
 - **Łapanie motyli:** spokojna wyprawa bez wojska.
 - **Bieg z kolorową farbką:** drużyny malują podłogę bieganiem, a ściany pędzlem albo sprayem. Wygrywa większa zamalowana część. Działa na wszystkich mapach oprócz Małpiego gaju.
+- **Listonosz:** drużyny zanoszą paczki do swojej skrzynki, a kurierów rywali zatrzymuje się laserem albo siecią.
+- **Porządek w pokoju:** spokojne sprzątanie bez wojska. Śmieci segreguje się do pięciu koszy w swojej bazie. Działa na wszystkich mapach oprócz Małpiego gaju.
 
 Lasery i sieci mają te same zasady do wyboru (np. słodka flaga albo Diamentowy skarb), ale broń i zasady gra pamięta dla nich osobno.
 
@@ -25,7 +27,11 @@ Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przycis
 
 ## Listonosz
 
-Zasady do wyboru w Laserach i Sieciach. Drużyny zanoszą paczki do swojej skrzynki albo do okienka pocztowego, które otwiera się na chwilę w różnych miejscach. `E` podnosi paczkę, `F` podaje ją koledze. Trafiony kurier gubi paczki i można je przejąć. Wygrywa 15 punktów albo więcej po trzech minutach.
+Własna karta na ekranie startowym. W podmenu wybiera się mapę, broń i to, czym zatrzymuje się kurierów: lasery albo sieci. Drużyny zanoszą paczki do swojej skrzynki albo do okienka pocztowego, które otwiera się na chwilę w różnych miejscach. `E` podnosi paczkę, `F` podaje ją koledze. Trafiony kurier gubi paczki i można je przejąć. Wygrywa 15 punktów albo więcej po trzech minutach.
+
+## Porządek w pokoju
+
+Własna karta na ekranie startowym. Podróżnicy zbierają 40 śmieci i wrzucają je do pięciu koszy w swojej bazie: plastik (żółty), metal (czerwony), papier (niebieski), bio (brązowy) i specjalne (fioletowy). Naraz niesie się jeden rodzaj, najwyżej trzy sztuki. Dobry kosz daje punkt, zły wypluwa śmieć przed siebie. Punktów ujemnych nie ma. Przed meczem plansza pokazuje, co gdzie wrzucamy, a na końcu widać czystość segregacji w procentach i odznaki. Pełny opis: `docs/porzadek.md`.
 
 ## Łapanie motyli
 
@@ -73,6 +79,7 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/diament.js`: tryb „Diamentowy skarb”: diamenty po nokautach, plecak, skarbiec i premie (liczby na górze pliku)
 - `js/listonosz.js`: tryb „Listonosz”: paczki, skrzynki i okienko pocztowe, podania, boty (liczby na górze pliku, opis w `docs/listonosz.md`)
 - `js/listonosz-mapy.js`: miejsca paczek i okienek na mapach
+- `js/porzadek.js`: tryb „Porządek w pokoju”: frakcje i śmieci z modelami, kosze w bazach, wrzucanie i wyplucie, plansza „Co gdzie wrzucamy?”, odznaki, boty (liczby na górze pliku, opis w `docs/porzadek.md`)
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga), limity na górze pliku
 - `js/ciasto.js`: tryb „Pieczenie ciasta”: rundy z jednym życiem, wkładanie i wyjmowanie ciasta, taktyka botów (liczba rund i czasy na górze pliku)
 - `js/motyle.js`: baza 84 gatunków motyli (nazwy, rzadkość, mapa, opis) i malowanie ich skrzydeł

@@ -1,5 +1,5 @@
 // Tryby rozgrywki: łapanie i słodka flaga (tort i lizak). Każdy działa na każdej mapie.
-// Pozostałe mają własne pliki: ciasto.js, ratunek.js, posterunek.js, diament.js i listonosz.js.
+// Pozostałe mają własne pliki: ciasto.js, ratunek.js, posterunek.js, diament.js, listonosz.js i porzadek.js.
 
 const TRYBY = {
   lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Nokautuj przeciwników laserem. Dron zabierze ich na start. Wygrywa drużyna, która pierwsza zrobi 30 nokautów.' } },
@@ -21,17 +21,19 @@ TRYBY.motyle = { name: 'Łapanie motyli', limit: Infinity, czas: LAKA.czas, opis
 // wybuchy - erupcje wulkanu   slizgBotow - boty robią wślizgi   tlo - tryb działa też w tle menu   muzyka - własny utwór
 const WOJSKO = { bron: true, zycie: true, dron: true, dym: true, akcje: true, noc: true, wybuchy: true, slizgBotow: true, tlo: false, muzyka: null };
 TRYBY.farbka = { name: 'Bieg z kolorową farbką', limit: Infinity, czas: FARBKA.czas, opis: 'Malujcie podłogę bieganiem, a ściany pędzlem albo sprayem.' };
+TRYBY.porzadek = { name: 'Porządek w pokoju', limit: PORZADEK.ile, czas: PORZADEK.czas, opis: 'Zbierajcie śmieci i segregujcie je do koszy w swojej bazie.' };
 for (const k in TRYBY) TRYBY[k].cechy = WOJSKO;
 TRYBY.listonosz.cechy = { ...WOJSKO, dron: false, akcje: LISTONOSZ.akcje };
 TRYBY.motyle.cechy = { bron: false, zycie: false, dron: false, dym: false, akcje: false, noc: false, wybuchy: false, slizgBotow: false, tlo: true, muzyka: 'motyle' };
 TRYBY.farbka.cechy = { ...WOJSKO, bron: false, narzedzia: true, zycie: false, dron: false, akcje: FARBKA.akcje, wybuchy: false, tlo: true };
-// tryby z własną kartą na ekranie startowym i własnym podmenu
-const wlasny = id => id === 'motyle' || id === 'farbka';
+TRYBY.porzadek.cechy = { ...TRYBY.motyle.cechy, slizgBotow: true, muzyka: null };
+// tryby z własną kartą na ekranie startowym i własnym podmenu; Listonosz też ma własną kartę, ale korzysta z podmenu laserów i sieci
+const wlasny = id => id === 'motyle' || id === 'farbka' || id === 'porzadek';
 
 const Tryb = {
   id: 'lapanie', on: false, h: null, items: [], ovens: [], pads: [], marks: [], text: '', bar: null,
   get lim() { return TRYBY[this.id].limit; }, get ratuje() { return this.on && this.id === 'ratunek'; },
-  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : this.id === 'motyle' ? Laka : this.id === 'farbka' ? Farbka : this.id === 'listonosz' ? Listonosz : null : null; },
+  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : this.id === 'motyle' ? Laka : this.id === 'farbka' ? Farbka : this.id === 'listonosz' ? Listonosz : this.id === 'porzadek' ? Porzadek : null : null; },
   // dopóki tryb nie wystartował, obowiązują zwykłe zasady; cechy samego trybu są w TRYBY[id].cechy
   get cechy() { return this.on ? TRYBY[this.id].cechy : WOJSKO; },
   // tryb z jednym życiem na rundę
@@ -67,7 +69,7 @@ const Tryb = {
 
   // ---------- początek i koniec ----------
   stop() {
-    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); Laka.stop(); Farbka.stop(); Listonosz.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
+    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); Laka.stop(); Farbka.stop(); Listonosz.stop(); Porzadek.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {

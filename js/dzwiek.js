@@ -71,6 +71,10 @@ const Snd = {
   koniecFarbki() { this.tone(988, 988, .5, 'triangle', .32); this.noise(700, .8, .35, .25, null, .02); },
   pasek(k) { const f = 330 * 2 ** (k * 1.5); this.tone(f, f * 1.02, .07, 'triangle', .16); },
   // ostrzeżenia przed losową akcją: gwizdek, szum radia, syrena
+  // porządek w pokoju: szelest przy podnoszeniu, kłapnięcie pokrywy z dzwonkiem przy dobrym koszu i śmieszne „ptfu” złego kosza
+  smiec(p) { this.noise(2200, 1.1, .12, .16, p); this.tone(520, 700, .07, 'sine', .12, p, .03); },
+  koszDobry(p) { this.noise(260, 1.4, .08, .3, p); this.tone(160, 110, .09, 'sine', .3, p); [784, 1047].forEach((f, i) => this.tone(f, f, .22, 'triangle', .16, p, .08 + i * .09)); },
+  wyplul(p) { this.noise(900, .6, .14, .26, p, .12); this.tone(300, 90, .16, 'square', .09, p, .12); this.tone(180, 520, .22, 'sine', .22, p, .3); this.tone(520, 380, .14, 'sine', .14, p, .5); },
   paczka(p) { this.tone(300, 420, .07, 'triangle', .32, p); this.tone(620, 900, .1, 'triangle', .22, p, .06); this.noise(1500, .8, .07, .2, p); },
   paczkaSpada(p) { this.tone(360, 120, .14, 'triangle', .4, p); this.noise(700, .7, .12, .35, p, .05); },
   doreczona(p, pr) { this.tone(1568, 1560, .3, 'sine', .26, p); this.tone(1175, 1170, .4, 'sine', .24, p, .12); if (pr) [784, 988, 1318, 1568].forEach((f, i) => this.tone(f, f, .16, 'triangle', .3, p, .24 + i * .07)); },

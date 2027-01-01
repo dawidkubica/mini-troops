@@ -246,3 +246,34 @@ th,td{text-align:left;padding:6px 10px}th+th,td+td{text-align:right;font-variant
 #wez{position:absolute;top:58%;left:50%;transform:translateX(-50%);background:var(--sun);border:3px solid var(--line);border-radius:12px;padding:5px 16px;white-space:nowrap;font-size:18px}#wez[hidden]{display:none}.dotyk #wez{display:none}.dotyk.pad #wez:not([hidden]){display:block}
 /* siedem zasad gry nie mieści się w jednym rzędzie: na wąskim ekranie to osobne przyciski w kilku rzędach */
 @media(max-width:959px){#tryby>div{display:flex;flex-wrap:wrap;gap:6px;width:auto;border:0;border-radius:0;background:none;overflow:visible}#tryby label{flex:0 0 auto;border:3px solid var(--line);border-radius:12px;white-space:nowrap}}
+/* karty: sześć trybów w dwóch rzędach po trzy */
+#karty{grid-template-columns:repeat(3,minmax(0,1fr))}#karty canvas{height:clamp(80px,19vh,200px)}#do-listonosz{--k:#ffd9b8}#do-porzadek{--k:#d5f0e8}
+@media(max-width:820px) and (orientation:portrait){#karty{grid-template-columns:minmax(0,1fr)}#karty canvas{height:80px}}
+@media(max-height:500px){#karty{grid-template-columns:repeat(3,minmax(0,1fr))}#karty canvas{height:60px}}
+/* listonosz: podmenu laserów i sieci, zamiast zasad wybiera się, czym gramy */
+[data-ekran=listonosz] #panel{background:#fff0e3}#tryby[hidden],#stylL[hidden]{display:none}
+/* porządek w pokoju */
+#panelP{background:#e8f7f1;border-top:5px solid var(--line);padding:14px clamp(16px,4vw,56px) max(16px,env(safe-area-inset-bottom));display:grid;gap:12px}#panelP p{margin:0}#panelP .rzad{align-items:end}#panelP .rzad #pokazP{margin-left:auto}
+#mapyP{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:center}#mapyP input{position:absolute;opacity:0;pointer-events:none}#mapyP p{grid-column:span 2;padding-left:8px}
+#mapyP label{position:relative;display:grid;align-content:start;background:#fff;border:3px solid #a9d9c6;border-radius:16px;overflow:hidden;cursor:pointer}#mapyP canvas{width:100%;height:clamp(60px,calc(50vh - 260px),190px);object-fit:cover;display:block}#mapyP b{font:400 16px/1.1 "Lilita One","Titan One","Arial Black",sans-serif;padding:6px 8px 7px}
+#mapyP label:has(:checked){border-color:var(--line);background:#8fe0c0;box-shadow:0 4px 0 var(--line)}#mapyP label:has(:focus-visible),#mapyP label:has(.padF){outline:5px solid #1d6bff;outline-offset:3px}
+@media(max-width:1000px){#mapyP{grid-template-columns:repeat(3,minmax(0,1fr))}#mapyP canvas{height:auto;aspect-ratio:16/8}}
+@media(max-width:700px){#mapyP{grid-template-columns:repeat(2,minmax(0,1fr))}#mapyP p{grid-column:auto}}
+@media(max-width:1000px),(max-height:640px){#panelP .rzad{position:sticky;bottom:0;z-index:3;background:#e8f7f1;padding:8px 0 10px}#panelP .big{font-size:22px;padding:11px 20px 13px}}
+[data-tryb=porzadek] :is(#pasek,#prawy,#dym,#dronW,#skarb,#tarcza,#ochrona,#pomoz,#przerwa,#kierunek,#trafienie,#runda,#widz,#dAds,#dSmoke,#dDron,#dFree,#lewy>p,#zycie,#wpisy){display:none!important}
+[data-tryb=porzadek] #mana{margin:0;min-width:190px}[data-tryb=porzadek] #stan{bottom:78px}[data-tryb=porzadek] #dRel[hidden]{display:none}
+[data-tryb=porzadek] #celownik i:nth-child(-n+4){display:none}[data-tryb=porzadek] #celownik i:nth-child(5){width:8px;height:8px;left:-4px;top:-4px;border-radius:50%}[data-tryb=porzadek] #dFire{background:#bfeede}
+#stan>#odpad{display:flex;align-items:center;gap:10px;background:#fff;padding:6px 14px 6px 8px}#stan>#odpad[hidden]{display:none}#odpad img{width:72px;height:72px}#odpad span{display:grid;gap:1px}#odpad b{font-size:20px;line-height:1.1}#odpad small{font-size:15px}#stan #odpad svg{width:30px;height:30px;fill:#2fbf9b;stroke:var(--line);stroke-width:1.8;stroke-linejoin:round}
+.dotyk #odpad img{width:54px;height:54px}.dotyk #odpad b{font-size:17px}
+#wezK[hidden]{display:none}
+/* plansza „Co gdzie wrzucamy?” */
+#segreg{z-index:6;cursor:pointer}#segreg>div{width:min(1240px,100%);gap:12px;padding-top:18px}#segreg h2{text-align:center}
+#segregL{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}#segregL article{display:grid;align-content:start;justify-items:center;gap:4px;padding:10px 10px 12px;background:#fff;border:4px solid var(--k);border-radius:18px;text-align:center}
+#segregL .kosz{width:min(120px,100%);height:auto}#segregL h3{margin:0;font:400 26px/1 "Lilita One","Titan One","Arial Black",sans-serif}#segregL b{font-size:15px;color:#fff;background:var(--k);border-radius:10px;padding:1px 10px;-webkit-text-stroke:0;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+#segregL ul{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}#segregL li{display:grid;justify-items:center;font-size:13px;line-height:1.15}#segregL li img{width:64px;height:64px}#segregL p{margin:4px 0 0;font-size:14px;line-height:1.25}
+#segregP,#segregK{margin:0;text-align:center}#segregK{font-weight:800}#segregPas{height:10px}#segregPas[hidden]{display:none}#segregPas i{display:block;height:100%;width:0;background:var(--sun)}@keyframes segregPas{to{width:100%}}
+@media(max-width:1000px){#segregL{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){#segregL{grid-template-columns:repeat(2,minmax(0,1fr))}#segregL li img{width:48px;height:48px}#segregL p{display:none}}
+@media(max-height:560px){#segreg>div{padding:10px 14px;gap:6px}#segreg h2{font-size:28px}#segregL .kosz{width:64px}#segregL li img{width:40px;height:40px}#segregL p,#segregP{display:none}}
+#czyst{margin:0;font-size:20px;font-weight:800;text-align:center}#czyst[hidden]{display:none}#wyroz>.zart{border-color:#8f4bd6;background:#f1e8ff}
+@media(max-width:820px) and (orientation:portrait){.dotyk[data-tryb=porzadek] #komunikat{top:48%}.dotyk #odpad img{width:44px;height:44px}.dotyk #odpad small{font-size:13px}}

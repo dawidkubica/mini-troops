@@ -66,6 +66,12 @@ const Listonosz = {
     this.gwiazdki = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.13), new THREE.MeshBasicMaterial({ color: '#ffd23f', fog: false }), 40); this.gwiazdki.count = 0; this.gwiazdki.frustumCulled = false; this.gwiazdki.visible = false; scene.add(this.gwiazdki);
   },
 
+  // obraz na karcie trybu w menu: skrzynka i stos paczek
+  scenaKarty() {
+    const g = new THREE.Group(), s = this.skrzynki[0].g.clone(); s.visible = true; s.position.set(-1.05, -.95, -.2); s.rotation.y = .55; s.scale.setScalar(.72); s.children[1].rotation.x = 0; g.add(s);
+    for (const [x, y, z, a, i] of [[.3, -.95, .2, .3, 1], [1.2, -.95, -.1, -.4, 2], [.75, -.33, .05, .15, 0]]) { const p = this.K[i].g.clone(); p.visible = true; p.children[1].visible = false; p.position.set(x, y, z); p.rotation.y = a; p.scale.setScalar(.8); g.add(p); } return g;
+  },
+
   // ---------- miejsca na mapie ----------
   // wysokość, na której stoi się w tym punkcie (także na moście)
   wys(x, z) { let y1 = 0; if (cur.graph) { let b = 1e9; for (const n of cur.graph.nodes) { const d = Math.hypot((n.lx ?? n.x) - x, (n.lz ?? n.z) - z); if (d < b) { b = d; y1 = n.y; } } } const y0 = cur.graph ? y1 : cur.navY ? poziomNav(x, z) : Math.max(0, groundY(x, z)), d0 = cur.graph || cur.navY ? y0 : groundY(x, z), q = rayWorld(V3(x, y0 + 2.3, z), V3(0, -1, 0), 6); return q.col ? Math.max(d0, y0 + 2.3 - q.t) : d0; },
