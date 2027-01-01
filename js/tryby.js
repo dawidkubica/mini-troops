@@ -21,7 +21,7 @@ TRYBY.motyle = { name: 'Łapanie motyli', limit: Infinity, czas: LAKA.czas, opis
 // wybuchy - erupcje wulkanu   slizgBotow - boty robią wślizgi   tlo - tryb działa też w tle menu   muzyka - własny utwór
 const WOJSKO = { bron: true, zycie: true, dron: true, dym: true, akcje: true, noc: true, wybuchy: true, slizgBotow: true, tlo: false, muzyka: null };
 TRYBY.farbka = { name: 'Bieg z kolorową farbką', limit: Infinity, czas: FARBKA.czas, opis: 'Malujcie podłogę bieganiem, a ściany pędzlem albo sprayem.' };
-TRYBY.porzadek = { name: 'Porządek w pokoju', limit: PORZADEK.ile, czas: PORZADEK.czas, opis: 'Zbierajcie śmieci i segregujcie je do koszy w swojej bazie.' };
+TRYBY.porzadek = { name: 'Porządek w pokoju', limit: PORZADEK.ile + PORZADEK.fala.ile, czas: PORZADEK.czas, opis: 'Zbierajcie śmieci i segregujcie je do koszy w swojej bazie.' };
 for (const k in TRYBY) TRYBY[k].cechy = WOJSKO;
 TRYBY.listonosz.cechy = { ...WOJSKO, dron: false, akcje: LISTONOSZ.akcje };
 TRYBY.motyle.cechy = { bron: false, zycie: false, dron: false, dym: false, akcje: false, noc: false, wybuchy: false, slizgBotow: false, tlo: true, muzyka: 'motyle' };

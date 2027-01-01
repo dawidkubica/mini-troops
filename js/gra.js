@@ -347,9 +347,13 @@ function think(s, dt) {
   } else b.hide = null;
   if (M) {
     b.perch = null; const d = Math.hypot(M.x - s.p.x, M.z - s.p.z); M.go = d > M.r || Math.abs(M.y - s.p.y) > 2.2; b.naMiejscu = !M.go;
+    // stoj: stoi w miejscu (przed koszem w porządku w pokoju), zwrócony do punktu px, pz
+    if (M.stoj && !M.go) { s.wish.x = s.wish.z = 0; s.sprint = false; s.jump = false; b.path = []; if (!t && M.px !== undefined) turn(s, Math.atan2(s.p.x - M.px, s.p.z - M.pz), 0, dt, 6); return; }
     if (M.stay && !M.go && s.ground) { kroki(s, M.x, M.z, M.r * .7, dt, !!cur.graph); b.edge = null; b.lost = false; if (!t) { if (M.px !== undefined) turn(s, Math.atan2(s.p.x - M.px, s.p.z - M.pz) + Math.sin(time * .7 + s.i) * .6, 0, dt, 3); else s.yaw += Math.sin(time * .9 + s.i) * dt * 2; } return; }
     // dokl: ostatnie metry prosto do celu, bo droga po kratkach kończy się nawet 2 m obok (śmieci i kosze w porządku w pokoju)
-    if (M.go && M.dokl && d < 3.2 && s.ground && !cur.graph && !rayWorld(V3(s.p.x, s.p.y + .5, s.p.z), V3((M.x - s.p.x) / d, 0, (M.z - s.p.z) / d), d).col) { const dx = (M.x - s.p.x) / d, dz = (M.z - s.p.z) / d, k = d < .8 ? .5 : 1; s.wish.x = dx * k; s.wish.z = dz * k; s.sprint = false; b.path = []; if (!t) turn(s, Math.atan2(-dx, -dz), 0, dt, 6); return; }
+    // cel na stopniu do 0,9 m wyżej: wskakuje, a promienie sprawdzają drogę nad krawędzią stopnia
+    const dyM = M.y - s.p.y;
+    if (M.go && M.dokl && d < 3.2 && s.ground && !cur.graph && Math.abs(dyM) < .9 && (dyM > .3 ? [dyM + .3, dyM + .9] : [.25, .6, 1.2]).every(h => !rayWorld(V3(s.p.x, s.p.y + h, s.p.z), V3((M.x - s.p.x) / d, 0, (M.z - s.p.z) / d), d).col)) { const dx = (M.x - s.p.x) / d, dz = (M.z - s.p.z) / d, k = d < .8 ? .5 : 1; s.wish.x = dx * k; s.wish.z = dz * k; s.sprint = false; s.jump = dyM > .3; b.path = []; if (!t) turn(s, Math.atan2(-dx, -dz), 0, dt, 6); return; }
     if (M.go) { b.last = null; if (!cur.graph) return follow(s, M.x, M.z, dt, !t); }
     else if (!t && !cur.graph) { b.offT = (b.offT || 0) - dt; if (b.offT <= 0) { b.offT = rnd(1, 2.2); const a = rnd(6.28), r = M.r * rnd(.2, .8); b.off = [Math.cos(a) * r, Math.sin(a) * r]; } if (M.r > 3 && Math.hypot(M.x + b.off[0] - s.p.x, M.z + b.off[1] - s.p.z) > 1.8) return follow(s, M.x + b.off[0], M.z + b.off[1], dt, true); s.yaw += Math.sin(time * .9 + s.i) * dt * 2; return; }
   }

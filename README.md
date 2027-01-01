@@ -31,7 +31,7 @@ Własna karta na ekranie startowym. W podmenu wybiera się mapę, broń i to, cz
 
 ## Porządek w pokoju
 
-Własna karta na ekranie startowym. Podróżnicy zbierają 120 śmieci i wrzucają je do pięciu koszy w swojej bazie: plastik (żółty), metal (czerwony), papier (niebieski), bio (brązowy) i specjalne (fioletowy). Naraz niesie się jeden rodzaj, najwyżej trzy sztuki. Dobry kosz daje punkt, zły wypluwa śmieć przed siebie. Punktów ujemnych nie ma. Przed meczem plansza pokazuje, co gdzie wrzucamy, a na końcu widać czystość segregacji w procentach i odznaki. Pełny opis: `docs/porzadek.md`.
+Własna karta na ekranie startowym. Podróżnicy zbierają śmieci i wrzucają je do pięciu koszy stojących w rzędzie w ich bazie: plastik i metal (żółty), szkło (zielony), papier (niebieski), bio (brązowy) i specjalne (fioletowy). Na początku leży 120 śmieci, a po 60 dobrych wrzutach wysypuje się kolejne 120. Naraz niesie się jeden rodzaj, najwyżej trzy sztuki. Śmieć wpada, gdy się postoi przed koszem pół sekundy. Dobry kosz daje punkt, zły wypluwa śmieć przed siebie. Punktów ujemnych nie ma. Przed meczem plansza pokazuje, co gdzie wrzucamy, a na końcu widać czystość segregacji w procentach i odznaki. Pełny opis: `docs/porzadek.md`.
 
 ## Łapanie motyli
 

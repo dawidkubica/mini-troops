@@ -2,41 +2,50 @@
 // i wrzucają je do pięciu koszy w swojej bazie. Dobry kosz daje punkt, zły wypluwa śmieć przed siebie.
 // Punktów ujemnych nie ma. Pełny opis zasad jest w docs/porzadek.md.
 
-// czas: długość meczu w sekundach, ile: ile śmieci leży na mapie (po równo z każdej frakcji), plecak: ile sztuk jednej frakcji można nieść
+// czas: długość meczu w sekundach, ile: ile śmieci leży na mapie na początku (po równo z każdej frakcji), plecak: ile sztuk jednej frakcji można nieść
+// fala: po tylu dobrych wrzutach obu drużyn (po) wysypuje się drugie tyle śmieci (ile)
 // zasieg: z jak daleka się podnosi, wrzut: co ile sekund wpada do kosza jedna sztuka, instrukcja: po ilu sekundach sama znika plansza „Co gdzie wrzucamy?”
-// kosz: odstep - najmniejsza odległość między koszami jednej bazy, zasieg - jak blisko kosza trzeba podejść, żeby wrzucić,
-//   kat - wrzuca się tylko od przodu: cosinus kąta między przodem kosza a kierunkiem do gracza musi być większy
+// kosz: odstep - odległość między koszami w rzędzie (gdy rząd się nie mieści, gra próbuje kolejnych, mniejszych), zasieg - jak blisko kosza trzeba stać,
+//   kat - wrzuca się tylko od przodu: cosinus kąta między przodem kosza a kierunkiem do gracza musi być większy,
+//   postoj - ile sekund trzeba stać przy koszu, żeby śmieć wpadł (przejście obok niczego nie wrzuca), ruch - przy jakiej prędkości (m/s) to jeszcze postój
 // wyplun: jak daleko i pod jakim kątem zły kosz odrzuca śmieć   koniec: ile sekund po wrzuceniu ostatniego śmiecia kończy się mecz
 // bot: podnosi - po ilu sekundach przy śmieciu go podnosi, myli - jak często wybiera zły kosz (koledzy gracza zawsze jak „normalni”), zbiera - w jakim promieniu dobiera drugą sztukę tej samej frakcji
 const PORZADEK = {
-  czas: 240, ile: 120, plecak: 3, zasieg: 1.9, wrzut: .35, instrukcja: 20, koniec: 1.6,
-  kosz: { odstep: 4.2, zasieg: 1.4, kat: .3 }, wyplun: { daleko: [2.4, 3.3], kat: .45 },
+  czas: 360, ile: 120, fala: { po: 60, ile: 120 }, plecak: 3, zasieg: 1.9, wrzut: .35, instrukcja: 20, koniec: 1.6,
+  kosz: { odstep: [4.2, 3.6, 3, 2.6], zasieg: 1.4, kat: .3, postoj: .5, ruch: .8 }, wyplun: { daleko: [2.4, 3.3], kat: .45 },
   mapy: ['pokoj', 'sklep', 'wulkan', 'osiedle', 'jezioro', 'basn', 'forteca', 'dywan', 'wanna', 'ogrod', 'lozko'],
   bot: { podnosi: { latwy: .8, normalny: .4, trudny: .2 }, myli: { latwy: .16, normalny: .08, trudny: .03 }, zbiera: 10 },
 };
-// kosze stoją w każdej bazie w tej samej kolejności; jasny: pokrywa, ciemny: spód
+// kosze stoją w każdej bazie w tej samej kolejności; jasny: pokrywa, ciemny: spód; napis: naklejka na koszu
+// metal wrzuca się do żółtego kosza razem z plastikiem, tak jak w Polsce
 const FRAKCJE = [
-  { id: 'plastik', nazwa: 'Plastik', kosz: 'żółty', doKosza: 'do żółtego kosza', kolor: '#ffd23f', jasny: '#ffe680', ciemny: '#c99a12', opis: 'Plastikowe butelki, kubeczki po jogurcie, zakrętki i słomki.' },
-  { id: 'metal', nazwa: 'Metal', kosz: 'czerwony', doKosza: 'do czerwonego kosza', kolor: '#e8463c', jasny: '#c9d1da', ciemny: '#a52a22', opis: 'Puszki po napojach, wieczka od słoików, kapsle i spinacze.' },
-  { id: 'papier', nazwa: 'Papier', kosz: 'niebieski', doKosza: 'do niebieskiego kosza', kolor: '#2f8fe0', jasny: '#7cc0ff', ciemny: '#1d5fa3', opis: 'Kulki ze zmiętego papieru, kartoniki po przekąskach, paragony i chusteczki.' },
-  { id: 'bio', nazwa: 'Bio', kosz: 'brązowy', doKosza: 'do brązowego kosza', kolor: '#9a6438', jasny: '#c48a58', ciemny: '#6b4122', opis: 'Resztki jedzenia: ogryzki, skórki od banana, skorupki jajek i fusy z kawy.' },
-  { id: 'specjalne', nazwa: 'Specjalne', kosz: 'fioletowy', doKosza: 'do fioletowego kosza', kolor: '#8f4bd6', jasny: '#c29bff', ciemny: '#5e2b99', opis: 'Zużyte baterie, stare kable i pęknięte żarówki. W domu oddaje się je do PSZOK-u albo do sklepu.' },
+  { id: 'plastik', nazwa: 'Plastik i metal', napis: ['PLASTIK', 'I METAL'], kosz: 'żółty', doKosza: 'do żółtego kosza', kolor: '#ffd23f', jasny: '#ffe680', ciemny: '#c99a12', opis: 'Plastikowe butelki, kubeczki, zakrętki, słomki, folia i kartony po sokach. Tu trafia też metal: puszki, wieczka, kapsle i spinacze.' },
+  { id: 'szklo', nazwa: 'Szkło', kosz: 'zielony', doKosza: 'do zielonego kosza', kolor: '#2fae4f', jasny: '#8fe39a', ciemny: '#1d7a35', opis: 'Szklane słoiki i butelki. Talerze, kubki i szyby tu nie pasują.' },
+  { id: 'papier', nazwa: 'Papier', kosz: 'niebieski', doKosza: 'do niebieskiego kosza', kolor: '#2f8fe0', jasny: '#7cc0ff', ciemny: '#1d5fa3', opis: 'Zmięty papier, kartoniki, gazety, zeszyty, rolki po papierze, paragony i chusteczki.' },
+  { id: 'bio', nazwa: 'Bio', kosz: 'brązowy', doKosza: 'do brązowego kosza', kolor: '#9a6438', jasny: '#c48a58', ciemny: '#6b4122', opis: 'Resztki jedzenia i roślin: ogryzki, skórki, obierki, skorupki jajek, fusy z kawy i zwiędłe liście.' },
+  { id: 'specjalne', nazwa: 'Specjalne', kosz: 'fioletowy', doKosza: 'do fioletowego kosza', kolor: '#8f4bd6', jasny: '#c29bff', ciemny: '#5e2b99', opis: 'Baterie, kable, żarówki, stare telefony, piloty i puszki po farbie. W domu oddaje się je do PSZOK-u albo do sklepu.' },
 ];
 const frakcja = id => FRAKCJE.find(f => f.id === id);
 // biernik: „Niesiesz zgniecioną butelkę”
 const ODPADY = [
   { id: 'butelka', f: 'plastik', nazwa: 'Zgnieciona butelka', b: 'zgniecioną butelkę' }, { id: 'kubeczek', f: 'plastik', nazwa: 'Kubeczek po jogurcie', b: 'kubeczek po jogurcie' }, { id: 'zakretka', f: 'plastik', nazwa: 'Zakrętka', b: 'zakrętkę' }, { id: 'slomka', f: 'plastik', nazwa: 'Słomka', b: 'słomkę' },
-  { id: 'puszka', f: 'metal', nazwa: 'Pognieciona puszka', b: 'pogniecioną puszkę' }, { id: 'wieczko', f: 'metal', nazwa: 'Wieczko', b: 'wieczko' }, { id: 'kapsel', f: 'metal', nazwa: 'Kapsel', b: 'kapsel' }, { id: 'spinacz', f: 'metal', nazwa: 'Spinacz', b: 'spinacz' },
+  { id: 'karton', f: 'plastik', nazwa: 'Karton po soku', b: 'karton po soku' }, { id: 'reklamowka', f: 'plastik', nazwa: 'Foliowa torebka', b: 'foliową torebkę' },
+  { id: 'puszka', f: 'plastik', nazwa: 'Pognieciona puszka', b: 'pogniecioną puszkę' }, { id: 'wieczko', f: 'plastik', nazwa: 'Wieczko', b: 'wieczko' }, { id: 'kapsel', f: 'plastik', nazwa: 'Kapsel', b: 'kapsel' }, { id: 'spinacz', f: 'plastik', nazwa: 'Spinacz', b: 'spinacz' },
+  { id: 'sloik', f: 'szklo', nazwa: 'Słoik po dżemie', b: 'słoik po dżemie' }, { id: 'flaszka', f: 'szklo', nazwa: 'Szklana butelka', b: 'szklaną butelkę' }, { id: 'syrop', f: 'szklo', nazwa: 'Buteleczka po syropie', b: 'buteleczkę po syropie' },
   { id: 'kulka', f: 'papier', nazwa: 'Zmięty papier', b: 'zmięty papier' }, { id: 'kartonik', f: 'papier', nazwa: 'Kartonik po przekąskach', b: 'kartonik' }, { id: 'paragon', f: 'papier', nazwa: 'Paragon', b: 'paragon' }, { id: 'chusteczka', f: 'papier', nazwa: 'Chusteczka', b: 'chusteczkę' },
+  { id: 'gazeta', f: 'papier', nazwa: 'Stara gazeta', b: 'starą gazetę' }, { id: 'rolka', f: 'papier', nazwa: 'Rolka po papierze', b: 'rolkę po papierze' }, { id: 'zeszyt', f: 'papier', nazwa: 'Zużyty zeszyt', b: 'zużyty zeszyt' },
   { id: 'ogryzek', f: 'bio', nazwa: 'Ogryzek', b: 'ogryzek' }, { id: 'banan', f: 'bio', nazwa: 'Skórka od banana', b: 'skórkę od banana' }, { id: 'skorupki', f: 'bio', nazwa: 'Skorupki jajka', b: 'skorupki jajka' }, { id: 'fusy', f: 'bio', nazwa: 'Fusy z kawy', b: 'fusy z kawy' },
+  { id: 'pomarancza', f: 'bio', nazwa: 'Skórka pomarańczy', b: 'skórkę pomarańczy' }, { id: 'obierki', f: 'bio', nazwa: 'Obierki z ziemniaków', b: 'obierki z ziemniaków' }, { id: 'liscie', f: 'bio', nazwa: 'Zwiędłe liście', b: 'zwiędłe liście' },
   { id: 'bateria', f: 'specjalne', nazwa: 'Zużyta bateria', b: 'zużytą baterię' }, { id: 'kabel', f: 'specjalne', nazwa: 'Stary kabel', b: 'stary kabel' }, { id: 'zarowka', f: 'specjalne', nazwa: 'Pęknięta żarówka', b: 'pękniętą żarówkę' },
+  { id: 'telefon', f: 'specjalne', nazwa: 'Stary telefon', b: 'stary telefon' }, { id: 'pilot', f: 'specjalne', nazwa: 'Zepsuty pilot', b: 'zepsuty pilot' }, { id: 'farba', f: 'specjalne', nazwa: 'Puszka po farbie', b: 'puszkę po farbie' },
 ];
 // „2 wyplute śmieci”, „5 wyplutych śmieci”
 const kilka = n => n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14);
 const zaokr = v => Math.round(v * 100);
 
 // krótkie podpisy nad śmieciami na mapie
-const KROTKO = { butelka: 'Butelka', kubeczek: 'Kubeczek', puszka: 'Puszka', kulka: 'Papier', kartonik: 'Kartonik', banan: 'Skórka', skorupki: 'Skorupki', fusy: 'Fusy', bateria: 'Bateria', kabel: 'Kabel', zarowka: 'Żarówka' };
+const KROTKO = { butelka: 'Butelka', kubeczek: 'Kubeczek', puszka: 'Puszka', karton: 'Karton', reklamowka: 'Torebka', sloik: 'Słoik', flaszka: 'Butelka', syrop: 'Buteleczka', kulka: 'Papier', kartonik: 'Kartonik', gazeta: 'Gazeta', rolka: 'Rolka', zeszyt: 'Zeszyt', banan: 'Skórka', skorupki: 'Skorupki', fusy: 'Fusy', pomarancza: 'Skórka', obierki: 'Obierki', liscie: 'Liście', bateria: 'Bateria', kabel: 'Kabel', zarowka: 'Żarówka', telefon: 'Telefon', pilot: 'Pilot', farba: 'Farba' };
+const WSZYSTKIE = PORZADEK.ile + PORZADEK.fala.ile;
 const Porzadek = {
   on: false, S: [], kosze: [[], []], obraz: {}, plotno: {}, h: null, gotowe: false,
   // h: { soldiers, score, me(), gracz(s), zegar(), poziom(), toast(t, ile), kamera(), wGrze(), zart() }
@@ -50,7 +59,7 @@ const Porzadek = {
     this.r.dispose(); this.r.forceContextLoss(); this.r = null;
     // śmieci: stała pula modeli, każdy z małym kółkiem na ziemi, żeby łatwiej je dostrzec
     const kolo = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .75, depthWrite: false });
-    this.S = Array.from({ length: PORZADEK.ile }, (_, i) => { const g = new THREE.Group(), m = new THREE.Mesh(this.modele.butelka.geometry, M.plastic); m.castShadow = true; g.add(m); g.visible = false; scene.add(g); Graf.ruchomy(g); const o = new THREE.Mesh(new THREE.TorusGeometry(.5, .035, 6, 28).rotateX(Math.PI / 2), kolo); o.visible = false; o.renderOrder = 3; scene.add(o); return { i, g, m, kolo: o, p: V3(), stan: 'brak', f: 'plastik', typ: 'butelka', faza: rnd(6) }; });
+    this.S = Array.from({ length: WSZYSTKIE }, (_, i) => { const g = new THREE.Group(), m = new THREE.Mesh(this.modele.butelka.geometry, M.plastic); m.castShadow = true; g.add(m); g.visible = false; scene.add(g); Graf.ruchomy(g); const o = new THREE.Mesh(new THREE.TorusGeometry(.5, .035, 6, 28).rotateX(Math.PI / 2), kolo); o.visible = false; o.renderOrder = 3; scene.add(o); return { i, g, m, kolo: o, p: V3(), stan: 'brak', f: 'plastik', typ: 'butelka', faza: rnd(6) }; });
   },
 
   // ---------- modele śmieci ----------
@@ -77,6 +86,20 @@ const Porzadek = {
       case 'fusy': q.add(G.cone, '#4a2c1a', xf(0, .07, 0, 0, 0, 0, .24, .14, .24)); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .06 + (i % 3) * .06; q.add(G.sphL, i % 3 ? '#5a3520' : '#7a4a2a', xf(Math.cos(a) * r, .05 + (3 - i % 3) * .02, Math.sin(a) * r, 0, 0, 0, .05)); } break;
       case 'bateria': q.add(G.cyl, '#2b2b33', xf(-.03, .08, 0, 0, 0, P / 2, .08, .36, .08)); q.add(G.cyl, '#ffc21f', xf(.17, .08, 0, 0, 0, P / 2, .081, .12, .081)); q.add(G.cyl, '#cfd6de', xf(.25, .08, 0, 0, 0, P / 2, .03, .04, .03)); q.add(G.cyl, '#cfd6de', xf(-.215, .08, 0, 0, 0, P / 2, .07, .015, .07)); q.add(G.box, '#ffffff', xf(-.05, .16, 0, 0, 0, 0, .1, .006, .02)); q.add(G.box, '#ffffff', xf(-.05, .16, 0, 0, 0, 0, .02, .006, .1)); break;
       case 'kabel': rurka([[-.3, .03, .1], [-.18, .03, -.08], [0, .03, .06], [.12, .03, -.06], [.22, .03, 0]], .028, '#39405a'); q.add(rbox(.13, .1, .11, .03), '#f4f4f4', xf(.27, .05, 0)); for (const z of [-.025, .025]) q.add(limb([.33, .05, z], [.4, .05, z], .011), '#ffc21f'); break;
+      case 'karton': q.add(rbox(.24, .34, .18, .02), '#fff8ef', xf(0, .17, 0)); q.add(rbox(.245, .13, .185, .02), '#ff9f1c', xf(0, .19, 0)); q.add(G.box, '#ece5d6', xf(0, .355, 0, 0, 0, 0, .24, .05, .03)); q.add(G.cyl, '#2fbf5b', xf(.06, .345, .05, 0, 0, 0, .035, .04, .035)); q.add(G.sphL, '#ffd23f', xf(-.03, .19, .095, 0, 0, 0, .05, .05, .01)); q.add(G.sphL, '#5fc24a', xf(.0, .25, .095, 0, 0, .6, .03, .015, .01)); break;
+      case 'reklamowka': q.add(zgniec(.2, 1, .55), '#e8f7ff', xf(0, .1, 0, 0, 0, 0, 1.25, .5, 1)); q.add(new THREE.TorusGeometry(.07, .018, 6, 14, Math.PI), '#e8f7ff', xf(-.07, .16, 0, 0, .3, 0)); q.add(new THREE.TorusGeometry(.07, .018, 6, 14, Math.PI), '#e8f7ff', xf(.09, .15, .03, 0, -.4, .2)); q.add(G.sphL, '#2fbf5b', xf(.04, .19, .1, 0, 0, 0, .06, .02, .04)); break;
+      case 'sloik': q.add(new THREE.CylinderGeometry(.14, .14, .26, 20), '#d6f5ee', xf(0, .13, 0)); q.add(new THREE.CylinderGeometry(.128, .128, .14, 20), '#c0223b', xf(0, .08, 0)); q.add(new THREE.CylinderGeometry(.142, .142, .09, 20), '#fff3c4', xf(0, .15, 0)); q.add(G.cyl, '#e8463c', xf(0, .285, 0, 0, 0, 0, .148, .05, .148)); for (let i = 0; i < 6; i++) { const a = i * P / 3; q.add(G.sphL, '#ffffff', xf(Math.cos(a) * .148, .285, Math.sin(a) * .148, 0, 0, 0, .02)); } break;
+      case 'flaszka': q.add(G.cyl, '#2fae4f', xf(-.06, .09, 0, 0, 0, P / 2, .09, .34, .09)); q.add(G.cone, '#2fae4f', xf(.15, .09, 0, 0, 0, -P / 2, .09, .1, .09)); q.add(G.cyl, '#2fae4f', xf(.25, .09, 0, 0, 0, P / 2, .035, .12, .035)); q.add(G.cyl, '#fff3c4', xf(-.08, .09, 0, 0, 0, P / 2, .093, .14, .093)); q.add(G.box, '#8fe39a', xf(-.08, .16, .03, 0, 0, 0, .22, .01, .02)); break;
+      case 'syrop': q.add(G.cyl, '#9a5a22', xf(0, .12, 0, 0, 0, 0, .09, .24, .09)); q.add(G.cone, '#9a5a22', xf(0, .28, 0, 0, 0, 0, .09, .08, .09)); q.add(G.cyl, '#9a5a22', xf(0, .33, 0, 0, 0, 0, .035, .06, .035)); q.add(G.cyl, '#ffffff', xf(0, .38, 0, 0, 0, 0, .045, .06, .045)); q.add(G.cyl, '#ffffff', xf(0, .12, 0, 0, 0, 0, .093, .1, .093)); q.add(G.box, '#ff5a5f', xf(0, .12, .094, 0, 0, 0, .05, .016, .01)); q.add(G.box, '#ff5a5f', xf(0, .12, .094, 0, 0, 0, .016, .05, .01)); break;
+      case 'gazeta': q.add(G.box, '#f1efe6', xf(0, .015, 0, 0, .25, 0, .42, .03, .3)); q.add(G.box, '#e6e3d8', xf(.02, .04, .01, 0, .35, .06, .4, .02, .28)); q.add(G.box, '#2f8fe0', xf(-.07, .052, -.04, 0, .35, .06, .12, .005, .09)); for (let i = 0; i < 4; i++) q.add(G.box, '#8a93a6', xf(.07, .053, -.08 + i * .05, 0, .35, .06, .16, .005, .012)); break;
+      case 'rolka': q.add(G.cyl, '#c48a58', xf(0, .09, 0, 0, .4, P / 2, .09, .3, .09)); for (const s of [-1, 1]) q.add(G.cyl, '#5a3520', xf(Math.cos(.4) * .151 * s, .09, -Math.sin(.4) * .151 * s, 0, .4, P / 2, .066, .004, .066)); q.add(limb([-.1, .18, .05], [.1, .18, -.03], .006), '#9a6438'); break;
+      case 'zeszyt': q.add(rbox(.3, .02, .4, .008), '#ff5a5f', xf(0, .01, 0, 0, -.2, 0)); q.add(G.box, '#fbfbf6', xf(0, .028, 0, 0, -.2, 0, .28, .02, .38)); q.add(rbox(.3, .012, .4, .006), '#ff5a5f', xf(-.03, .07, -.01, 0, -.2, .35)); q.add(G.box, '#ffffff', xf(-.03, .08, -.01, 0, -.2, .35, .14, .004, .08)); break;
+      case 'pomarancza': for (let i = 0; i < 6; i++) { const a = i * 1.1, r = .08 + i * .022; q.add(G.sph, '#ff9f1c', xf(Math.cos(a) * r, .04 + i * .012, Math.sin(a) * r, 0, -a, .3, .1, .03, .06)); q.add(G.sph, '#fff1c9', xf(Math.cos(a) * r, .025 + i * .012, Math.sin(a) * r, 0, -a, .3, .095, .02, .055)); } break;
+      case 'obierki': rurka([[-.22, .04, -.06], [-.1, .09, .02], [.02, .04, -.04], [.14, .08, .04], [.22, .04, -.02]], .035, '#b57b45'); rurka([[-.15, .03, .12], [-.02, .07, .16], [.1, .03, .1]], .03, '#a66b38'); for (const [x, z] of [[-.1, .02], [.13, .04]]) q.add(G.sphL, '#f4e1b0', xf(x, .1, z, 0, 0, 0, .03, .012, .03)); break;
+      case 'liscie': for (const [x, z, a, k] of [[-.1, 0, .3, '#d9822b'], [.1, .06, 1.8, '#c0392b'], [.02, -.1, 3.4, '#e0b43a']]) { q.add(G.sph, k, xf(x, .03, z, 0, a, 0, .15, .02, .08)); q.add(limb([x - Math.cos(a) * .13, .04, z + Math.sin(a) * .13], [x + Math.cos(a) * .19, .04, z - Math.sin(a) * .19], .008), '#6b4122'); } break;
+      case 'telefon': q.add(rbox(.22, .04, .4, .03), '#39405a', xf(0, .02, 0, 0, .3, 0)); q.add(G.box, '#7cc0ff', xf(0, .042, 0, 0, .3, 0, .17, .004, .3)); for (const [a, b] of [[[-.04, .046, -.06], [.05, .046, .04]], [[.05, .046, .04], [.02, .046, .11]], [[.05, .046, .04], [.08, .046, .02]]]) q.add(limb(a, b, .005), '#ffffff'); q.add(G.cyl, '#aeb9cc', xf(Math.sin(.3) * .17, .04, Math.cos(.3) * .17, 0, 0, 0, .022, .01, .022)); break;
+      case 'pilot': q.add(rbox(.14, .05, .42, .03), '#2b2b33', xf(0, .025, 0, 0, -.5, 0)); for (let i = 0; i < 6; i++) { const u = (i % 2 - .5) * .06, v = -.1 + (i >> 1) * .07; q.add(G.cyl, ['#e8463c', '#2fbf5b', '#ffd23f', '#2f8fe0', '#cfd6de', '#cfd6de'][i], xf(u * Math.cos(.5) + v * Math.sin(.5), .055, -u * Math.sin(.5) + v * Math.cos(.5), 0, 0, 0, .018, .012, .018)); } q.add(G.box, '#e8463c', xf(.15 * Math.sin(.5), .052, .15 * Math.cos(.5), 0, -.5, 0, .05, .008, .02)); break;
+      case 'farba': q.add(G.cyl, '#cfd6de', xf(0, .13, 0, 0, 0, 0, .14, .26, .14)); q.add(G.cyl, '#ff5a5f', xf(0, .12, 0, 0, 0, 0, .143, .12, .143)); q.add(G.cyl, '#aeb9cc', xf(0, .265, 0, 0, 0, 0, .15, .02, .15)); q.add(G.sphL, '#2f8fe0', xf(.13, .22, .04, 0, 0, 0, .03, .07, .03)); q.add(G.cyl, '#2f8fe0', xf(0, .276, 0, 0, 0, 0, .1, .005, .1)); rurka([[-.14, .24, 0], [-.1, .4, 0], [.1, .4, 0], [.14, .24, 0]], .01, '#8a93a6'); break;
       case 'zarowka': q.add(G.sph, '#fff6b8', xf(.06, .15, 0, 0, 0, 0, .15)); q.add(G.cone, '#fff6b8', xf(-.1, .15, 0, 0, 0, P / 2, .08, .12, .08)); q.add(G.cyl, '#aeb9cc', xf(-.2, .15, 0, 0, 0, P / 2, .065, .12, .065)); for (const x of [-.24, -.2, -.16]) q.add(new THREE.TorusGeometry(.066, .012, 6, 16), '#8a93a6', xf(x, .15, 0, 0, P / 2, 0)); q.add(G.sphL, '#39405a', xf(-.27, .15, 0, 0, 0, 0, .03)); for (const [a, b] of [[[.05, .3, .0], [.12, .22, .05]], [[.12, .22, .05], [.1, .14, .12]], [[.12, .22, .05], [.2, .2, .04]]]) q.add(limb(a, b, .008), '#8a6d2a'); q.add(limb([-.02, .17, .02], [.06, .25, .02], .008), '#ff9f1c'); break;
     }
     return q.mesh(M.plastic);
@@ -100,7 +123,7 @@ const Porzadek = {
   // naklejka na kosz: obrazek śmiecia z tej frakcji i nazwa
   etykieta(i) {
     const F = FRAKCJE[i], o = this.plotno[ODPADY.find(o => o.f === F.id).id];
-    return tex(256, 150, (x, w, h) => { x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 22); x.fill(); x.lineWidth = 8; x.strokeStyle = '#1d2b53'; x.stroke(); if (o) x.drawImage(o, 8, 14, 112, 112); x.fillStyle = '#1d2b53'; x.textAlign = 'center'; x.textBaseline = 'middle'; const n = F.nazwa.toUpperCase(); x.font = `${n.length > 7 ? 30 : 40}px "Lilita One","Titan One",sans-serif`; x.fillText(n, 184, 76); });
+    return tex(256, 150, (x, w, h) => { x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 22); x.fill(); x.lineWidth = 8; x.strokeStyle = '#1d2b53'; x.stroke(); if (o) x.drawImage(o, 8, 14, 112, 112); x.fillStyle = '#1d2b53'; x.textAlign = 'center'; x.textBaseline = 'middle'; const N = F.napis || [F.nazwa.toUpperCase()], m = Math.max(...N.map(n => n.length)); x.font = `${m > 7 ? 30 : 40}px "Lilita One","Titan One",sans-serif`; N.forEach((n, i) => x.fillText(n, 184, 76 + (i - (N.length - 1) / 2) * 34)); });
   },
 
   // ---------- obrazki do planszy, naklejek i HUD ----------
@@ -122,34 +145,36 @@ const Porzadek = {
   },
 
   // ---------- miejsca na mapie ----------
-  // pięć koszy w rzędzie przed bazą, przodem do środka mapy, między koszami co najmniej odstep metrów;
-  // gdy rząd się nie mieści, łuk wokół bazy (każdy kosz przodem na zewnątrz), a na końcu dowolne wolne miejsca w pobliżu
+  // pięć koszy zawsze w jednym prostym rzędzie przed bazą, przodem do środka mapy; gdy rząd się nie mieści, kolejne próby
+  // mają mniejsze odstępy i mniej miejsca przed koszami, a rząd może stać dalej od bazy albo obrócony
   miejscaKoszy() {
     if (cur.koszePoz) return cur.koszePoz; if (!cur.osiag) Ratunek.zasiegBotow(); const B = Tryb.spots().base, K = PORZADEK.kosz, sp = cur.base.flat(), gora = V3(0, 1, 0);
-    const ok = (x, z, y0, L, odst, a) => {
-      for (const d of [1.3, 2.6]) { const u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (!cur.osiag[toJ(v) * NX + toI(u)] || floorBlocked(u, v, .5) || Math.abs(Listonosz.wys(u, v) - y0) > .8) return null; }
-      if (Math.abs(x) > 56 || Math.abs(z) > 41 || !cur.osiag[toJ(z) * NX + toI(x)] || floorBlocked(x, z, .8) || depthAt(x, z) > .02 || World.lava && World.lava(x, z) < 2.5) return null;
-      const y = Listonosz.wys(x, z); if (Math.abs(y - y0) > .6) return null; for (const [u, v] of [[.8, 0], [-.8, 0], [0, .8], [0, -.8]]) if (Math.abs(Listonosz.wys(x + u, z + v) - y) > .3) return null;
-      if (rayWorld(V3(x, y + .3, z), gora, 1.9).col || powerups.some(p => Math.hypot(p.x - x, p.z - z) < 2) || sp.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.7) || cols.some(c => (c.bounce || c.net) && Math.hypot(c.x - x, c.z - z) < (c.br || 2) + 1.5)) return null;
-      return L.some(q => Math.hypot(q.x - x, q.z - z) < odst) ? null : y;
+    // luz: 0 - pełne wymagania (2,6 m wolnego przed koszem), 1 - 2,2 m, 2 - 1,9 m, 3 - także niższy sufit; rząd najwyżej 60 cm wyżej albo niżej niż baza
+    // cały rząd stoi na płaskim: kosze różnią się wysokością najwyżej o 35 cm
+    const ok = (x, z, y0, L, odst, a, luz) => {
+      for (const d of [1.3, [2.6, 2.2, 1.9, 1.9][luz]]) { const u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (!cur.osiag[toJ(v) * NX + toI(u)] || floorBlocked(u, v, .5) || Math.abs(Listonosz.wys(u, v) - Listonosz.wys(x, z)) > .3) return null; }
+      if (Math.abs(x) > 56 || Math.abs(z) > 41 || !cur.osiag[toJ(z) * NX + toI(x)] || floorBlocked(x, z, luz > 2 ? .6 : .8) || depthAt(x, z) > .02 || World.lava && World.lava(x, z) < 2.5) return null;
+      const y = Listonosz.wys(x, z); if (Math.abs(y - y0) > (L.length ? .35 : .6)) return null; for (const [u, v] of [[.8, 0], [-.8, 0], [0, .8], [0, -.8]]) if (Math.abs(Listonosz.wys(x + u, z + v) - y) > .3) return null;
+      if (rayWorld(V3(x, y + .3, z), gora, luz > 2 ? 1.5 : 1.9).col || powerups.some(p => Math.hypot(p.x - x, p.z - z) < 2) || sp.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.7) || cols.some(c => (c.bounce || c.net) && Math.hypot(c.x - x, c.z - z) < (c.br || 2) + 1.5)) return null;
+      return L.some(q => Math.hypot(q.x - x, q.z - z) < odst - .1) ? null : y;
     };
-    // rząd: d - obrót względem kierunku na rywali, D - odległość od bazy, sh - przesunięcie w bok
+    // rząd: d - obrót względem kierunku na rywali, D - odległość od bazy, sh - przesunięcie w bok, o - odstęp między koszami
     const kat0 = t => Math.atan2(B[1 - t][1] - B[t][1], B[1 - t][0] - B[t][0]);
-    const rzad = (t, d, D, sh) => { const b = B[t], f = kat0(t) + d, L = []; for (let i = 0; i < 5; i++) { const w = (i - 2) * K.odstep + sh, x = b[0] + Math.cos(f) * D - Math.sin(f) * w, z = b[1] + Math.sin(f) * D + Math.cos(f) * w, y = ok(x, z, b[2], L, K.odstep - .1, f); if (y === null) return null; L.push({ x, z, y, a: f }); } return L; };
+    const rzad = (t, d, D, sh, o, luz) => { const b = B[t], f = kat0(t) + d, L = []; for (let i = 0; i < 5; i++) { const w = (i - 2) * o + sh, x = b[0] + Math.cos(f) * D - Math.sin(f) * w, z = b[1] + Math.sin(f) * D + Math.cos(f) * w, y = ok(x, z, L.length ? L[0].y : b[2], L, o, f, luz); if (y === null) return null; L.push({ x, z, y, a: f }); } return L; };
     const odl = (t, L) => Math.max(...L.map(q => Math.hypot(q.x - B[t][0], q.z - B[t][1])));
-    // osobno dla każdej bazy: rząd najbliżej bazy albo łuk, jeśli rząd wypada dużo dalej
-    const luzem = t => { let rz = null; for (const d of [0, .3, -.3, .6, -.6, 1, -1]) for (const D of [4.2, 5.2, 3.4, 6.4, 7.6]) for (const sh of [0, 1.5, -1.5, 3, -3, 5, -5]) { const L = rzad(t, d, D, sh); if (L && (!rz || odl(t, L) < odl(t, rz))) rz = L; } const lk = luk(t); return rz && odl(t, rz) <= odl(t, lk) + 1.5 ? rz : lk; };
-    const luk = t => {
-      const b = B[t], a0 = kat0(t), miej = (a, R, L, odst, f = a) => { const x = b[0] + Math.cos(a) * R, z = b[1] + Math.sin(a) * R, y = ok(x, z, b[2], L, odst, f); return y === null ? null : { x, z, y, a: f }; };
-      for (const R of [4.8, 5.6, 4.2, 6.6, 3.7, 7.6]) for (const d of [0, .45, -.45, .9, -.9, 1.5, -1.5, 2.2, -2.2, Math.PI]) { const st = 2 * Math.asin(Math.min(1, (K.odstep + .25) / 2 / R)), L = []; for (let i = 0; i < 5; i++) { const q = miej(a0 + d + (i - 2) * st, R, L, K.odstep); if (!q) break; L.push(q); } if (L.length === 5) return L; }
-      const L = []; for (const odst of [K.odstep, 3.4, 2.8, 2.2]) { for (let R = 3.5; R <= 10 && L.length < 5; R += .5) for (let k = 0; k < 32 && L.length < 5; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .2, q = miej(a, R, L, odst); if (q) L.push(q); } if (L.length === 5) break; }
-      while (L.length < 5) L.push({ x: b[0] + (L.length - 2) * 2, z: b[1], y: b[2], a: a0 }); L.sort((p, q) => ((p.a - a0 + 9.42) % 6.283) - ((q.a - a0 + 9.42) % 6.283)); return L;
-    };
-    // obie bazy tak samo: pierwszy układ, który pasuje do jednej bazy i, wprost albo w lustrze, do drugiej
-    for (const D of [4.2, 5.2, 3.4, 6.4]) for (const d of [0, .3, -.3, .6, -.6]) for (const sh of [0, 1.5, -1.5, 3, -3]) { const A = rzad(0, d, D, sh); if (!A) continue; const Q = rzad(1, d, D, sh) || rzad(1, -d, D, -sh); if (Q) return cur.koszePoz = [A, Q]; }
-    return cur.koszePoz = [luzem(0), luzem(1)];
+    const DD = [4.2, 5.2, 3.4, 6.4, 7.6, 9, 10.5, 12], OB = [0, .3, -.3, .6, -.6, 1, -1, 1.57, -1.57, 2.2, -2.2, 3.14], SH = [0, 1.5, -1.5, 3, -3, 5, -5, 7, -7, 9, -9];
+    for (let luz = 0; luz < 4; luz++) for (const o of K.odstep) {
+      // obie bazy tak samo (wprost albo w lustrze), jeśli to się da przy tych wymaganiach
+      for (const D of DD.slice(0, 5)) for (const d of OB.slice(0, 5)) for (const sh of SH.slice(0, 5)) { const A = rzad(0, d, D, sh, o, luz); if (!A) continue; const Q = rzad(1, d, D, sh, o, luz) || rzad(1, -d, D, -sh, o, luz); if (Q) return cur.koszePoz = [A, Q]; }
+      // osobno dla każdej bazy: rząd najbliżej bazy
+      const W = [0, 1].map(t => { let rz = null; for (const d of OB) for (const D of DD) for (const sh of SH) { const L = rzad(t, d, D, sh, o, luz); if (L && (!rz || odl(t, L) < odl(t, rz))) rz = L; } return rz; });
+      if (W[0] && W[1]) return cur.koszePoz = W;
+    }
+    // nigdzie nie pasuje (nie zdarza się na żadnej mapie): rząd tuż przed bazą
+    return cur.koszePoz = [0, 1].map(t => { const b = B[t], f = kat0(t); return [0, 1, 2, 3, 4].map(i => { const w = (i - 2) * 2.6, x = b[0] + Math.cos(f) * 3.4 - Math.sin(f) * w, z = b[1] + Math.sin(f) * 3.4 + Math.cos(f) * w; return { x, z, y: Listonosz.wys(x, z), a: f }; }); });
   },
   // miejsca śmieci: po równo bliżej jednej i drugiej bazy oraz na środku, z dala od koszy; na środku tyle samo drogi od obu baz
+  // dwa zestawy: na początek i na drugą falę; druga fala trafia w luki między miejscami pierwszej
   miejsca() {
     if (cur.porzadekPkt) return cur.porzadekPkt; if (!cur.osiag) Ratunek.zasiegBotow(); const B = Tryb.spots().base, KZ = this.miejscaKoszy().flat(), kat = cols.filter(c => c.bounce || c.net), C = [];
     const flood = b => { const F = new Int16Array(NX * NZ).fill(-1), Q = [freeCell(b[0], b[1])]; F[Q[0]] = 0; for (let q = 0; q < Q.length; q++) for (const e of [1, -1, NX, -NX]) { const k = Q[q] + e; if (k < 0 || k >= NX * NZ || Math.abs(k % NX - Q[q] % NX) > 1 || F[k] >= 0 || grid[k] || !wolnyKrok(Q[q], k)) continue; F[k] = F[Q[q]] + 1; Q.push(k); } return F; }, A = flood(B[0]), O = flood(B[1]);
@@ -162,38 +187,49 @@ const Porzadek = {
     const wybrane = [], min = p => { let m = 1e9; for (const q of wybrane) m = Math.min(m, Math.hypot(p.x - q.x, p.z - q.z)); return m; };
     // najdalszy od już wybranych, a wśród podobnie dalekich ten, który lepiej pasuje do reguły
     const najlepszy = (L, ocena) => { let b = null, bv = -1e9; for (const p of L) { if (p.u) continue; const v = Math.min(min(p), 10) - ocena(p); if (v > bv) { bv = v; b = p; } } return b; };
-    const I = PORZADEK.ile, nS = Math.round(I * .375), nM = I - 2 * nS, bok = [0, 1].map(t => C.filter(p => { const u = (t ? p.b : p.a) / (p.a + p.b); return u > .16 && u < .44; })), srodek = C.filter(p => Math.abs(p.a - p.b) <= 2), wez = (L, oc) => { const p = najlepszy(L, oc); if (p) { p.u = true; wybrane.push(p); } return p; };
-    const P = [];
+    const bok = [0, 1].map(t => C.filter(p => { const u = (t ? p.b : p.a) / (p.a + p.b); return u > .16 && u < .44; })), srodek = C.filter(p => Math.abs(p.a - p.b) <= 2), wez = (L, oc) => { const p = najlepszy(L, oc); if (p) { p.u = true; wybrane.push(p); } return p; }, wszystkie = [];
+    const zestaw = I => { const nS = Math.round(I * .375), nM = I - 2 * nS, P = [];
     for (let i = 0; i < nS; i++) { const p = wez(bok[0], () => 0); if (!p) break; const q = wez(bok[1], r => Math.abs(r.b - p.a) * 4 + Math.abs(r.a - p.b) * 1.6); if (!q) { wybrane.pop(); break; } P.push({ ...p, strona: 0 }, { ...q, strona: 1 }); }
     for (let i = 0; i < nM; i++) { const p = wez(srodek.some(p => !p.u) ? srodek : C, r => Math.abs(r.a - r.b)); if (!p) break; P.push({ ...p, strona: -1 }); }
     // reszta wolnych kratek, gdy na bokach i na środku zabrakło miejsc
     for (let i = P.length; i < I; i++) { const p = wez(C, () => 0); if (!p) break; P.push({ ...p, strona: p.a < p.b ? 0 : p.a > p.b ? 1 : -1 }); }
     // za mało miejsca: obok już wybranych, ale nie jeden na drugim
-    for (let i = 0; P.length < I && P.length && i < I * 40; i++) { const q = P[i % P.length], a = i * 2.4, d = 1 + (i / P.length | 0) % 3 * .5, x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (floorBlocked(x, z, .4) || !cur.osiag[toJ(z) * NX + toI(x)] || Math.abs(Listonosz.wys(x, z) - q.y) > .3 || P.some(p => Math.hypot(p.x - x, p.z - z) < .9) || KZ.some(k => Math.hypot(k.x - x, k.z - z) < 5)) continue; P.push({ ...q, x, z, y: Listonosz.wys(x, z) }); }
+    for (let i = 0; P.length < I && wszystkie.length + P.length && i < I * 40; i++) { const Z = wszystkie.concat(P), q = Z[i % Z.length], a = i * 2.4, d = 1 + (i / Z.length | 0) % 3 * .5, x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (floorBlocked(x, z, .4) || !cur.osiag[toJ(z) * NX + toI(x)] || Math.abs(Listonosz.wys(x, z) - q.y) > .3 || Z.some(p => Math.hypot(p.x - x, p.z - z) < .9) || KZ.some(k => Math.hypot(k.x - x, k.z - z) < 5)) continue; P.push({ ...q, x, z, y: Listonosz.wys(x, z) }); }
     // ostatecznie: kolejne śmieci obok już wybranych
     for (let i = 0; P.length < I && P.length; i++) { const q = P[i % P.length], a = i * 2.4, x = q.x + Math.cos(a) * 1.4, z = q.z + Math.sin(a) * 1.4; P.push({ ...q, x, z, y: floorBlocked(x, z, .4) ? q.y : Listonosz.wys(x, z), x0: q.x, z0: q.z }); if (floorBlocked(x, z, .4)) { P[P.length - 1].x = q.x + .5; P[P.length - 1].z = q.z; } }
-    return cur.porzadekPkt = P.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +p.y.toFixed(2), strona: p.strona, a: p.a, b: p.b }));
+    wszystkie.push(...P); return P.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +p.y.toFixed(2), strona: p.strona, a: p.a, b: p.b })); };
+    return cur.porzadekPkt = [zestaw(PORZADEK.ile), zestaw(PORZADEK.fala.ile)];
   },
 
   // ---------- początek i koniec ----------
   start() {
     if (!this.h) return; this.on = true; this.gotowe = false; this.koniecT = 0; this.czas = 0; this.licznik = { dobre: [0, 0], zle: [0, 0] }; Tryb.gwiazdki(true);
-    const KZ = this.miejscaKoszy(), P = this.miejsca();
+    const KZ = this.miejscaKoszy(), [P] = this.miejsca(); this.fala = false;
     if (!cur.koszeCols) cur.koszeCols = KZ.map(L => L.map(q => colBox(q.x, q.y + .72, q.z, .98, 1.44, .84, Math.atan2(Math.cos(q.a), Math.sin(q.a)), { nav: false }))); for (const L of cur.koszeCols) for (const c of L) c.on = true;
-    this.kosze.forEach((L, t) => L.forEach((q, i) => { const m = KZ[t][i]; q.p.set(m.x, m.y, m.z); q.wyj = V3(Math.cos(m.a), 0, Math.sin(m.a)); q.g.position.set(m.x, m.y + .02, m.z); q.g.rotation.y = Math.atan2(q.wyj.x, q.wyj.z); q.g.visible = true; q.otw = q.hop = q.nie = 0; q.pokrywa.rotation.x = 0; q.cialo.position.set(0, 0, 0); q.cialo.scale.set(1, 1, 1); }));
-    // frakcje po równo; i-ty śmieć po stronie zielonych ma tę samą frakcję co i-ty po stronie pomarańczowych, a śmieci bez pary i środek dostają resztę
+    this.kosze.forEach((L, t) => L.forEach((q, i) => { const m = KZ[t][i]; q.p.set(m.x, m.y, m.z); q.wyj = V3(Math.cos(m.a), 0, Math.sin(m.a)); q.g.position.set(m.x, m.y + .02, m.z); q.g.rotation.y = Math.atan2(q.wyj.x, q.wyj.z); q.g.visible = true; q.otw = q.hop = q.nie = 0; q.pokrywa.rotation.x = 0; q.cialo.position.set(0, 0, 0); q.cialo.scale.set(1, 1, 1);
+      // podejście dla botów: najdalszy wolny punkt przed koszem, na tej samej wysokości, do którego z kosza widać prostą drogę
+      q.dojscie = [3, 2.6, 2.2, 1.9, 1.6].find(d => { const x = m.x + q.wyj.x * d, z = m.z + q.wyj.z * d; return !floorBlocked(x, z, .45) && Math.abs(Listonosz.wys(x, z) - m.y) < .3 && !rayWorld(V3(m.x + q.wyj.x * .6, m.y + .5, m.z + q.wyj.z * .6), q.wyj, d - .4).col; }) || 1.3; }));
+    this.rozsyp(P, 0, false);
+    for (let i = P.length; i < this.S.length; i++) { const k = this.S[i]; k.stan = 'brak'; k.g.visible = k.kolo.visible = false; }
+    for (const s of this.h.soldiers) { ubierz(s, true); s.m.siatka.visible = false; s.smieci = []; s.dobre = s.zle = 0; s.frak = {}; s.najT = Infinity; s.pcel = null; s.zly = null; s.wezT = s.wrzutT = s.stojT = 0; s.stojQ = null; s.safe = 0; s.poza = true; }
+  },
+  // kładzie śmieci na miejscach P, od śmiecia nr od w puli; z nieba: spadają z góry w różnych chwilach
+  // frakcje po równo; i-ty śmieć po stronie zielonych ma tę samą frakcję co i-ty po stronie pomarańczowych, a śmieci bez pary i środek dostają resztę
+  rozsyp(P, od, zNieba) {
     const strona = t => P.filter(p => p.strona === t), tasuj = L => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }, kolej = n => tasuj(Array.from({ length: n }, (_, i) => FRAKCJE[i % 5].id));
     const para = Math.min(strona(0).length, strona(1).length), bok = kolej(para), ile = {}, typy = {}; for (const f of kolej(P.length)) ile[f] = (ile[f] || 0) + 1; for (const f of bok) ile[f] -= 2;
     const reszta = tasuj(Object.entries(ile).flatMap(([f, n]) => Array(Math.max(0, n)).fill(f))); while (reszta.length < P.length - 2 * para) reszta.push(FRAKCJE[reszta.length % 5].id);
-    let a = 0, b = 0; P.forEach((p, i) => { const f = p.strona === 0 && a < para ? bok[a++] : p.strona === 1 && b < para ? bok[b++] : reszta.pop(), L = ODPADY.filter(o => o.f === f); typy[f] = (typy[f] ?? Math.floor(Math.random() * L.length)) + 1; const k = this.S[i]; k.f = f; k.typ = L[typy[f] % L.length].id; k.m.geometry = this.modele[k.typ].geometry; k.dom = p; k.p.set(p.x, p.y, p.z); k.stan = 'lezy'; k.by = null; k.lot = null; k.yaw = rnd(6.28); k.ladT = 0; k.g.visible = true; k.g.scale.setScalar(1); if (k.g.parent !== scene) scene.add(k.g); });
-    for (let i = P.length; i < this.S.length; i++) { const k = this.S[i]; k.stan = 'brak'; k.g.visible = k.kolo.visible = false; }
-    for (const s of this.h.soldiers) { ubierz(s, true); s.m.siatka.visible = false; s.smieci = []; s.dobre = s.zle = 0; s.frak = {}; s.najT = Infinity; s.pcel = null; s.zly = null; s.wezT = s.wrzutT = 0; s.safe = 0; s.poza = true; }
+    let a = 0, b = 0; P.forEach((p, i) => { const f = p.strona === 0 && a < para ? bok[a++] : p.strona === 1 && b < para ? bok[b++] : reszta.pop(), L = ODPADY.filter(o => o.f === f); typy[f] = (typy[f] ?? Math.floor(Math.random() * L.length)) + 1; const k = this.S[od + i]; k.f = f; k.typ = L[typy[f] % L.length].id; k.m.geometry = this.modele[k.typ].geometry; k.dom = p; k.p.set(p.x, p.y, p.z); k.stan = 'lezy'; k.by = null; k.lot = null; k.yaw = rnd(6.28); k.ladT = 0; k.cicho = false; k.g.visible = true; k.g.scale.setScalar(1); if (k.g.parent !== scene) scene.add(k.g);
+      if (zNieba) { const h = rnd(6, 9); k.stan = 'leci'; k.lot = { tor: [V3(p.x, p.y + h, p.z), V3(p.x, p.y + h * .5, p.z), V3(p.x, p.y, p.z)], T: rnd(.6, 2.2), u: -rnd(0, .6) }; k.cicho = i % 9 > 0; k.g.visible = false; k.p.copy(k.lot.tor[0]); } });
   },
+  // druga fala: wysypuje się, gdy obie drużyny razem wrzuciły dobrze fala.po śmieci
+  nowaFala() { this.fala = true; this.rozsyp(this.miejsca()[1], PORZADEK.ile, true); Snd.paczkaSpada(this.h.me().p); this.h.toast('Wysypało się ' + PORZADEK.fala.ile + ' nowych śmieci!', 2.6); },
   stop() {
     if (!this.h) return; const byl = this.on; if (byl) Tryb.gwiazdki(false); this.on = false; this.gotowe = false; for (const k of this.S) { this.zdejmij(k); k.stan = 'brak'; k.g.visible = k.kolo.visible = false; } for (const L of this.kosze) for (const q of L) q.g.visible = false;
     for (const m of MAPY) if (m.koszeCols) for (const L of m.koszeCols) for (const c of L) c.on = false; if (byl) for (const s of this.h.soldiers) { s.smieci = null; ubierz(s, false); }
   },
-  get zostalo() { let n = 0; for (const k of this.S) if (k.stan !== 'brak' && k.stan !== 'kosz') n++; return n; },
+  get zostalo() { let n = this.fala ? 0 : PORZADEK.fala.ile; for (const k of this.S) if (k.stan !== 'brak' && k.stan !== 'kosz') n++; return n; },
+  get doFali() { return this.fala ? 0 : Math.max(0, PORZADEK.fala.po - this.licznik.dobre[0] - this.licznik.dobre[1]); },
 
   // ---------- podnoszenie i odkładanie ----------
   zdejmij(k) { if (k.by) { const i = k.by.smieci ? k.by.smieci.indexOf(k) : -1; if (i >= 0) k.by.smieci.splice(i, 1); k.by = null; } if (k.g.parent !== scene) { scene.add(k.g); k.g.rotation.set(0, 0, 0); } k.g.scale.setScalar(1); },
@@ -238,21 +274,27 @@ const Porzadek = {
     for (const k of this.S) this.krok(k, dt, time);
     for (const s of S) {
       if (!s.smieci) continue; s.wrzutT = Math.max(0, s.wrzutT - dt); if (!s.alive) continue; if (!this.h.gracz(s)) this.botKrok(s, dt);
-      // wrzuca tylko ten, kto podszedł do kosza z zewnątrz: kto podniósł wypluty śmieć tuż przed koszem, musi najpierw odejść
-      // bot wrzuca tylko do kosza, do którego idzie, a gracz musi stać przodem do kosza, więc idąc bokiem wzdłuż rzędu niczego nie wrzuci
-      const gr = this.h.gracz(s), q = this.kosze[s.team].find(q => this.przyKoszu(s, q) && (gr ? -Math.sin(s.yaw) * (q.p.x - s.p.x) - Math.cos(s.yaw) * (q.p.z - s.p.z) > .35 * Math.hypot(q.p.x - s.p.x, q.p.z - s.p.z) : !s.smieci.length || !s.zly || s.zly.q === q)); if (!q) s.poza = true; else if (s.smieci.length && s.poza && s.wrzutT <= 0) { s.wrzutT = L.wrzut; this.wrzuc(s, q); }
+      // wrzut to postój: śmieć wpada dopiero, gdy ktoś stoi przed koszem co najmniej kosz.postoj sekundy, więc przejście obok niczego nie wrzuca
+      // kto podniósł wypluty śmieć tuż przed koszem, musi najpierw odejść; bot stoi tylko przed koszem, do którego szedł
+      const q = this.koszPrzed(s), ruch = s.stojP ? Math.hypot(s.p.x - s.stojP.x, s.p.z - s.stojP.z) / dt : 1e9; (s.stojP = s.stojP || V3()).copy(s.p);
+      if (!q) { s.poza = true; s.stojT = 0; s.stojQ = null; }
+      else if (!s.smieci.length || !s.poza || ruch > L.kosz.ruch || s.stojQ !== q) { s.stojT = 0; s.stojQ = q; }
+      else if ((s.stojT += dt) >= L.kosz.postoj && s.wrzutT <= 0) { s.wrzutT = L.wrzut; this.wrzuc(s, q); }
     }
     for (const T of this.kosze) for (const q of T) this.koszKrok(q, dt, time);
     this.napisy(me);
+    if (!this.fala && !this.doFali) this.nowaFala();
     if (!this.gotowe && !this.zostalo) { this.koniecT += dt; if (this.koniecT > L.koniec) { this.gotowe = true; if (!this.h.wGrze()) this.start(); } }
   },
+  // kosz, przed którym ktoś stoi; bot z pełnymi rękami liczy się tylko przed koszem, który wybrał
+  koszPrzed(s) { const bot = !this.h.gracz(s) && s.smieci.length && s.zly; return this.kosze[s.team].find(q => this.przyKoszu(s, q) && (!bot || s.zly.q === q)) || null; },
   // stoi przed koszem: blisko i od strony naklejki
   przyKoszu(s, q) { const x = s.p.x - q.p.x, z = s.p.z - q.p.z, d = Math.hypot(x, z), K = PORZADEK.kosz; return d < K.zasieg && Math.abs(s.p.y - q.p.y) < 2.2 && (x * q.wyj.x + z * q.wyj.z) > K.kat * d; },
   krok(k, dt, time) {
     if (k.stan === 'brak' || k.stan === 'kosz') return;
     if (k.stan === 'leci' || k.stan === 'wpada') {
-      const l = k.lot; l.u = Math.min(1, l.u + dt / l.T); const f = l.u * (l.tor.length - 1), i = Math.min(l.tor.length - 2, f | 0); k.p.lerpVectors(l.tor[i], l.tor[i + 1], f - i); k.g.position.copy(k.p); k.g.rotation.set(time * 7 % 6.283, k.yaw, 0);
-      if (l.u >= 1) { k.lot = null; if (k.stan === 'wpada') { k.stan = 'kosz'; k.g.visible = false; k.kolo.visible = false; burst(V3(k.p.x, k.p.y + .2, k.p.z), [TEAMS[k.q.t].light, '#ffffff', frakcja(k.f).kolor], 14, 4.5, .14, .7); Snd.koszDobry(k.p); return; } k.stan = 'lezy'; k.ladT = .35; const w = Listonosz.woda(k.p.x, k.p.z); if (w !== null && k.p.y < w + .1) { splash(k.p); Snd.chlup(k.p); } else { Snd.wood(k.p); Czastki.kurz(V3(k.p.x, k.p.y + .1, k.p.z), 4); } }
+      const l = k.lot; l.u = Math.min(1, l.u + dt / l.T); if (l.u < 0) return; k.g.visible = true; const f = l.u * (l.tor.length - 1), i = Math.min(l.tor.length - 2, f | 0); k.p.lerpVectors(l.tor[i], l.tor[i + 1], f - i); k.g.position.copy(k.p); k.g.rotation.set(time * 7 % 6.283, k.yaw, 0);
+      if (l.u >= 1) { k.lot = null; if (k.stan === 'wpada') { k.stan = 'kosz'; k.g.visible = false; k.kolo.visible = false; burst(V3(k.p.x, k.p.y + .2, k.p.z), [TEAMS[k.q.t].light, '#ffffff', frakcja(k.f).kolor], 14, 4.5, .14, .7); Snd.koszDobry(k.p); return; } k.stan = 'lezy'; k.ladT = .35; const w = Listonosz.woda(k.p.x, k.p.z); if (w !== null && k.p.y < w + .1) { splash(k.p); if (!k.cicho) Snd.chlup(k.p); } else { if (!k.cicho) Snd.wood(k.p); Czastki.kurz(V3(k.p.x, k.p.y + .1, k.p.z), 4); } k.cicho = false; }
       k.kolo.visible = false; return;
     }
     if (k.stan === 'lezy') { k.ladT = Math.max(0, k.ladT - dt); k.g.position.set(k.p.x, k.p.y + .04 + Math.abs(Math.sin(time * 2.2 + k.faza)) * .07, k.p.z); k.g.rotation.set(0, k.yaw + Math.sin(time * 1.1 + k.faza) * .3, 0); k.g.scale.set(1.15 + k.ladT * .5, 1.15 - k.ladT * .8, 1.15 + k.ladT * .5); k.kolo.visible = true; k.kolo.position.set(k.p.x, k.p.y + .06, k.p.z); const r = 1 + Math.sin(time * 3 + k.faza) * .08; k.kolo.scale.set(r, 1, r); k.kolo.material.opacity = .75 * (1 - night * .4); }
@@ -266,11 +308,11 @@ const Porzadek = {
 
   // ---------- napisy i znaczniki ----------
   // co pokazać nad przyciskiem: podnieś, albo dlaczego nie można
-  guzik(s) { const k = this.zaReka(s); if (k) return { t: ODPADY.find(o => o.id === k.typ).nazwa.toLowerCase(), k }; const o = this.zaReka(s, true); return o ? { nie: s.smieci.length >= PORZADEK.plecak ? 'Masz pełne ręce' : 'Naraz tylko jeden rodzaj', k: o } : null; },
+  guzik(s) { if (s.smieci.length && s.poza && this.koszPrzed(s)) return { nie: s.stojT > 0 ? 'Stój, śmieć zaraz wpadnie…' : 'Zatrzymaj się, żeby wrzucić' }; const k = this.zaReka(s); if (k) return { t: ODPADY.find(o => o.id === k.typ).nazwa.toLowerCase(), k }; const o = this.zaReka(s, true); return o ? { nie: s.smieci.length >= PORZADEK.plecak ? 'Masz pełne ręce' : 'Naraz tylko jeden rodzaj', k: o } : null; },
   niesie(s) { if (!s.smieci || !s.smieci.length) return null; const k = s.smieci[0], o = ODPADY.find(o => o.id === k.typ), B = Tryb.spots().base[s.team], d = this.h.kamera().d, x = B[0] - s.p.x, z = B[1] - s.p.z; return { n: s.smieci.length, o, obraz: this.obraz[k.typ], kat: Math.atan2(-x * d.z + z * d.x, x * d.x + z * d.z), m: Math.round(Math.hypot(x, z)) }; },
   napisy(me) {
     const K = Tryb.marks; K.length = 0; if (!me.smieci) return; const n = me.smieci.length, B = Tryb.spots().base[me.team], z = this.zostalo;
-    Tryb.text = n ? 'Niesiesz: ' + ODPADY.find(o => o.id === me.smieci[0].typ).nazwa.toLowerCase() + (n > 1 ? ' × ' + n : '') + '. Wrzuć do właściwego kosza' : z ? 'Zbieraj śmieci i segreguj je w swojej bazie. Zostało: ' + z : 'Pokój posprzątany!';
+    Tryb.text = n ? 'Niesiesz: ' + ODPADY.find(o => o.id === me.smieci[0].typ).nazwa.toLowerCase() + (n > 1 ? ' × ' + n : '') + '. Wrzuć do właściwego kosza' : z ? 'Zbieraj śmieci i segreguj je w swojej bazie. Zostało: ' + z + (this.doFali ? '. Nowe śmieci po ' + this.doFali + ' dobrych wrzutach' : '') : 'Pokój posprzątany!';
     if (!me.alive) return; if (n) K.push({ x: B[0], y: B[2] + 3.4, z: B[1], t: 'Kosze', c: 'cel' });
     if (n < PORZADEK.plecak) { const d = k => Math.hypot(k.p.x - me.p.x, k.p.z - me.p.z); for (const k of this.S.filter(k => k.stan === 'lezy' && (!n || k.f === me.smieci[0].f)).sort((a, b) => d(a) - d(b)).slice(0, n ? 1 : 2)) K.push({ x: k.p.x, y: k.p.y + 1.5, z: k.p.z, t: (KROTKO[k.typ] || ODPADY.find(o => o.id === k.typ).nazwa), c: 'cel' }); }
   },
@@ -292,8 +334,8 @@ const Porzadek = {
       const v = -dk - (k.omin === s ? 40 : 0) + rnd(3); if (v > bv) { bv = v; best = k; }
     }
     if (best) { if (s.pcel !== best) { s.pcel = best; s.pT = 0; } else if ((s.pT += this.dt || 0) > 14) { best.omin = s; s.pcel = null; } return { x: best.p.x, y: best.p.y, z: best.p.z, r: .6, carry: true, dokl: true }; }
-    // do kosza od przodu: najpierw na punkt 2,6 m przed nim, potem prosto pod naklejkę
-    s.pcel = null; if (n) { const q = this.koszBota(s), x = s.p.x - q.p.x, z = s.p.z - q.p.z, d = Math.hypot(x, z), przod = d < 3.4 && x * q.wyj.x + z * q.wyj.z > .55 * d; return przod ? { x: q.p.x + q.wyj.x * .95, y: q.p.y, z: q.p.z + q.wyj.z * .95, r: .3, carry: true, dokl: true } : { x: q.p.x + q.wyj.x * 2.6, y: q.p.y, z: q.p.z + q.wyj.z * 2.6, r: .9, carry: true, dokl: true }; }
+    // do kosza od przodu: najpierw na punkt podejścia przed nim, potem prosto pod naklejkę
+    s.pcel = null; if (n) { const q = this.koszBota(s), D = q.dojscie || 2.6, x = s.p.x - q.p.x, z = s.p.z - q.p.z, d = Math.hypot(x, z), przod = d < D + .9 && x * q.wyj.x + z * q.wyj.z > .55 * d; return przod ? { x: q.p.x + q.wyj.x * .95, y: q.p.y, z: q.p.z + q.wyj.z * .95, r: .3, carry: true, dokl: true, stoj: true, px: q.p.x, pz: q.p.z } : { x: q.p.x + q.wyj.x * D, y: q.p.y, z: q.p.z + q.wyj.z * D, r: .7, carry: true, dokl: true }; }
     // nic nie leży: czeka przy środku mapy na wyplute śmieci
     const B = Tryb.spots().base, m = { x: (B[0][0] + B[1][0]) / 2, z: (B[0][1] + B[1][1]) / 2 }; return { x: lerp(B[s.team][0], m.x, .5), y: B[s.team][2], z: lerp(B[s.team][1], m.z, .5), r: 7 };
   },
