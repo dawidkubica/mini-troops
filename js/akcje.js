@@ -16,7 +16,10 @@ const AKCJE = {
   magnes:  { nazwa: 'Magnetyczne sieci', zapowiedz: 'Sieci same lecą do celu', dzwiek: 'radio', czas: 30, moc: 1.9 },
   cukier:  { nazwa: 'Cukier puder', zapowiedz: 'Słabo widać, słuchaj kroków', dzwiek: 'radio', czas: 80, pogoda: true },
   szczyt:  { nazwa: 'Godziny szczytu', zapowiedz: 'Uważaj na pojazdy i zamknięte przejścia', dzwiek: 'syrena', czas: 40, pojazdy: 5, zapory: 3, lawa: 7 },
-  // tylko w biegu z farbką; znos: o ile metrów wiatr przesuwa strumień sprayu na końcu zasięgu, zasieg: dokąd wtedy sięga spray i Wielka dysza
+  // tylko w trybie Listonosz; zasady są w listonosz.js
+  ewakuacja: { nazwa: 'Wielka ewakuacja', zapowiedz: 'Wszyscy wstają prawie od razu', dzwiek: 'syrena', czas: 25, osobna: true },
+  goracy: { nazwa: 'Gorący cukier', zapowiedz: 'Priorytet liczy się teraz podwójnie', dzwiek: 'radio', czas: 35, osobna: true },
+  // w biegu z farbką i w trybie Listonosz; znos: o ile metrów wiatr przesuwa strumień sprayu na końcu zasięgu, zasieg: dokąd wtedy sięga spray i Wielka dysza
   przeciag: { nazwa: 'Przeciąg', zapowiedz: 'Wiatr znosi spray, pędzel działa normalnie', dzwiek: 'gwizdek', czas: 25, znos: 1.5, zasieg: { spray: 6, dysza: 7.5 }, osobna: true },
 };
 // Tryb może mieć własny zestaw akcji: cecha „akcje” jest wtedy listą { id: { waga, czas, … } }, a reszta danych pochodzi z AKCJE.
@@ -33,6 +36,8 @@ const IKONY = {
   cukier: '<path d="M18 26h28l4 31H14z" fill="#ffd3e6"/><path d="M20 26c0-18 24-18 24 0z" fill="#fff"/><path d="M27 18h.1M34 15h.1M38 20h.1" stroke="#ff6fb5"/><path d="M24 40h.1M32 46h.1M40 39h.1M28 51h.1M39 51h.1" stroke="#fff" stroke-width="5"/>',
   snieg: '<path d="M32 6v52M9.5 19l45 26M54.5 19l-45 26" stroke="#1d2b53" stroke-width="11"/><path d="M32 6v52M9.5 19l45 26M54.5 19l-45 26M25 10l7 7 7-7M25 54l7-7 7 7M9 28l9-3-2-9M55 36l-9 3 2 9M55 28l-9-3 2-9M9 36l9 3-2 9" stroke="#dff5ff" stroke-width="4.5"/>',
   przeciag: '<path d="M32 58V20" stroke="#1d2b53" stroke-width="15"/><path d="M32 5L12 29h40z" fill="#7fe0ff"/><path d="M32 58V24" stroke="#7fe0ff" stroke-width="8"/>',
+  ewakuacja: '<path d="M10 8h26v48H10z" fill="#5fd068"/><circle cx="36" cy="18" r="5" fill="#fff"/><path d="M36 25l-6 12 8 5-3 12M34 28l10 6 7-3M31 37l-8 9" stroke="#1d2b53" stroke-width="11"/><path d="M36 25l-6 12 8 5-3 12M34 28l10 6 7-3M31 37l-8 9" stroke="#fff" stroke-width="5"/>',
+  goracy: '<path d="M32 4c4 11 18 15 18 33a18 18 0 0 1-36 0c0-8 5-12 7-18 3 3 5 5 5 9 4-6 7-13 6-24z" fill="#ff6a2a"/><path d="M32 30c2 6 9 8 9 15a9 9 0 0 1-18 0c0-6 7-8 9-15z" fill="#ffe27a"/>',
   szczyt: '<path d="M8 42V31l8-3 6-11h20l8 11 6 3v11z" fill="#ff9f1c"/><path d="M20 28h26l-6-9H25z" fill="#cfeaff"/><circle cx="19" cy="44" r="6.5" fill="#fff"/><circle cx="45" cy="44" r="6.5" fill="#fff"/>',
 };
 const AKCJE_LISTA = Object.keys(AKCJE).filter(k => AKCJE[k].nazwa && !AKCJE[k].osobna);
@@ -300,6 +305,10 @@ const Akcje = {
     }
   },
 
+  // ---------- tryb Listonosz: szybkie wstawanie i podwójny priorytet ----------
+  s_ewakuacja(dt) { if (Math.random() < dt * 5) { const s = pick(this.h.soldiers); if (s.alive) ring(tmpA.set(s.p.x, s.p.y + 1, s.p.z), '#8dff9a', 1.5, .4); } },
+  w_goracy() { Tryb.modul.goracy(); },
+  s_goracy(dt) { Tryb.modul.iskrzy(dt); },
   // ---------- j) przeciąg: znosi strumień sprayu ----------
   w_przeciag() { const a = rnd(6.2832); this.wiatr = { x: Math.cos(a), z: Math.sin(a) }; Snd.wiatr(); },
   s_przeciag(dt) {

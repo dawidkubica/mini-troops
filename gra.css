@@ -241,3 +241,8 @@ th,td{text-align:left;padding:6px 10px}th+th,td+td{text-align:right;font-variant
 [data-tryb=farbka].dotyk #dFire{align-content:center;font-size:15px;line-height:1.15}[data-tryb=farbka].dotyk #dFire::after{content:attr(data-narz);font-size:11px;max-width:66px;text-align:center}
 @media(max-width:480px){[data-tryb=farbka] .druz{padding-inline:7px;justify-content:center}[data-tryb=farbka] .druz b{font-size:19px}[data-tryb=farbka] #zegar{padding-inline:8px;min-width:70px;font-size:24px}}
 @media(max-height:480px){[data-tryb=farbka].dotyk #akcja.uwaga{left:42%;width:calc(100% - 430px)}}
+/* listonosz */
+#paczki{display:flex;align-items:center;gap:6px}#paczki[hidden]{display:none}#paczki svg{width:22px;height:22px;fill:#e0aa70;stroke:var(--line);stroke-width:1.8;stroke-linejoin:round}#paczki.duzy{background:var(--sun)}#stan #paczki #paczkiS{width:26px;height:26px;fill:#ff5a5f}#paczkiS[hidden]{display:none}#paczki small{font-size:15px}
+#wez{position:absolute;top:58%;left:50%;transform:translateX(-50%);background:var(--sun);border:3px solid var(--line);border-radius:12px;padding:5px 16px;white-space:nowrap;font-size:18px}#wez[hidden]{display:none}.dotyk #wez{display:none}.dotyk.pad #wez:not([hidden]){display:block}
+/* siedem zasad gry nie mieści się w jednym rzędzie: na wąskim ekranie to osobne przyciski w kilku rzędach */
+@media(max-width:959px){#tryby>div{display:flex;flex-wrap:wrap;gap:6px;width:auto;border:0;border-radius:0;background:none;overflow:visible}#tryby label{flex:0 0 auto;border:3px solid var(--line);border-radius:12px;white-space:nowrap}}

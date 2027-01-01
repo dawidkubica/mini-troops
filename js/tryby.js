@@ -1,5 +1,5 @@
 // Tryby rozgrywki: łapanie i słodka flaga (tort i lizak). Każdy działa na każdej mapie.
-// Pozostałe mają własne pliki: ciasto.js, ratunek.js, posterunek.js i diament.js.
+// Pozostałe mają własne pliki: ciasto.js, ratunek.js, posterunek.js, diament.js i listonosz.js.
 
 const TRYBY = {
   lapanie: { name: 'Łapanie', limit: 30, czas: 300, opis: { siec: 'Owijaj przeciwników siecią. Wygrywa drużyna, która pierwsza złapie 30.', laser: 'Nokautuj przeciwników laserem. Dron zabierze ich na start. Wygrywa drużyna, która pierwsza zrobi 30 nokautów.' } },
@@ -8,6 +8,7 @@ const TRYBY = {
   ciasto: { name: 'Pieczenie ciasta', limit: 6, czas: 90, kolumna: 'Ciasta', opis: 'Każdy ma jedno życie na rundę. Jedna drużyna wkłada ciasto do piekarnika A albo B, druga pilnuje piekarników, a gdy ciasto już się piecze, musi je wyjąć. Po pięciu rundach zamiana. Wygrywa sześć rund.' },
   posterunek: { name: 'Gorący Posterunek', limit: 120, czas: 300, kolumna: 'Strefa', opis: 'Zajmijcie świecącą strefę: co sekundę punkt dostaje drużyna, która jest w niej sama. Jeden rywal w środku zatrzymuje punkty. Każdy ma dwa dymy na cały mecz. Strefa co pół minuty przeskakuje, a następną widać wcześniej. Wygrywa 120 punktów.' },
   diament: { name: 'Diamentowy skarb', limit: 40, czas: 300, kolumna: 'Skarb', opis: { laser: 'Rozładowany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo po nokaucie tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.', siec: 'Złapany rywal gubi diament. Zbieraj je do plecaka i odnoś do swojej bazy, bo gdy cię złapią, tracisz połowę. Diamenty kolegów ratuj przed rywalami. Wygrywa 40 punktów.' } },
+  listonosz: { name: 'Listonosz', limit: LISTONOSZ.cel, czas: LISTONOSZ.czas, opis: { laser: 'Podnoś paczki i zanoś je do swojej skrzynki. Trafiony kurier gubi paczki i wtedy można je przejąć. Paczkę możesz podać koledze. Priorytet liczy się podwójnie. Wygrywa 15 punktów albo więcej po trzech minutach.', siec: 'Podnoś paczki i zanoś je do swojej skrzynki. Złapany kurier gubi paczki i wtedy można je przejąć. Paczkę możesz podać koledze. Priorytet liczy się podwójnie. Wygrywa 15 punktów albo więcej po trzech minutach.' } },
 };
 
 // „Łapanie motyli” nie jest na liście trybów w menu: ma własne podmenu i zasady w pliku laka.js.
@@ -21,6 +22,7 @@ TRYBY.motyle = { name: 'Łapanie motyli', limit: Infinity, czas: LAKA.czas, opis
 const WOJSKO = { bron: true, zycie: true, dron: true, dym: true, akcje: true, noc: true, wybuchy: true, slizgBotow: true, tlo: false, muzyka: null };
 TRYBY.farbka = { name: 'Bieg z kolorową farbką', limit: Infinity, czas: FARBKA.czas, opis: 'Malujcie podłogę bieganiem, a ściany pędzlem albo sprayem.' };
 for (const k in TRYBY) TRYBY[k].cechy = WOJSKO;
+TRYBY.listonosz.cechy = { ...WOJSKO, dron: false, akcje: LISTONOSZ.akcje };
 TRYBY.motyle.cechy = { bron: false, zycie: false, dron: false, dym: false, akcje: false, noc: false, wybuchy: false, slizgBotow: false, tlo: true, muzyka: 'motyle' };
 TRYBY.farbka.cechy = { ...WOJSKO, bron: false, narzedzia: true, zycie: false, dron: false, akcje: FARBKA.akcje, wybuchy: false, tlo: true };
 // tryby z własną kartą na ekranie startowym i własnym podmenu
@@ -29,7 +31,7 @@ const wlasny = id => id === 'motyle' || id === 'farbka';
 const Tryb = {
   id: 'lapanie', on: false, h: null, items: [], ovens: [], pads: [], marks: [], text: '', bar: null,
   get lim() { return TRYBY[this.id].limit; }, get ratuje() { return this.on && this.id === 'ratunek'; },
-  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : this.id === 'motyle' ? Laka : this.id === 'farbka' ? Farbka : null : null; },
+  get modul() { return this.on ? this.id === 'posterunek' ? Posterunek : this.id === 'diament' ? Diament : this.id === 'ciasto' ? Ciasto : this.id === 'motyle' ? Laka : this.id === 'farbka' ? Farbka : this.id === 'listonosz' ? Listonosz : null : null; },
   // dopóki tryb nie wystartował, obowiązują zwykłe zasady; cechy samego trybu są w TRYBY[id].cechy
   get cechy() { return this.on ? TRYBY[this.id].cechy : WOJSKO; },
   // tryb z jednym życiem na rundę
@@ -65,7 +67,7 @@ const Tryb = {
 
   // ---------- początek i koniec ----------
   stop() {
-    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); Laka.stop(); Farbka.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
+    this.state = ''; this.on = false; this.items = []; Ratunek.stop(); Posterunek.stop(); Diament.stop(); Ciasto.stop(); Laka.stop(); Farbka.stop(); Listonosz.stop(); this.marks.length = 0; this.text = ''; this.bar = null; for (const k in this.meshes) this.meshes[k].visible = false; for (const p of this.pads) p.visible = false; for (const o of this.ovens) o.g.visible = false;
     for (const m of MAPY) if (m.ovenCols) for (const c of m.ovenCols) if (c.on) { c.on = false; if (m === cur) buildGrid(); }
   },
   start() {

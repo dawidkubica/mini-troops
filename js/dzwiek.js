@@ -71,6 +71,10 @@ const Snd = {
   koniecFarbki() { this.tone(988, 988, .5, 'triangle', .32); this.noise(700, .8, .35, .25, null, .02); },
   pasek(k) { const f = 330 * 2 ** (k * 1.5); this.tone(f, f * 1.02, .07, 'triangle', .16); },
   // ostrzeżenia przed losową akcją: gwizdek, szum radia, syrena
+  paczka(p) { this.tone(300, 420, .07, 'triangle', .32, p); this.tone(620, 900, .1, 'triangle', .22, p, .06); this.noise(1500, .8, .07, .2, p); },
+  paczkaSpada(p) { this.tone(360, 120, .14, 'triangle', .4, p); this.noise(700, .7, .12, .35, p, .05); },
+  doreczona(p, pr) { this.tone(1568, 1560, .3, 'sine', .26, p); this.tone(1175, 1170, .4, 'sine', .24, p, .12); if (pr) [784, 988, 1318, 1568].forEach((f, i) => this.tone(f, f, .16, 'triangle', .3, p, .24 + i * .07)); },
+  dzwonekPoczty(p) { for (const a of [0, .09, .18, .42, .51, .6]) this.tone(1976, 1970, .12, 'sine', .2, p, a); },
   gwizdek() { for (const [a, d] of [[0, .16], [.24, .55]]) for (let t = 0; t < d; t += .045) { this.tone(2350, 2500, .05, 'sine', .3, null, a + t); this.tone(2480, 2360, .05, 'triangle', .12, null, a + t + .02); } this.noise(3400, 2, .5, .12, null, .24); },
   radio() { this.noise(1800, .6, .5, .5, null); this.noise(3200, 1.5, .35, .3, null, .4); [880, 1175, 880].forEach((f, i) => this.tone(f, f, .11, 'square', .13, null, .8 + i * .15)); this.noise(1600, .7, .4, .4, null, 1.3); },
   syrena() { for (let i = 0; i < 3; i++) { this.tone(420, 860, .5, 'sawtooth', .13, null, i * 1); this.tone(860, 420, .5, 'sawtooth', .13, null, i * 1 + .5); this.tone(424, 868, .5, 'triangle', .16, null, i * 1); } },

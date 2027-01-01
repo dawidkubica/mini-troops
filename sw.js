@@ -7,7 +7,7 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js
 const PLIKI = [
   './', 'index.html', 'gra.css', 'manifest.webmanifest',
   'js/dane.js', 'js/dzwiek.js', 'js/fizyka.js', 'js/swiat.js', 'js/swiatla.js', 'js/sklep.js', 'js/wulkan.js', 'js/osiedle.js',
-  'js/malpigaj.js', 'js/jezioro.js', 'js/basn.js', 'js/forteca.js', 'js/dywan.js', 'js/wanna.js', 'js/ogrod.js', 'js/lozko.js', 'js/dron.js', 'js/mozg.js', 'js/sprzet.js', 'js/lina.js', 'js/pogoda.js', 'js/akcje.js', 'js/sieci.js', 'js/ratunek.js', 'js/posterunek.js', 'js/diament.js', 'js/ciasto.js', 'js/motyle.js', 'js/laka.js', 'js/atlas.js', 'js/farbka-mapy.js', 'js/farba.js', 'js/farbka.js', 'js/tryby.js', 'js/zolnierz.js', 'js/gra.js',
+  'js/malpigaj.js', 'js/jezioro.js', 'js/basn.js', 'js/forteca.js', 'js/dywan.js', 'js/wanna.js', 'js/ogrod.js', 'js/lozko.js', 'js/dron.js', 'js/mozg.js', 'js/sprzet.js', 'js/lina.js', 'js/pogoda.js', 'js/akcje.js', 'js/sieci.js', 'js/ratunek.js', 'js/posterunek.js', 'js/diament.js', 'js/listonosz-mapy.js', 'js/listonosz.js', 'js/ciasto.js', 'js/motyle.js', 'js/laka.js', 'js/atlas.js', 'js/farbka-mapy.js', 'js/farba.js', 'js/farbka.js', 'js/tryby.js', 'js/zolnierz.js', 'js/gra.js',
   'js/instalacja.js', 'js/procgeo.js', 'js/pbr.js', 'js/niebo.js', 'js/czastki.js', 'js/grafika.js', 'js/muzyka.js', 'js/ustawienia.js', 'js/pad.js', 'muzyka/lista.js', 'ikony/ikona-192.png', 'ikony/ikona-512.png', 'ikony/apple-180.png'
 ];
 

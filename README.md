@@ -23,6 +23,10 @@ Po pierwszym uruchomieniu z internetem gra działa też bez sieci.
 
 Podłącz pada (USB albo Bluetooth) i naciśnij na nim dowolny przycisk. Przyciski, szybkość rozglądania i wibracje zmienia się w grze: Ustawienia → Pad i przyciski. Jeśli przycisk jest już zajęty, czynności zamieniają się miejscami.
 
+## Listonosz
+
+Zasady do wyboru w Laserach i Sieciach. Drużyny zanoszą paczki do swojej skrzynki albo do okienka pocztowego, które otwiera się na chwilę w różnych miejscach. `E` podnosi paczkę, `F` podaje ją koledze. Trafiony kurier gubi paczki i można je przejąć. Wygrywa 15 punktów albo więcej po trzech minutach.
+
 ## Łapanie motyli
 
 Spokojny tryb z własnym podmenu (karta „Łapanie motyli” na ekranie startowym). Podróżnicy z siatkami łapią motyle po jednym i zanoszą je do szklanego słoika w swojej bazie. Gatunków jest 84 i wszystkie są prawdziwe: 32 lata na każdej mapie, pozostałe tylko na jednej. Złapane trafiają do albumu, który zapisuje się na urządzeniu.
@@ -67,6 +71,8 @@ Cienie → odbicia w wodzie → scena → wektory ruchu → mgła ze smugami →
 - `js/ratunek.js`: tryb „Do ostatniego”: noszenie kolegów, ładowarka i rozplątywarka w strefach ochronnych, czołganie na zasilaniu awaryjnym, wezwanie drona (czasy na górze pliku)
 - `js/posterunek.js`: tryb „Gorący Posterunek”: przeskakująca strefa, jeden rywal w środku zatrzymuje punkty, dwa dymy na mecz, wybór miejsc na mapie, zapowiedź następnej (czasy na górze pliku)
 - `js/diament.js`: tryb „Diamentowy skarb”: diamenty po nokautach, plecak, skarbiec i premie (liczby na górze pliku)
+- `js/listonosz.js`: tryb „Listonosz”: paczki, skrzynki i okienko pocztowe, podania, boty (liczby na górze pliku, opis w `docs/listonosz.md`)
+- `js/listonosz-mapy.js`: miejsca paczek i okienek na mapach
 - `js/tryby.js`: tryby gry (łapanie, słodka flaga), limity na górze pliku
 - `js/ciasto.js`: tryb „Pieczenie ciasta”: rundy z jednym życiem, wkładanie i wyjmowanie ciasta, taktyka botów (liczba rund i czasy na górze pliku)
 - `js/motyle.js`: baza 84 gatunków motyli (nazwy, rzadkość, mapa, opis) i malowanie ich skrzydeł
