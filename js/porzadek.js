@@ -309,10 +309,12 @@ const Porzadek = {
   // ---------- napisy i znaczniki ----------
   // co pokazać nad przyciskiem: podnieś, albo dlaczego nie można
   guzik(s) { if (s.smieci.length && s.poza && this.koszPrzed(s)) return { nie: s.stojT > 0 ? 'Stój, śmieć zaraz wpadnie…' : 'Zatrzymaj się, żeby wrzucić' }; const k = this.zaReka(s); if (k) return { t: ODPADY.find(o => o.id === k.typ).nazwa.toLowerCase(), k }; const o = this.zaReka(s, true); return o ? { nie: s.smieci.length >= PORZADEK.plecak ? 'Masz pełne ręce' : 'Naraz tylko jeden rodzaj', k: o } : null; },
-  niesie(s) { if (!s.smieci || !s.smieci.length) return null; const k = s.smieci[0], o = ODPADY.find(o => o.id === k.typ), B = Tryb.spots().base[s.team], d = this.h.kamera().d, x = B[0] - s.p.x, z = B[1] - s.p.z; return { n: s.smieci.length, o, obraz: this.obraz[k.typ], kat: Math.atan2(-x * d.z + z * d.x, x * d.x + z * d.z), m: Math.round(Math.hypot(x, z)) }; },
+  // co niesie: każda sztuka osobno (obrazki) i nazwy zebrane po rodzaju, np. „Pognieciona puszka × 2, kapsel”
+  opis(s) { const L = []; for (const k of s.smieci) { const w = L.find(w => w.typ === k.typ); if (w) w.n++; else L.push({ typ: k.typ, n: 1 }); } return L.map((w, i) => { const t = ODPADY.find(o => o.id === w.typ).nazwa; return (i ? t.toLowerCase() : t) + (w.n > 1 ? ' × ' + w.n : ''); }).join(', '); },
+  niesie(s) { if (!s.smieci || !s.smieci.length) return null; const B = Tryb.spots().base[s.team], d = this.h.kamera().d, x = B[0] - s.p.x, z = B[1] - s.p.z; return { n: s.smieci.length, klucz: s.smieci.map(k => k.typ).join(), obrazy: s.smieci.map(k => this.obraz[k.typ]), nazwa: this.opis(s), kat: Math.atan2(-x * d.z + z * d.x, x * d.x + z * d.z), m: Math.round(Math.hypot(x, z)) }; },
   napisy(me) {
     const K = Tryb.marks; K.length = 0; if (!me.smieci) return; const n = me.smieci.length, B = Tryb.spots().base[me.team], z = this.zostalo;
-    Tryb.text = n ? 'Niesiesz: ' + ODPADY.find(o => o.id === me.smieci[0].typ).nazwa.toLowerCase() + (n > 1 ? ' × ' + n : '') + '. Wrzuć do właściwego kosza' : z ? 'Zbieraj śmieci i segreguj je w swojej bazie. Zostało: ' + z + (this.doFali ? '. Nowe śmieci po ' + this.doFali + ' dobrych wrzutach' : '') : 'Pokój posprzątany!';
+    Tryb.text = n ? 'Niesiesz: ' + this.opis(me).toLowerCase() + '. Wrzuć do właściwego kosza' : z ? 'Zbieraj śmieci i segreguj je w swojej bazie. Zostało: ' + z + (this.doFali ? '. Nowe śmieci po ' + this.doFali + ' dobrych wrzutach' : '') : 'Pokój posprzątany!';
     if (!me.alive) return; if (n) K.push({ x: B[0], y: B[2] + 3.4, z: B[1], t: 'Kosze', c: 'cel' });
     if (n < PORZADEK.plecak) { const d = k => Math.hypot(k.p.x - me.p.x, k.p.z - me.p.z); for (const k of this.S.filter(k => k.stan === 'lezy' && (!n || k.f === me.smieci[0].f)).sort((a, b) => d(a) - d(b)).slice(0, n ? 1 : 2)) K.push({ x: k.p.x, y: k.p.y + 1.5, z: k.p.z, t: (KROTKO[k.typ] || ODPADY.find(o => o.id === k.typ).nazwa), c: 'cel' }); }
   },

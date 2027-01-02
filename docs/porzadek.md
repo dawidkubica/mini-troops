@@ -28,7 +28,7 @@ W każdej bazie stoi pięć koszy w tej samej kolejności, zawsze w jednym prost
 
 ## HUD
 
-- Niesiony śmieć: obrazek tego samego modelu co w grze, nazwa, liczba sztuk i strzałka z odległością do koszy. HUD nie podpowiada koloru kosza: tego uczy plansza przed meczem.
+- Niesione śmieci: obrazek każdej sztuki (ten sam model co w grze), nazwy rodzajów z liczbą sztuk, np. „Zgnieciona butelka, pognieciona puszka × 2” i strzałka z odległością do koszy. HUD nie podpowiada koloru kosza: tego uczy plansza przed meczem.
 - Nad najbliższymi śmieciami są znaczniki z nazwą, a z pełnymi rękami znacznik „Kosze” nad bazą.
 - Przed koszem napis podpowiada „Zatrzymaj się, żeby wrzucić”, a w trakcie postoju „Stój, śmieć zaraz wpadnie…”.
 - Górny pasek mówi, ile śmieci zostało i po ilu dobrych wrzutach wysypią się nowe.

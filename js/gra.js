@@ -618,7 +618,7 @@ function hudMotyle(s, dt) {
 function hudPorzadek(s, dt) {
   hudBezBroni(s, dt); const x = $('celownik'); if (x.className) x.className = ''; put($('dystans'), ''); const g = s.alive ? Porzadek.guzik(s) : null, n = Porzadek.niesie(s), e = $('odpad');
   $('wez').hidden = !g; if (g) { $('wezK').hidden = !!g.nie; put($('wezT'), g.nie || 'podnieś: ' + g.t); } e.hidden = !n; $('dRel').hidden = !n;
-  if (n) { if (e._o !== n.o.id) { e._o = n.o.id; $('odpadO').src = n.obraz; } put($('odpadN'), n.o.nazwa + (n.n > 1 ? ' × ' + n.n : '')); put($('odpadI'), n.n >= PORZADEK.plecak ? 'Ręce pełne. Do kosza!' : 'Do którego kosza?'); $('odpadS').style.transform = `rotate(${Math.round(n.kat * 57.3)}deg)`; put($('odpadM'), n.m + ' m'); }
+  if (n) { if (e._o !== n.klucz) { e._o = n.klucz; const o = $('odpadO'); o.dataset.n = n.n; o.replaceChildren(...n.obrazy.map(src => Object.assign(document.createElement('img'), { src, alt: '' }))); } put($('odpadN'), n.nazwa); put($('odpadI'), n.n >= PORZADEK.plecak ? 'Ręce pełne. Do kosza!' : 'Do którego kosza?'); $('odpadS').style.transform = `rotate(${Math.round(n.kat * 57.3)}deg)`; put($('odpadM'), n.m + ' m'); }
 }
 // bieg z farbką: procenty zamalowanej podłogi, odświeżane cztery razy na sekundę
 let procT = 0;
